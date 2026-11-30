@@ -2,35 +2,82 @@
 
 Mensajería entre los usuarios de Dolibarr, tan sencilla como la de un teléfono.
 
-## Qué hace esta versión
+## La burbuja
 
-- **Hilo de la ficha**: en cada ficha (tercero, presupuesto, pedido, factura, producto, proyecto...), un botón abajo a la izquierda abre el hilo de conversación de esta ficha. Los compañeros escriben allí para hablar del objeto.
+Una burbuja redonda abajo a la izquierda de todas las páginas de Dolibarr abre la mensajería. Su insignia roja cuenta los mensajes no leídos. El panel tiene tres pestañas:
+
+- **Esta ficha** (solo en una ficha): el hilo de la ficha (tercero, presupuesto, pedido, factura, producto, proyecto...), para hablar del objeto con los compañeros.
+- **Conversaciones**: sus conversaciones con los compañeros, primero las no leídas, con el último mensaje.
+- **Compañeros**: escriba un nombre para encontrar a un compañero, un clic abre la conversación. La conversación existe desde el primer mensaje.
+
+El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a la izquierda y la conversación a la derecha. El botón **Ampliar** pasa a un tamaño grande.
+
+## Escribir
+
 - Intro envía, Mayús + Intro pasa a la línea siguiente. Los enlaces se vuelven clicables.
-- Cada uno puede modificar o eliminar sus propios mensajes (pasando sobre el mensaje). Un mensaje eliminado deja « Mensaje eliminado ».
-- El número de mensajes no leídos del hilo aparece en el botón.
-- El administrador puede desactivar los hilos de las fichas (configuración del módulo, « Hilos de las fichas ») para reservar DoliTalk a las conversaciones entre compañeros.
+- Cada uno puede modificar o eliminar sus propios mensajes (pasando sobre el mensaje). Un mensaje eliminado deja la mención « Mensaje eliminado ».
+- Con el módulo **Tiempo real** en modo Instantáneo, « X está escribiendo… » aparece mientras su compañero escribe.
+- La campana del encabezado **silencia** una conversación: ni sonido ni retrato, sus mensajes siguen contados en gris.
 
-Los mensajes directos, los grupos y la burbuja en todas las páginas llegan con las próximas versiones.
+## Cuando llega un mensaje
+
+- **Panel cerrado**: el retrato de su compañero aparece encima de la burbuja, con su número de mensajes. Al pasar el ratón los retratos se abren en abanico y muestran los nombres; un clic abre la conversación. Para cerrar un retrato sin leer, quédese un segundo encima (o pulse Mayús) y haga clic en la cruz: la conversación sigue sin leer. Los retratos se mantienen de una página a otra.
+- **Sonido**: un sonido avisa de un mensaje que no ve llegar. Suena una sola vez, en la pestaña que mira (si no, la última usada), incluso con varias pestañas de Dolibarr abiertas. El navegador solo reproduce un sonido después de un primer clic en la página.
+
+## Ajustes de cada uno
+
+La rueda dentada del panel abre sus ajustes:
+
+- **Sonidos**: desactivarlos, ajustar el volumen de los mensajes directos y el de los hilos de fichas (botón Escuchar).
+- **Burbuja**: moverla, plegarla en el borde, devolverla a su lugar.
+
+Las mismas acciones están en el menú del **clic derecho** sobre la burbuja (pulsación larga en una pantalla táctil). Para moverla: elija « Mover la burbuja » y arrástrela (o use las flechas, Intro para confirmar, Esc para cancelar). Se ancla a la esquina más cercana y conserva su lugar cuando la ventana cambia de tamaño. Sus ajustes le siguen en todos sus equipos.
+
+## Estado y presencia
+
+Un punto de color en los retratos muestra si un compañero está: **en línea** (verde), **ausente** (naranja, tras 10 minutos sin actividad), **ocupado** (rojo), **de vacaciones** (violeta, según unas vacaciones aprobadas del módulo Vacaciones), **desconectado** (anillo gris). Su propio estado está en la burbuja.
+
+- Haga clic en su punto en el encabezado del panel (o clic derecho en la burbuja) para elegir su estado: automático, ausente, ocupado o invisible, con una duración y un mensaje personal (« En una reunión hasta las 15 h »).
+- **Ocupado** y **De vacaciones** desactivan los sonidos, las notificaciones y la animación de los retratos; sus mensajes llegan igualmente. Quien le escribe ve que leerá más tarde.
+- **Invisible**: aparece desconectado pero puede leer y escribir.
+- El administrador puede ocultar la presencia para todos. Solo se guarda la última actividad, sin historial.
+
+## Mover el panel
+
+Una vez abierto, el panel se mueve arrastrando su encabezado (o Alt + flechas). Se queda entero en la pantalla, bajo el menú superior, y vuelve a su lugar en todos sus equipos. Tire de un borde o una esquina para cambiar su tamaño (Alt + Mayús + flechas con el teclado); a partir de 560 px de ancho, la lista y la conversación se muestran lado a lado. El botón Ampliar pasa a un tamaño grande y vuelve; doble clic en una esquina para el tamaño por defecto. Doble clic en el encabezado (o « Acoplar el panel a la burbuja » en el menú de la burbuja) para devolverlo junto a la burbuja.
+
+## Burbujas de otros módulos
+
+Si otro módulo pone una burbuja en la misma esquina, ambas se colocan una al lado de la otra, siempre en el mismo orden. Una burbuja que usted ha movido ya no se mueve.
+
+## Configuración (administrador)
+
+- **Hilos de las fichas**: desactívelos para reservar DoliTalk a las conversaciones entre compañeros.
+- **Mensajes que un usuario puede enviar por minuto**: protección contra un envío en bucle (20 por defecto).
+- **Distancia de la burbuja** al borde izquierdo y a la parte inferior de la pantalla (20 px por defecto).
+- **Mostrar la presencia de los compañeros**: No para que nadie vea el estado de los demás.
+- **Los usuarios pueden mover la burbuja**: No para imponer su lugar (cada uno puede seguir plegándola).
 
 ## Permisos
 
-Ningún permiso se concede por defecto. Concédalos por usuario o por grupo de usuarios:
+No se da ningún permiso por defecto. Concédalos por usuario o por grupo de usuarios:
 
+- **Usar la mensajería**: pestañas Conversaciones y Compañeros. Solo los usuarios con este permiso aparecen en Compañeros y pueden recibir un mensaje.
 - **Usar los hilos de las fichas**: leer y escribir el hilo de las fichas que el usuario puede abrir.
-- **Usar la mensajería**, **Crear grupos**, **Gestionar todos los grupos**: para los mensajes directos y los grupos (próximas versiones).
+- **Crear grupos**, **Gestionar todos los grupos**: para los grupos (próxima versión).
 
-Un usuario vinculado a un tercero (cuenta de cliente o proveedor) nunca tiene acceso, ni siquiera con un permiso marcado. El derecho a leer la ficha se comprueba en cada llamada.
+Un usuario vinculado a un tercero (cuenta de cliente o proveedor) nunca tiene acceso, ni siquiera con un permiso marcado. Si un compañero pierde su acceso, la conversación con él sigue siendo legible, pero ya no se puede responder.
 
 ## Privacidad
 
 - Solo texto: nada se interpreta como HTML.
-- Los mensajes permanecen en la base de datos de Dolibarr. El servicio de tiempo real solo transporta números, nunca el texto.
-- Un administrador no tiene ninguna pantalla para leer los mensajes de los demás.
+- Los mensajes se quedan en la base de datos de Dolibarr. El servicio de tiempo real solo transporta números, nunca el texto.
+- Un administrador no tiene pantalla para leer los mensajes de los demás.
 
 ## Tiempo real
 
-Con el módulo **Tiempo real** (modo Rápido o Instantáneo), los mensajes nuevos aparecen al instante. Sin él, un hilo abierto se actualiza cada 20 segundos y el número de no leídos cada minuto.
+Con el módulo **Tiempo real** (modo Rápido o Instantáneo), los mensajes nuevos aparecen enseguida. Sin él, una conversación abierta se actualiza cada 20 segundos y los no leídos cada minuto.
 
 ## Requisitos
 
-Dolibarr 24 o superior, o Dolibarr 18 a 23 con el módulo BackportDolContext.
+Dolibarr 24 o posterior, o Dolibarr 18 a 23 con el módulo BackportDolContext.

@@ -1,36 +1,83 @@
 # DoliTalk
 
-Nachrichten zwischen den Benutzern von Dolibarr, so einfach wie eine Nachrichten-App auf dem Telefon.
+Nachrichtendienst zwischen den Benutzern von Dolibarr, so einfach wie auf einem Telefon.
 
-## Was diese Version kann
+## Die Blase
 
-- **Verlauf der Karte**: auf jeder Karte (Geschäftspartner, Angebot, Auftrag, Rechnung, Produkt, Projekt...) öffnet eine Schaltfläche unten links den Gesprächsverlauf dieser Karte. Kollegen schreiben dort, um über das Objekt zu sprechen.
-- Eingabe sendet, Umschalt + Eingabe geht in die nächste Zeile. Links werden anklickbar.
-- Jeder kann seine eigenen Nachrichten ändern oder löschen (Nachricht überfahren). Eine gelöschte Nachricht hinterlässt « Nachricht gelöscht ».
-- Die Zahl der ungelesenen Nachrichten des Verlaufs steht auf der Schaltfläche.
-- Der Administrator kann die Verläufe der Karten deaktivieren (Einrichtung des Moduls, « Verläufe der Karten »), um DoliTalk den Gesprächen unter Kollegen vorzubehalten.
+Eine runde Blase unten links auf allen Seiten von Dolibarr öffnet den Nachrichtendienst. Ihr rotes Abzeichen zählt die ungelesenen Nachrichten. Das Fenster hat drei Reiter:
 
-Direktnachrichten, Gruppen und die Blase auf jeder Seite kommen mit den nächsten Versionen.
+- **Diese Karte** (nur auf einer Karte): der Verlauf der Karte (Geschäftspartner, Angebot, Auftrag, Rechnung, Produkt, Projekt...), um mit Kollegen über das Objekt zu sprechen.
+- **Unterhaltungen**: Ihre Unterhaltungen mit Kollegen, ungelesene zuerst, mit der letzten Nachricht.
+- **Kollegen**: Geben Sie einen Namen ein, um einen Kollegen zu finden; ein Klick öffnet die Unterhaltung. Sie entsteht mit der ersten Nachricht.
 
-## Berechtigungen
+Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, zeigt es die Liste links und die Unterhaltung rechts. Die Schaltfläche **Vergrößern** wechselt zu einer großen Größe.
 
-Standardmäßig wird keine Berechtigung vergeben. Erteilen Sie sie pro Benutzer oder Benutzergruppe:
+## Schreiben
 
-- **Verläufe der Karten nutzen**: den Verlauf der Karten lesen und schreiben, die der Benutzer öffnen kann.
-- **Nachrichten nutzen**, **Gruppen erstellen**, **Alle Gruppen verwalten**: für Direktnachrichten und Gruppen (nächste Versionen).
+- Eingabe sendet, Umschalt + Eingabe beginnt eine neue Zeile. Links werden anklickbar.
+- Jeder kann seine eigenen Nachrichten ändern oder löschen (Maus über die Nachricht). Eine gelöschte Nachricht hinterlässt den Vermerk « Nachricht gelöscht ».
+- Mit dem Modul **Echtzeit** im Modus Sofort wird « X schreibt… » angezeigt, während Ihr Kollege tippt.
+- Die Glocke im Kopf schaltet eine Unterhaltung **stumm**: kein Ton und kein Porträt, ihre Nachrichten werden grau gezählt.
 
-Ein mit einem Geschäftspartner verknüpfter Benutzer (Kunden- oder Lieferantenkonto) hat nie Zugang, auch nicht mit einer angekreuzten Berechtigung. Das Recht, die Karte zu lesen, wird bei jedem Aufruf geprüft.
+## Wenn eine Nachricht ankommt
+
+- **Fenster geschlossen**: Das Porträt Ihres Kollegen erscheint über der Blase, mit der Zahl seiner Nachrichten. Beim Überfahren fächern sich die Porträts auf und zeigen die Namen; ein Klick öffnet die Unterhaltung. Um ein Porträt ohne Lesen zu schließen, bleiben Sie eine Sekunde darauf (oder drücken Sie Umschalt) und klicken auf das Kreuz: Die Unterhaltung bleibt ungelesen. Die Porträts bleiben von Seite zu Seite.
+- **Ton**: Ein Ton meldet eine Nachricht, die Sie nicht ankommen sehen. Er erklingt nur einmal, im Tab, den Sie ansehen (sonst im zuletzt benutzten), auch mit mehreren offenen Dolibarr-Tabs. Der Browser spielt einen Ton erst nach einem ersten Klick in der Seite.
+
+## Einstellungen jedes Benutzers
+
+Das Zahnrad des Fensters öffnet Ihre Einstellungen:
+
+- **Töne**: ausschalten, Lautstärke für Direktnachrichten und für Verläufe von Karten einstellen (Schaltfläche Anhören).
+- **Blase**: verschieben, am Rand einklappen, an ihren Platz zurücksetzen.
+
+Dieselben Aktionen finden Sie im Menü des **Rechtsklicks** auf die Blase (langes Drücken auf einem Touchscreen). Zum Verschieben: « Blase verschieben » wählen, dann ziehen (oder Pfeiltasten, Eingabe zum Bestätigen, Esc zum Abbrechen). Sie haftet an der nächsten Ecke und behält ihren Platz, wenn sich die Fenstergröße ändert. Ihre Einstellungen folgen Ihnen auf allen Rechnern.
+
+## Status und Anwesenheit
+
+Ein farbiger Punkt auf den Porträts zeigt, ob ein Kollege da ist: **online** (grün), **abwesend** (orange, nach 10 Minuten ohne Aktivität), **beschäftigt** (rot), **im Urlaub** (violett, aus einem genehmigten Urlaub des Moduls Urlaub), **offline** (grauer Ring). Ihr eigener Status steht auf der Blase.
+
+- Klicken Sie auf Ihren Punkt im Kopf des Fensters (oder Rechtsklick auf die Blase), um Ihren Status zu wählen: automatisch, abwesend, beschäftigt oder unsichtbar, mit Dauer und persönlicher Nachricht (« In einer Besprechung bis 15 Uhr »).
+- **Beschäftigt** und **Im Urlaub** schalten Töne, Benachrichtigungen und die Animation der Porträts aus; Ihre Nachrichten kommen trotzdem an. Wer Ihnen schreibt, sieht, dass Sie später lesen.
+- **Unsichtbar**: Sie erscheinen offline, können aber lesen und schreiben.
+- Der Administrator kann die Anwesenheit für alle ausblenden. Nur die letzte Aktivität wird gespeichert, ohne Verlauf.
+
+## Fenster verschieben
+
+Das geöffnete Fenster wird an seinem Kopf gezogen (oder Alt + Pfeiltasten). Es bleibt vollständig sichtbar, unter dem oberen Menü, und behält seinen Platz auf allen Ihren Rechnern. Ziehen Sie an einem Rand oder einer Ecke, um die Größe zu ändern (Alt + Umschalt + Pfeiltasten); ab 560 px Breite stehen Liste und Unterhaltung nebeneinander. Die Schaltfläche Vergrößern wechselt zu einer großen Größe und zurück; Doppelklick auf eine Ecke für die Standardgröße. Doppelklick auf den Kopf (oder « Fenster an die Blase anhängen » im Menü der Blase) bringt es zurück neben die Blase.
+
+## Blasen anderer Module
+
+Setzt ein anderes Modul eine Blase in dieselbe Ecke, reihen sich beide nebeneinander auf, immer in derselben Reihenfolge. Eine Blase, die Sie selbst verschoben haben, bewegt sich nicht mehr.
+
+## Einrichtung (Administrator)
+
+- **Verläufe der Karten**: abschalten, um DoliTalk für Unterhaltungen zwischen Kollegen zu reservieren.
+- **Nachrichten pro Minute und Benutzer**: Schutz vor Endlosversand (Standard 20).
+- **Abstand der Blase** zum linken Rand und zum unteren Bildschirmrand (Standard 20 px).
+- **Anwesenheit der Kollegen anzeigen**: Nein, damit niemand den Status der anderen sieht.
+- **Benutzer dürfen die Blase verschieben**: Nein, um ihren Platz vorzugeben (einklappen kann sie jeder weiterhin).
+
+## Rechte
+
+Standardmäßig wird kein Recht vergeben. Vergeben Sie sie pro Benutzer oder Benutzergruppe:
+
+- **Nachrichtendienst verwenden**: Reiter Unterhaltungen und Kollegen. Nur Benutzer mit diesem Recht erscheinen unter Kollegen und können Nachrichten empfangen.
+- **Verläufe der Karten verwenden**: den Verlauf der Karten lesen und schreiben, die der Benutzer öffnen kann.
+- **Gruppen erstellen**, **Alle Gruppen verwalten**: für die Gruppen (nächste Version).
+
+Ein mit einem Geschäftspartner verknüpfter Benutzer (Kunden- oder Lieferantenkonto) hat nie Zugang, auch nicht mit einem angekreuzten Recht. Verliert ein Kollege seinen Zugang, bleibt die Unterhaltung lesbar, kann aber nicht mehr beantwortet werden.
 
 ## Datenschutz
 
-- Nur Text: nichts wird als HTML gelesen.
-- Nachrichten bleiben in der Datenbank von Dolibarr. Der Echtzeitdienst überträgt nur Nummern, nie den Text.
-- Ein Administrator hat keine Ansicht, um die Nachrichten der anderen zu lesen.
+- Nur Text: Nichts wird als HTML gelesen.
+- Die Nachrichten bleiben in der Datenbank von Dolibarr. Der Echtzeitdienst überträgt nur Nummern, nie den Text.
+- Ein Administrator hat keine Ansicht, um die Nachrichten anderer zu lesen.
 
 ## Echtzeit
 
-Mit dem Modul **Echtzeit** (Modus Schnell oder Sofort) erscheinen neue Nachrichten sofort. Ohne es wird ein offener Verlauf alle 20 Sekunden und die Zahl der ungelesenen Nachrichten jede Minute aktualisiert.
+Mit dem Modul **Echtzeit** (Modus Schnell oder Sofort) erscheinen neue Nachrichten sofort. Ohne es wird eine offene Unterhaltung alle 20 Sekunden und die Zahl der ungelesenen jede Minute aktualisiert.
 
 ## Voraussetzungen
 
-Dolibarr 24 oder höher, oder Dolibarr 18 bis 23 mit dem Modul BackportDolContext.
+Dolibarr 24 oder neuer, oder Dolibarr 18 bis 23 mit dem Modul BackportDolContext.

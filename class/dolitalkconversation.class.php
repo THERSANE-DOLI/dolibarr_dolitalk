@@ -24,10 +24,14 @@
 require_once __DIR__.'/dolitalkaccess.class.php';
 
 /**
- * A conversation: the thread of a card (type object), a direct conversation (direct, T2) or a group (group, T3).
+ * A conversation: the thread of a card (type object), a direct conversation (direct) or a group (group, T3).
  *
  * Thread of a card: no member row for every possible reader; a row is made at the first action of a user (read,
  * write): his read state, and he receives the events of the thread from then on.
+ *
+ * Direct conversation: one per pair of users and per entity, made at the first message with both members. Its
+ * column elementtype holds the pair (« users_<smaller id>_<larger id> », fk_element 0): the unique key of the table
+ * then forbids a second one, even when both users write their first message at the same time.
  */
 class DoliTalkConversation
 {
@@ -94,6 +98,180 @@ class DoliTalkConversation
 
 		return (int) $this->db->last_insert_id($this->db->prefix().'talk_conversation');
 	}
+
+	// ---------- Direct conversations ----------
+
+	/**
+	 * @param int $a User
+	 * @param int $b Other user
+	 * @return string Value of elementtype of their direct conversation
+	 */
+	public static function pairKey($a, $b)
+	{
+		return 'users_'.min((int) $a, (int) $b).'_'.max((int) $a, (int) $b);
+	}
+
+	/**
+	 * The direct conversation of two users in the entity
+	 *
+	 * @param int $a User
+	 * @param int $b Other user
+	 * @return object|null Row of the conversation, null when they never wrote to each other
+	 */
+	public function findDirect($a, $b)
+	{
+		global $conf;
+
+		if ((int) $a <= 0 || (int) $b <= 0 || (int) $a === (int) $b) {
+			return null;
+		}
+		$row = $this->db->getRow("SELECT rowid, entity, type, elementtype, fk_element, fk_last_message, archived FROM ".$this->db->prefix()."talk_conversation WHERE entity = ".((int) $conf->entity)." AND type = 'direct' AND elementtype = '".$this->db->escape(self::pairKey($a, $b))."' AND fk_element = 0");
+
+		return is_object($row) ? $row : null;
+	}
+
+	/**
+	 * The direct conversation of two users, made with its two members at the first message
+	 *
+	 * @param User $user    Author of the first message
+	 * @param int  $otherId Other user
+	 * @return int          Id of the conversation, < 0 on error
+	 */
+	public function directFor(User $user, $otherId)
+	{
+		global $conf;
+
+		$found = $this->findDirect((int) $user->id, (int) $otherId);
+		if (!$found) {
+			$sql = "INSERT INTO ".$this->db->prefix()."talk_conversation (entity, type, elementtype, fk_element, fk_user_creat, datec) VALUES ("
+				.((int) $conf->entity).", 'direct', '".$this->db->escape(self::pairKey((int) $user->id, (int) $otherId))."', 0, ".((int) $user->id).", '".$this->db->idate(dol_now())."')";
+			// Made meanwhile by the other user (unique key): his one is used
+			$this->db->query($sql);
+			$found = $this->findDirect((int) $user->id, (int) $otherId);
+			if (!$found) {
+				$this->error = $this->db->lasterror();
+				return -1;
+			}
+		}
+		$cid = (int) $found->rowid;
+		if ($this->ensureMember($cid, (int) $user->id) < 0 || $this->ensureMember($cid, (int) $otherId) < 0) {
+			return -1;
+		}
+
+		return $cid;
+	}
+
+	/**
+	 * A direct conversation or a group the user may read now: right to use the messaging, member who did not leave,
+	 * same entity. The thread of a card is never reached this way (its key and the object are checked instead).
+	 *
+	 * @param User $user           User
+	 * @param int  $conversationId Conversation
+	 * @return object|null         Row of the conversation
+	 */
+	public function forUser(User $user, $conversationId)
+	{
+		global $conf;
+
+		if ((int) $conversationId <= 0 || !DoliTalkAccess::can($user, 'messaging')) {
+			return null;
+		}
+		$p = $this->db->prefix();
+		$row = $this->db->getRow("SELECT c.rowid, c.entity, c.type, c.elementtype, c.fk_element, c.label, c.fk_last_message, c.archived FROM ".$p."talk_conversation as c"
+			." INNER JOIN ".$p."talk_member as m ON m.fk_conversation = c.rowid AND m.fk_user = ".((int) $user->id)." AND m.date_left IS NULL"
+			." WHERE c.rowid = ".((int) $conversationId)." AND c.entity = ".((int) $conf->entity)." AND c.type IN ('direct', 'group')");
+
+		return is_object($row) ? $row : null;
+	}
+
+	/**
+	 * The other member of a direct conversation
+	 *
+	 * @param object $conversation Row of the conversation (elementtype)
+	 * @param int    $me           User
+	 * @return int                 0 when not a direct conversation of this user
+	 */
+	public static function otherOf($conversation, $me)
+	{
+		if (!is_object($conversation) || $conversation->type !== 'direct' || !preg_match('/^users_(\d+)_(\d+)$/', (string) $conversation->elementtype, $m)) {
+			return 0;
+		}
+		if ((int) $m[1] === (int) $me) {
+			return (int) $m[2];
+		}
+
+		return (int) $m[2] === (int) $me ? (int) $m[1] : 0;
+	}
+
+	/**
+	 * The conversations of the tab « Conversations »: direct conversations and groups of the user with at least one
+	 * message, the last message, the unread count
+	 *
+	 * @param User $user  User
+	 * @param int  $limit Conversations at most
+	 * @return array<int,array<string,mixed>> Most recent first
+	 */
+	public function summary(User $user, $limit = 100)
+	{
+		global $conf;
+
+		$p = $this->db->prefix();
+		$me = (int) $user->id;
+		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.label, c.fk_last_message, m.fk_last_read, m.muted, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
+			." (SELECT COUNT(x.rowid) FROM ".$p."talk_message as x WHERE x.fk_conversation = c.rowid AND x.rowid > m.fk_last_read AND x.fk_user <> ".$me." AND x.date_delete IS NULL) AS unread"
+			." FROM ".$p."talk_member as m INNER JOIN ".$p."talk_conversation as c ON c.rowid = m.fk_conversation"
+			." LEFT JOIN ".$p."talk_message as lm ON lm.rowid = c.fk_last_message"
+			." WHERE m.fk_user = ".$me." AND m.date_left IS NULL AND c.entity = ".((int) $conf->entity)." AND c.type IN ('direct', 'group') AND c.archived = 0 AND c.fk_last_message > 0"
+			." ORDER BY c.fk_last_message DESC LIMIT ".max(1, min(500, (int) $limit)));
+		$out = array();
+		$others = array();
+		foreach (is_array($rows) ? $rows : array() as $r) {
+			$with = self::otherOf($r, $me);
+			if ($with) {
+				$others[] = $with;
+			}
+			$deleted = $r->last_deleted !== null;
+			$text = $deleted ? '' : (string) $r->last_body;
+			$out[] = array(
+				'id' => (int) $r->rowid,
+				'type' => (string) $r->type,
+				'label' => (string) $r->label,
+				'with' => $with,
+				'unread' => (int) $r->unread,
+				'muted' => (int) $r->muted > 0,
+				'last' => array(
+					'id' => (int) $r->fk_last_message,
+					'u' => (int) $r->last_user,
+					'at' => (int) $this->db->jdate($r->last_date),
+					// A preview: the message itself is read when the conversation opens
+					'text' => dol_trunc(preg_replace('/\s+/u', ' ', $text), 120, 'right', 'UTF-8', 1),
+					'deleted' => $deleted,
+				),
+			);
+		}
+		// A colleague who lost his access stays in the list, read only
+		$allowed = array_flip(DoliTalkAccess::allowedUsers($this->db, $others, 'messaging'));
+		foreach ($out as $i => $c) {
+			$out[$i]['gone'] = $c['with'] > 0 && !isset($allowed[$c['with']]);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Mute a conversation for a user (no sound, no head), or not
+	 *
+	 * @param int  $conversationId Conversation
+	 * @param int  $userId         User
+	 * @param bool $muted          Muted
+	 * @return bool
+	 */
+	public function setMuted($conversationId, $userId, $muted)
+	{
+		return (bool) $this->db->query("UPDATE ".$this->db->prefix()."talk_member SET muted = ".($muted ? 1 : 0)." WHERE fk_conversation = ".((int) $conversationId)." AND fk_user = ".((int) $userId)." AND date_left IS NULL");
+	}
+
+	// ---------- Members ----------
 
 	/**
 	 * @param int $conversationId Conversation

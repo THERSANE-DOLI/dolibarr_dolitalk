@@ -29,7 +29,7 @@ require_once __DIR__.'/../lib/dolitalk.lib.php';
  * removed message keeps its place (« message removed »), its text is emptied.
  *
  * Events of the real time service (code « talk », numbers only, the text never goes through it): msg, edit, del,
- * read, to the personal topics of the members of the conversation.
+ * read, mute, to the personal topics of the members of the conversation; typing, short-lived, by the push service only.
  */
 class DoliTalkMessage
 {
@@ -257,22 +257,47 @@ class DoliTalkMessage
 	 */
 	public function authors(array $messages)
 	{
-		global $langs;
-
 		$ids = array();
 		foreach ($messages as $m) {
-			$ids[(int) $m['u']] = true;
+			$ids[] = (int) $m['u'];
 		}
-		if (!$ids) {
+
+		return self::people($this->db, $ids);
+	}
+
+	/**
+	 * Names and photos of some users (or of rows of users already read)
+	 *
+	 * @param DoliDB            $db   Database handler
+	 * @param array<int|object> $ids  Ids of users, or rows rowid, firstname, lastname, login, photo, gender, email, statut
+	 * @return array<int,array{name:string,photo:string}>
+	 */
+	public static function people($db, array $ids)
+	{
+		global $langs;
+
+		$rows = array();
+		$want = array();
+		foreach ($ids as $i) {
+			if (is_object($i)) {
+				$rows[] = $i;
+			} elseif ((int) $i > 0) {
+				$want[(int) $i] = true;
+			}
+		}
+		if ($want) {
+			$more = $db->getRows("SELECT rowid, firstname, lastname, login, photo, gender, email, statut FROM ".$db->prefix()."user WHERE rowid IN (".implode(',', array_keys($want)).") LIMIT 1000");
+			$rows = array_merge($rows, is_array($more) ? $more : array());
+		}
+		if (!$rows) {
 			return array();
 		}
-		$rows = $this->db->getRows("SELECT rowid, firstname, lastname, login, photo, gender, email, statut FROM ".$this->db->prefix()."user WHERE rowid IN (".implode(',', array_keys($ids)).") LIMIT 1000");
 		if (!class_exists('Form')) {
 			include_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
 		}
 		$out = array();
-		foreach (is_array($rows) ? $rows : array() as $r) {
-			$u = new User($this->db);
+		foreach ($rows as $r) {
+			$u = new User($db);
 			$u->id = (int) $r->rowid;
 			$u->firstname = (string) $r->firstname;
 			$u->lastname = (string) $r->lastname;
@@ -281,7 +306,8 @@ class DoliTalkMessage
 			$u->gender = (string) $r->gender;
 			$u->email = (string) $r->email;
 			$u->statut = (int) $r->statut;
-			$out[$u->id] = array('name' => $u->getFullName($langs), 'photo' => Form::showphoto('userphoto', $u, 0, 0, 0, 'dolitalk-avatar', 'small', 0, 1));
+			$name = trim($u->getFullName($langs));
+			$out[$u->id] = array('name' => $name !== '' ? $name : $u->login, 'photo' => Form::showphoto('userphoto', $u, 0, 0, 0, 'dolitalk-avatar', 'small', 0, 1));
 		}
 
 		return $out;
@@ -309,7 +335,36 @@ class DoliTalkMessage
 		if (!$topics) {
 			return 0;
 		}
+		// Kind of the conversation (object, direct, group): the browser picks its sound without asking
+		$data['k'] = (string) $conversation->type;
 
 		return max(0, (int) realtimePublish('talk', $topics, $type, $data, $author));
+	}
+
+	/**
+	 * « Is writing »: short-lived, to the other members, delivered by the push service only (lost without one)
+	 *
+	 * @param object $conversation Row of the conversation (rowid, type)
+	 * @param User   $author       User who writes
+	 * @return bool                False when nothing was sent
+	 */
+	public function typing($conversation, User $author)
+	{
+		if (!dolitalkRealtimeActive() || !function_exists('realtimeSignal')) {
+			return false;
+		}
+		$conv = new DoliTalkConversation($this->db);
+		$topics = array();
+		foreach ($conv->receivers((int) $conversation->rowid, (string) $conversation->type) as $uid) {
+			if ($uid !== (int) $author->id) {
+				$topics[] = 'user/'.$uid;
+			}
+		}
+		if (!$topics) {
+			return false;
+		}
+		realtimeSignal('talk', $topics, 'typing', array('c' => (int) $conversation->rowid, 'u' => (int) $author->id));
+
+		return true;
 	}
 }

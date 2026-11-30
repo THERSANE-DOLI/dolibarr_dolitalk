@@ -2,34 +2,81 @@
 
 Messaggistica tra gli utenti di Dolibarr, semplice come quella di un telefono.
 
-## Cosa fa questa versione
+## La bolla
 
-- **Conversazione della scheda**: su ogni scheda (terza parte, preventivo, ordine, fattura, prodotto, progetto...), un pulsante in basso a sinistra apre la conversazione di questa scheda. I colleghi vi scrivono per parlare dell'oggetto.
-- Invio spedisce, Maiusc + Invio va a capo. I link diventano cliccabili.
-- Ognuno può modificare o eliminare i propri messaggi (passando sul messaggio). Un messaggio eliminato lascia « Messaggio eliminato ».
-- Il numero di messaggi non letti della conversazione appare sul pulsante.
-- L'amministratore può disattivare le conversazioni delle schede (configurazione del modulo, « Conversazioni delle schede ») per riservare DoliTalk alle discussioni tra colleghi.
+Una bolla rotonda in basso a sinistra di tutte le pagine di Dolibarr apre la messaggistica. Il suo badge rosso conta i messaggi non letti. Il pannello ha tre schede:
 
-I messaggi diretti, i gruppi e la bolla su ogni pagina arrivano con le prossime versioni.
+- **Questa scheda** (solo su una scheda): il filo della scheda (soggetto terzo, preventivo, ordine, fattura, prodotto, progetto...), per parlare dell'oggetto con i colleghi.
+- **Conversazioni**: le tue conversazioni con i colleghi, prima quelle non lette, con l'ultimo messaggio.
+- **Colleghi**: digita un nome per trovare un collega, un clic apre la conversazione. La conversazione esiste dal primo messaggio.
+
+Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinistra e la conversazione a destra. Il pulsante **Ingrandisci** passa a una dimensione grande.
+
+## Scrivere
+
+- Invio invia, Maiusc + Invio va a capo. I link diventano cliccabili.
+- Ognuno può modificare o eliminare i propri messaggi (passando sul messaggio). Un messaggio eliminato lascia la dicitura « Messaggio eliminato ».
+- Con il modulo **Tempo reale** in modalità Istantanea, « X sta scrivendo… » appare mentre il collega digita.
+- La campanella dell'intestazione **silenzia** una conversazione: né suono né ritratto, i suoi messaggi restano contati in grigio.
+
+## Quando arriva un messaggio
+
+- **Pannello chiuso**: il ritratto del collega appare sopra la bolla, con il numero dei suoi messaggi. Al passaggio i ritratti si aprono a ventaglio e mostrano i nomi; un clic apre la conversazione. Per chiudere un ritratto senza leggere, resta un secondo sopra (o premi Maiusc) e clicca sulla croce: la conversazione resta non letta. I ritratti restano da una pagina all'altra.
+- **Suono**: un suono avvisa di un messaggio che non vedi arrivare. Suona una sola volta, nella scheda che stai guardando (altrimenti l'ultima usata), anche con più schede di Dolibarr aperte. Il browser riproduce un suono solo dopo un primo clic nella pagina.
+
+## Impostazioni di ciascuno
+
+La rotella del pannello apre le tue impostazioni:
+
+- **Suoni**: disattivarli, regolare il volume dei messaggi diretti e quello dei fili delle schede (pulsante Ascolta).
+- **Bolla**: spostarla, ridurla sul bordo, rimetterla al suo posto.
+
+Le stesse azioni sono nel menu del **clic destro** sulla bolla (pressione lunga su uno schermo tattile). Per spostarla: scegli « Sposta la bolla », poi trascinala (o usa le frecce, Invio per confermare, Esc per annullare). Si aggancia all'angolo più vicino e mantiene il suo posto quando la finestra cambia dimensione. Le tue impostazioni ti seguono su tutti i tuoi computer.
+
+## Stato e presenza
+
+Un punto colorato sui ritratti mostra se un collega c'è: **online** (verde), **assente** (arancione, dopo 10 minuti senza attività), **occupato** (rosso), **in ferie** (viola, da ferie approvate del modulo Ferie), **offline** (anello grigio). Il tuo stato è sulla bolla.
+
+- Clicca sul tuo punto nell'intestazione del pannello (o clic destro sulla bolla) per scegliere il tuo stato: automatico, assente, occupato o invisibile, con una durata e un messaggio personale (« In riunione fino alle 15 »).
+- **Occupato** e **In ferie** disattivano suoni, notifiche e animazione dei ritratti; i messaggi arrivano comunque. Chi ti scrive vede che leggerai più tardi.
+- **Invisibile**: appari offline ma puoi leggere e scrivere.
+- L'amministratore può nascondere la presenza per tutti. Si conserva solo l'ultima attività, senza cronologia.
+
+## Spostare il pannello
+
+Una volta aperto, il pannello si sposta trascinando la sua intestazione (o Alt + frecce). Resta intero sullo schermo, sotto il menu in alto, e ritrova il suo posto su tutti i tuoi computer. Tira un bordo o un angolo per cambiarne la dimensione (Alt + Maiusc + frecce da tastiera); da 560 px di larghezza, elenco e conversazione si affiancano. Il pulsante Ingrandisci passa a una dimensione grande e ritorna; doppio clic su un angolo per la dimensione predefinita. Doppio clic sull'intestazione (o « Aggancia il pannello alla bolla » nel menu della bolla) per rimetterlo accanto alla bolla.
+
+## Bolle di altri moduli
+
+Se un altro modulo mette una bolla nello stesso angolo, le due si allineano una accanto all'altra, sempre nello stesso ordine. Una bolla che hai spostato tu non si muove più.
+
+## Configurazione (amministratore)
+
+- **Fili delle schede**: da disattivare per riservare DoliTalk alle conversazioni tra colleghi.
+- **Messaggi che un utente può inviare al minuto**: protezione contro un invio a ciclo (20 per impostazione predefinita).
+- **Distanza della bolla** dal bordo sinistro e dal fondo dello schermo (20 px per impostazione predefinita).
+- **Mostra la presenza dei colleghi**: No perché nessuno veda lo stato degli altri.
+- **Gli utenti possono spostare la bolla**: No per imporre il suo posto (ognuno può comunque ridurla).
 
 ## Permessi
 
-Nessun permesso è dato per impostazione predefinita. Concedeteli per utente o per gruppo di utenti:
+Nessun permesso è dato per impostazione predefinita. Concedili per utente o per gruppo di utenti:
 
-- **Usare le conversazioni delle schede**: leggere e scrivere la conversazione delle schede che l'utente può aprire.
-- **Usare la messaggistica**, **Creare gruppi**, **Gestire tutti i gruppi**: per i messaggi diretti e i gruppi (prossime versioni).
+- **Usare la messaggistica**: schede Conversazioni e Colleghi. Solo gli utenti con questo permesso compaiono in Colleghi e possono ricevere un messaggio.
+- **Usare i fili delle schede**: leggere e scrivere il filo delle schede che l'utente può aprire.
+- **Creare gruppi**, **Gestire tutti i gruppi**: per i gruppi (versione successiva).
 
-Un utente collegato a una terza parte (account cliente o fornitore) non ha mai accesso, anche con un permesso spuntato. Il diritto di leggere la scheda è verificato a ogni chiamata.
+Un utente collegato a un soggetto terzo (account cliente o fornitore) non ha mai accesso, nemmeno con un permesso spuntato. Se un collega perde l'accesso, la conversazione con lui resta leggibile ma non si può più rispondere.
 
 ## Riservatezza
 
-- Solo testo: nulla è interpretato come HTML.
-- I messaggi restano nel database di Dolibarr. Il servizio tempo reale trasporta solo numeri, mai il testo.
-- Un amministratore non ha alcuna schermata per leggere i messaggi degli altri.
+- Solo testo: nulla viene interpretato come HTML.
+- I messaggi restano nel database di Dolibarr. Il servizio in tempo reale trasporta solo numeri, mai il testo.
+- Un amministratore non ha una schermata per leggere i messaggi degli altri.
 
 ## Tempo reale
 
-Con il modulo **Tempo reale** (modalità Rapida o Istantanea), i nuovi messaggi appaiono subito. Senza di esso, una conversazione aperta è aggiornata ogni 20 secondi e il numero di non letti ogni minuto.
+Con il modulo **Tempo reale** (modalità Rapida o Istantanea), i nuovi messaggi appaiono subito. Senza, una conversazione aperta viene aggiornata ogni 20 secondi e i non letti ogni minuto.
 
 ## Requisiti
 

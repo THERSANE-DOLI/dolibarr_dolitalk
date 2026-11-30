@@ -1,0 +1,397 @@
+<?php
+/* Copyright (C) 2026		John BOTELLA
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    ajax/talk.php
+ * \ingroup dolitalk
+ * \brief   Calls of the bubble: conversations, colleagues, messages, preferences
+ *
+ * Every call: logged-in internal active user with the right of what he does (DoliTalkAccess). The conversation is
+ * never trusted from the browser:
+ * - thread of a card: element, id and key of the card; key and right to read the object checked again;
+ * - direct conversation or group: c, the user must be a member who did not leave;
+ * - first message to a colleague: with (his id), he must be able to receive messages.
+ *
+ * GET  action=token                                    current CSRF token (after another tab renewed it)
+ * GET  action=summary                                  conversations of the tab « Conversations », unread counts
+ * GET  action=colleagues&search=                       directory of the tab « Colleagues »
+ * GET  action=open|list&<target>[&before=|after=|msg=] messages
+ * POST action=post&<target>&text=&token=               write (first message to a colleague: makes the conversation)
+ * POST action=change|erase&<target>&msg=[&text=]&token= his own message
+ * POST action=read&<target>&msg=&token=                read up to this message
+ * POST action=mute&c=&on=&token=                       mute a conversation or not
+ * POST action=typing&<target>&token=                   « is writing » (mode « Instant » of the real time service)
+ * POST action=prefs&name=bubble|sounds|panel&value=&token= preferences of the user (JSON)
+ * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
+ * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
+ * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
+ *
+ * Names of the actions: never create, update, set, delete (restrictedArea() would check the rights to write the object).
+ */
+
+if (!defined('NOTOKENRENEWAL')) {
+	define('NOTOKENRENEWAL', '1');
+}
+if (!defined('NOREQUIREMENU')) {
+	define('NOREQUIREMENU', '1');
+}
+if (!defined('NOREQUIREHTML')) {
+	define('NOREQUIREHTML', '1');
+}
+if (!defined('NOREQUIREAJAX')) {
+	define('NOREQUIREAJAX', '1');
+}
+if (!defined('NOREDIRECTBYMAINTOLOGIN')) {
+	define('NOREDIRECTBYMAINTOLOGIN', '1');
+}
+// The CSRF check of main.inc.php answers with an HTML page: the token is checked below, with a JSON answer
+if (!defined('NOCSRFCHECK')) {
+	define('NOCSRFCHECK', '1');
+}
+// A message is plain text, stored as typed and escaped when shown: a colleague may write « <script> » about a bug
+if (!defined('NOSCANPOSTFORINJECTION')) {
+	define('NOSCANPOSTFORINJECTION', '1');
+}
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, private');
+header('X-Content-Type-Options: nosniff');
+
+$res = 0;
+if (!empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
+	$res = @include $_SERVER["CONTEXT_DOCUMENT_ROOT"]."/main.inc.php";
+}
+if (!$res && file_exists(__DIR__."/../../main.inc.php")) {
+	$res = @include __DIR__."/../../main.inc.php";
+}
+if (!$res && file_exists(__DIR__."/../../../main.inc.php")) {
+	$res = @include __DIR__."/../../../main.inc.php";
+}
+if ($res === 'ERROR_NOT_LOGGED') {
+	http_response_code(401);
+	print json_encode(array('error' => 'session_expired'));
+	exit;
+}
+if (!$res) {
+	http_response_code(500);
+	print json_encode(array('error' => 'setup'));
+	exit;
+}
+
+/**
+ * @var Conf $conf
+ * @var DoliDB $db
+ * @var Translate $langs
+ * @var User $user
+ */
+
+require_once __DIR__.'/../class/dolitalkmessage.class.php';
+require_once __DIR__.'/../class/dolitalkprefs.class.php';
+require_once __DIR__.'/../class/dolitalkpresence.class.php';
+
+/**
+ * @param array<string,mixed> $data Answer
+ * @param int                 $code HTTP code
+ * @return never
+ */
+function dolitalkReply($data, $code = 200)
+{
+	global $db;
+
+	http_response_code($code);
+	print json_encode($data);
+	if (is_object($db)) {
+		$db->close();
+	}
+	exit;
+}
+
+$langs->loadLangs(array('dolitalk@dolitalk'));
+$action = GETPOST('action', 'aZ09');
+
+if (empty($user->id)) {
+	dolitalkReply(array('error' => 'session_expired'), 401);
+}
+$canMessaging = DoliTalkAccess::can($user, 'messaging');
+if (!$canMessaging && !DoliTalkAccess::can($user, 'threads')) {
+	dolitalkReply(array('error' => 'forbidden'), 403);
+}
+if ($action === 'token') {
+	dolitalkReply(array('token' => currentToken()));
+}
+
+$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'typing', 'prefs', 'alive', 'status'), true);
+if ($write) {
+	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+		dolitalkReply(array('error' => 'post_required'), 405);
+	}
+	$token = (string) GETPOST('token', 'alphanohtml');
+	if ($token === '' || !hash_equals((string) currentToken(), $token)) {
+		// The page asks the current token (action=token) and sends again
+		dolitalkReply(array('error' => 'bad_token'), 403);
+	}
+}
+// Nothing is written in the session: let it go (PHP runs the calls of one session one after the other)
+if (session_status() === PHP_SESSION_ACTIVE) {
+	session_write_close();
+}
+
+$conv = new DoliTalkConversation($db);
+$msg = new DoliTalkMessage($db);
+
+// ---------- Calls without a conversation ----------
+
+$presence = new DoliTalkPresence($db);
+
+/**
+ * Status of some colleagues, only those who may use the messaging (the others are never told about)
+ *
+ * @param int[] $ids Users
+ * @return array<int,array<string,mixed>>|stdClass
+ */
+function dolitalkPresenceOf(array $ids)
+{
+	global $db, $presence, $user;
+
+	$ids = array_slice(array_values(array_diff(array_unique(array_filter(array_map('intval', $ids))), array((int) $user->id))), 0, 200);
+	$allowed = DoliTalkAccess::allowedUsers($db, $ids, 'messaging');
+
+	return $allowed ? $presence->states($allowed) : new stdClass();
+}
+
+/**
+ * End of a status or a message: minutes from now, eod (end of the day), 0 (until changed)
+ *
+ * @param string $for Value sent
+ * @return int|null   Timestamp, null for until changed
+ */
+function dolitalkUntil($for)
+{
+	if ($for === 'eod') {
+		return (int) strtotime('tomorrow', dol_now()) - 1;
+	}
+	$min = (int) $for;
+
+	return $min > 0 ? dol_now() + min(43200, $min) * 60 : null;
+}
+
+if ($action === 'alive') {
+	$presence->touch($user, GETPOSTINT('active') > 0);
+	dolitalkReply(array('me' => $presence->states(array((int) $user->id), true)[(int) $user->id]));
+}
+if ($action === 'status') {
+	if (!$presence->choose($user, GETPOST('status', 'aZ09'), dolitalkUntil(GETPOST('for', 'aZ09')), GETPOST('message', 'alphanohtml'), dolitalkUntil(GETPOST('mfor', 'aZ09')))) {
+		dolitalkReply(array('error' => $presence->error), 400);
+	}
+	$presence->ring($user);
+	dolitalkReply(array('me' => $presence->states(array((int) $user->id), true)[(int) $user->id]));
+}
+if ($action === 'presence') {
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	dolitalkReply(array('presence' => (object) dolitalkPresenceOf(explode(',', (string) GETPOST('ids', 'alphanohtml')))));
+}
+
+if ($action === 'summary') {
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$list = $conv->summary($user);
+	$ids = array();
+	foreach ($list as $c) {
+		$ids[] = $c['with'];
+		$ids[] = $c['last']['u'];
+	}
+	$with = array();
+	foreach ($list as $c) {
+		$with[] = $c['with'];
+	}
+	dolitalkReply(array('conversations' => $list, 'people' => (object) DoliTalkMessage::people($db, $ids), 'presence' => (object) dolitalkPresenceOf($with)));
+}
+if ($action === 'colleagues') {
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$rows = DoliTalkAccess::directory($db, $user, (string) GETPOST('search', 'alphanohtml'), 50);
+	$people = DoliTalkMessage::people($db, $rows);
+	$out = array();
+	foreach ($rows as $r) {
+		$direct = $conv->findDirect((int) $user->id, (int) $r->rowid);
+		$out[] = array('id' => (int) $r->rowid, 'name' => $people[(int) $r->rowid]['name'], 'photo' => $people[(int) $r->rowid]['photo'], 'job' => (string) $r->job, 'conversation' => $direct ? (int) $direct->rowid : 0);
+	}
+	$ids = array();
+	foreach ($out as $c) {
+		$ids[] = $c['id'];
+	}
+	dolitalkReply(array('colleagues' => $out, 'presence' => (object) dolitalkPresenceOf($ids)));
+}
+if ($action === 'prefs') {
+	$name = GETPOST('name', 'aZ09');
+	$value = DoliTalkPrefs::check($name, (string) GETPOST('value', 'none'));
+	if ($value === null) {
+		dolitalkReply(array('error' => 'bad_value'), 400);
+	}
+	if ($name === 'bubble' && $value !== '' && !DoliTalkPrefs::canMove()) {
+		// Moving forbidden by the administrator: only folding is kept, at his place
+		$value = (string) json_encode(DoliTalkPrefs::adminPlace() + array('fold' => (int) json_decode($value, true)['fold']));
+	}
+	if (DoliTalkPrefs::save($db, $user, $name, $value) < 0) {
+		dolitalkReply(array('error' => 'sql'), 500);
+	}
+	dolitalkReply(array('ok' => 1, 'value' => $value === '' ? null : json_decode($value, true)));
+}
+
+// ---------- The conversation of the call ----------
+
+$element = (string) GETPOST('element', 'aZ09');
+$cid = GETPOSTINT('c');
+$with = GETPOSTINT('with');
+$conversation = null;
+$isNew = false;
+if ($element !== '') {
+	$objectId = GETPOSTINT('id');
+	$denied = DoliTalkAccess::threadDenied($user, $element, $objectId, (string) GETPOST('key', 'alphanohtml'));
+	if ($denied !== '') {
+		dolitalkReply(array('error' => $denied), $denied === 'expired' ? 409 : ($denied === 'object' ? 404 : 403));
+	}
+	$conversation = $conv->findThread($element, $objectId);
+	$isNew = !$conversation;
+} elseif ($cid > 0) {
+	$conversation = $conv->forUser($user, $cid);
+	if (!$conversation) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+} elseif ($with > 0) {
+	// First message to a colleague: he must be able to receive it
+	if (!$canMessaging || $with === (int) $user->id || !DoliTalkAccess::allowedUsers($db, array($with), 'messaging')) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$found = $conv->findDirect((int) $user->id, $with);
+	$conversation = $found ? $conv->forUser($user, (int) $found->rowid) : null;
+	$isNew = !$conversation;
+} else {
+	dolitalkReply(array('error' => 'no_conversation'), 400);
+}
+
+/**
+ * The colleague of a direct conversation may still receive messages
+ *
+ * @param object|null $conversation Row of the conversation
+ * @return bool
+ */
+function dolitalkCanReach($conversation)
+{
+	global $db, $user;
+
+	$other = DoliTalkConversation::otherOf($conversation, (int) $user->id);
+
+	return !$other || (bool) DoliTalkAccess::allowedUsers($db, array($other), 'messaging');
+}
+
+switch ($action) {
+	case 'open':
+	case 'list':
+		if ($isNew) {
+			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'gone' => false));
+		}
+		$cidNow = (int) $conversation->rowid;
+		$list = $msg->listing($cidNow, GETPOSTINT('before'), GETPOSTINT('after'), GETPOSTINT('msg'));
+		$member = $conv->member($cidNow, (int) $user->id);
+		dolitalkReply(array(
+			'conversation' => $cidNow,
+			'messages' => $list['messages'],
+			'more' => $list['more'],
+			'authors' => (object) $msg->authors($list['messages']),
+			'lastRead' => $member ? (int) $member->fk_last_read : 0,
+			'unread' => $conv->unreadCount($cidNow, (int) $user->id),
+			// A member receives the events of the conversation; the others (thread of a card) poll its unread count
+			'member' => $member && $member->date_left === null,
+			'muted' => $member && (int) $member->muted > 0,
+			// The colleague lost his access: read only
+			'gone' => !dolitalkCanReach($conversation),
+		));
+		// no break
+	case 'post':
+		if ($element !== '') {
+			if ($conv->threadFor($user, $element, GETPOSTINT('id')) < 0) {
+				dolitalkReply(array('error' => 'sql'), 500);
+			}
+			$conversation = $conv->findThread($element, GETPOSTINT('id'));
+		} elseif ($isNew) {
+			$made = $conv->directFor($user, $with);
+			if ($made < 0) {
+				dolitalkReply(array('error' => 'sql'), 500);
+			}
+			$conversation = $conv->forUser($user, $made);
+		} elseif (!dolitalkCanReach($conversation)) {
+			dolitalkReply(array('error' => 'gone'), 403);
+		}
+		if (!$conversation) {
+			dolitalkReply(array('error' => 'sql'), 500);
+		}
+		$mid = $msg->post($user, $conversation, GETPOST('text', 'none'));
+		if ($mid < 0) {
+			dolitalkReply(array('error' => $msg->error), $msg->error === 'rate' ? 429 : 400);
+		}
+		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
+		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'lastRead' => $mid));
+		// no break
+	case 'change':
+	case 'erase':
+		if ($isNew) {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		$mid = GETPOSTINT('msg');
+		$r = $action === 'change' ? $msg->change($user, $conversation, $mid, GETPOST('text', 'none')) : $msg->erase($user, $conversation, $mid);
+		if ($r < 0) {
+			dolitalkReply(array('error' => $msg->error), $msg->error === 'not_found' ? 404 : ($msg->error === 'not_yours' ? 403 : 400));
+		}
+		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
+		dolitalkReply(array('messages' => $list['messages']));
+		// no break
+	case 'read':
+		if ($isNew) {
+			dolitalkReply(array('lastRead' => 0, 'unread' => 0));
+		}
+		$before = $conv->member((int) $conversation->rowid, (int) $user->id);
+		$last = $conv->markRead((int) $conversation->rowid, (int) $user->id, GETPOSTINT('msg'));
+		if ($last > 0 && (!$before || (int) $before->fk_last_read !== $last)) {
+			$msg->ring($conversation, 'read', array('c' => (int) $conversation->rowid, 'u' => (int) $user->id, 'm' => $last), $user);
+		}
+		dolitalkReply(array('lastRead' => $last, 'unread' => $conv->unreadCount((int) $conversation->rowid, (int) $user->id)));
+		// no break
+	case 'mute':
+		if ($isNew || $element !== '') {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		$on = GETPOSTINT('on') > 0;
+		if (!$conv->setMuted((int) $conversation->rowid, (int) $user->id, $on)) {
+			dolitalkReply(array('error' => 'sql'), 500);
+		}
+		// His other tabs and devices follow; only him (numbers only, no topic of the others)
+		if (dolitalkRealtimeActive()) {
+			realtimePublish('talk', array('user/'.((int) $user->id)), 'mute', array('c' => (int) $conversation->rowid, 'on' => $on ? 1 : 0), $user);
+		}
+		dolitalkReply(array('muted' => $on));
+		// no break
+	case 'typing':
+		dolitalkReply(array('sent' => !$isNew && $msg->typing($conversation, $user)));
+		// no break
+	default:
+		dolitalkReply(array('error' => 'unknown_action'), 400);
+}

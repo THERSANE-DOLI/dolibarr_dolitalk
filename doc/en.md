@@ -1,36 +1,83 @@
 # DoliTalk
 
-Messaging between the users of Dolibarr, as simple as a phone messaging app.
+Messaging between the users of Dolibarr, as simple as on a phone.
 
-## What this version does
+## The bubble
 
-- **Thread of the card**: on each card (third party, proposal, order, invoice, product, project...), a button at the bottom left opens the discussion thread of this card. Colleagues write there to talk about the object.
+A round bubble at the bottom left of every Dolibarr page opens the messaging. Its red badge counts the unread messages. The panel has three tabs:
+
+- **This card** (on a card only): the thread of the card (third party, proposal, order, invoice, product, project...), to talk about the object with colleagues.
+- **Conversations**: your conversations with colleagues, unread ones first, with the last message.
+- **Colleagues**: type a name to find a colleague, a click opens the conversation with them. The conversation exists from the first message.
+
+The panel can be resized by its edges: wide enough, it shows the list on the left and the conversation on the right. The **Enlarge** button switches to a large size.
+
+## Writing
+
 - Enter sends, Shift + Enter goes to the next line. Links become clickable.
-- Everyone can change or remove his own messages (hover the message). A removed message leaves « Message removed ».
-- The number of unread messages of the thread shows on the button.
-- The administrator may turn the threads of the cards off (setup of the module, « Threads of the cards ») to keep DoliTalk to the discussions between colleagues.
+- Everyone can change or remove their own messages (hover the message). A removed message leaves the mention « Message removed ».
+- With the module **Real time** in mode Instant, « X is writing… » is shown while your colleague types.
+- The bell of the header **mutes** a conversation: no sound and no portrait for it, its messages stay counted in grey.
 
-Direct messages, groups and the bubble on every page come with the next versions.
+## When a message arrives
+
+- **Panel closed**: the portrait of your colleague appears above the bubble, with their number of messages. On hover the portraits spread out and show the names; a click opens the conversation. To close a portrait without reading, stay a second on it (or press Shift) and click the cross: the conversation stays unread. The portraits stay from one page to the next.
+- **Sound**: a sound tells of a message you do not see arrive. It plays only once, in the tab you look at (else the last one used), even with several Dolibarr tabs open. The browser plays a sound only after a first click in the page.
+
+## Settings of each user
+
+The cog of the panel opens your settings:
+
+- **Sounds**: turn them off, set the volume of the sound of direct messages and of the one of card threads (Listen button).
+- **Bubble**: move it, fold it on the edge, put it back at its place.
+
+The same actions are in the menu of a **right click** on the bubble (long press on a touch screen). To move it: choose « Move the bubble », then drag it (or use the arrow keys, Enter to confirm, Escape to cancel). It sticks to the nearest corner and keeps its place when the window changes size. Your settings follow you on all your computers.
+
+## Status and presence
+
+A coloured dot on the portraits shows whether a colleague is there: **online** (green), **away** (orange, after 10 minutes without activity), **busy** (red), **on leave** (purple, from an approved leave of the module Leave), **offline** (grey ring). Your own status is on the bubble.
+
+- Click your dot in the header of the panel (or right click the bubble) to choose your status: automatic, away, busy or invisible, with a duration and a personal message (« In a meeting until 3 pm »).
+- **Busy** and **On leave** turn off the sounds, the notifications and the animation of the portraits; your messages still arrive. Whoever writes to you sees you will read later.
+- **Invisible**: you look offline but you can read and write.
+- The administrator may hide the presence for everyone. Only the last activity is kept, no history.
+
+## Moving the panel
+
+Once open, the panel is moved by dragging its header (or Alt + arrows). It stays whole on screen, under the top menu, and is found at the same place on all your computers. Pull an edge or a corner to change its size (Alt + Shift + arrows on the keyboard); from 560 px wide, the list and the conversation show side by side. The button Enlarge switches to a large size and back; double click a corner for the default size. Double click the header (or « Attach the panel to the bubble » in the menu of the bubble) to put it back beside the bubble.
+
+## Bubbles of other modules
+
+If another module puts a bubble in the same corner, both line up side by side, always in the same order. A bubble you moved yourself no longer moves.
+
+## Setup (administrator)
+
+- **Threads of the cards**: turn them off to keep DoliTalk for conversations between colleagues.
+- **Messages a user may send per minute**: protection against sending in a loop (20 by default).
+- **Distance of the bubble** to the left edge and to the bottom of the screen (20 px by default).
+- **Show the presence of the colleagues**: No so that nobody sees the status of the others.
+- **Users may move the bubble**: No to impose its place (everyone can still fold it).
 
 ## Rights
 
-No right is given by default. Grant them by user or by group of users:
+No right is given by default. Grant them per user or per group of users:
 
+- **Use the messaging**: tabs Conversations and Colleagues. Only the users with this right appear in Colleagues and can receive a message.
 - **Use the threads of the cards**: read and write the thread of the cards the user can open.
-- **Use the messaging**, **Create groups**, **Manage all the groups**: for direct messages and groups (next versions).
+- **Create groups**, **Manage all groups**: for the groups (next version).
 
-A user linked to a third party (customer or supplier account) never has access, even with a right checked. The right to read the card is checked at every call.
+A user linked to a third party (customer or supplier account) never has access, even with a right checked. If a colleague loses their access, the conversation with them can still be read but no longer answered.
 
 ## Privacy
 
 - Text only: nothing is read as HTML.
-- Messages stay in the database of Dolibarr. The real time service carries numbers only, never the text.
-- An administrator has no screen to read the messages of the others.
+- The messages stay in the database of Dolibarr. The real time service carries numbers only, never the text.
+- An administrator has no screen to read the messages of others.
 
 ## Real time
 
-With the module **Real time** (mode Fast or Instant), new messages show at once. Without it, an open thread is refreshed every 20 seconds and the unread count every minute.
+With the module **Real time** (mode Fast or Instant), new messages appear at once. Without it, an open conversation is refreshed every 20 seconds and the unread counts every minute.
 
 ## Requirements
 
-Dolibarr 24 or more, or Dolibarr 18 to 23 with the module BackportDolContext.
+Dolibarr 24 or later, or Dolibarr 18 to 23 with the module BackportDolContext.

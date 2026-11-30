@@ -21,8 +21,6 @@
  * \brief   Lot T1: access, key of the card, thread of a card, messages, read state, real time
  */
 
-use PHPUnit\Framework\TestCase;
-
 // From the command line only, never from the web
 if (PHP_SAPI !== 'cli') {
 	http_response_code(404);
@@ -32,119 +30,8 @@ if (PHP_SAPI !== 'cli') {
 /**
  * Tests of the thread of a card
  */
-class DoliTalkThreadTest extends TestCase
+class DoliTalkThreadTest extends DoliTalkTestCase
 {
-	/** @var DoliDB */
-	protected $db;
-
-	/** @var User[] a, b: threads; c: no right; x: external (linked to a third party) with the right; off: disabled with the right */
-	protected $users = array();
-
-	/** @var int A third party of the tests */
-	protected $socid = 0;
-
-	/** @var string */
-	protected $savedMode = '';
-
-	/**
-	 * @return void
-	 */
-	protected function setUp(): void
-	{
-		global $db, $conf;
-
-		$this->db = $db;
-		$this->cleanup();
-		// A third party of the tests
-		$db->query("INSERT INTO ".$db->prefix()."societe (nom, entity, client, datec) VALUES ('dttest".getmypid()."', ".((int) $conf->entity).", 1, '".$db->idate(dol_now())."')");
-		$this->socid = (int) $db->last_insert_id($db->prefix().'societe');
-		$this->savedMode = getDolGlobalString('REALTIME_MODE');
-		$this->users['a'] = $this->makeUser('a', array('threads'));
-		$this->users['b'] = $this->makeUser('b', array('threads'));
-		$this->users['c'] = $this->makeUser('c', array());
-		$this->users['x'] = $this->makeUser('x', array('threads'), $this->socid);
-		$this->users['off'] = $this->makeUser('off', array('threads'));
-		$this->users['off']->setstatus(0);
-		$this->users['off']->fetch($this->users['off']->id);
-		$this->users['off']->getrights();
-	}
-
-	/**
-	 * @return void
-	 */
-	protected function tearDown(): void
-	{
-		global $conf;
-
-		$this->cleanup();
-		dolibarr_set_const($this->db, 'REALTIME_MODE', $this->savedMode ?: 'standard', 'chaine', 0, '', 0);
-		$conf->global->REALTIME_MODE = $this->savedMode ?: 'standard';
-		dolibarr_del_const($this->db, 'TALK_SEND_PER_MINUTE', 0);
-		unset($conf->global->TALK_SEND_PER_MINUTE);
-		dolibarr_del_const($this->db, 'TALK_THREADS', 0);
-		unset($conf->global->TALK_THREADS);
-	}
-
-	/**
-	 * Users, conversations and events of the tests (also the ones left by a test stopped before its end)
-	 *
-	 * @return void
-	 */
-	protected function cleanup()
-	{
-		$p = $this->db->prefix();
-		$this->db->query("DELETE FROM ".$p."talk_message WHERE fk_conversation IN (SELECT rowid FROM ".$p."talk_conversation WHERE elementtype LIKE 'dttest%' OR fk_user_creat IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%'))");
-		$this->db->query("DELETE FROM ".$p."talk_member WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
-		$this->db->query("DELETE FROM ".$p."talk_conversation WHERE elementtype LIKE 'dttest%' OR fk_user_creat IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
-		$this->db->query("DELETE FROM ".$p."realtime_event WHERE module = 'talk'");
-		$this->db->query("DELETE FROM ".$p."user_rights WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
-		$this->db->query("DELETE FROM ".$p."user WHERE login LIKE 'dttest%'");
-		$this->db->query("DELETE FROM ".$p."talk_conversation WHERE type = 'object' AND elementtype = 'societe' AND fk_element IN (SELECT rowid FROM ".$p."societe WHERE nom LIKE 'dttest%')");
-		$this->db->query("DELETE FROM ".$p."societe WHERE nom LIKE 'dttest%'");
-	}
-
-	/**
-	 * @param string   $k      Suffix
-	 * @param string[] $rights Rights of DoliTalk (first level)
-	 * @param int      $socid  Third party (external user)
-	 * @return User
-	 */
-	protected function makeUser($k, array $rights, $socid = 0)
-	{
-		global $user;
-
-		$u = new User($this->db);
-		$u->login = 'dttest'.$k.getmypid();
-		$u->lastname = 'Test '.$k;
-		$u->entity = 1;
-		$res = $u->create($user);
-		$this->assertGreaterThan(0, $res, (string) $u->error);
-		foreach ($rights as $r) {
-			$u->addrights(0, 'dolitalk', $r);
-		}
-		$u->addrights(0, 'societe', 'lire');
-		$u->addrights(0, 'societe', 'client');
-		if ($socid) {
-			$this->db->query("UPDATE ".$this->db->prefix()."user SET fk_soc = ".((int) $socid)." WHERE rowid = ".((int) $u->id));
-		}
-		$u = new User($this->db);
-		$u->fetch($res);
-		$u->getrights();
-
-		return $u;
-	}
-
-	/**
-	 * @return object Row of the thread of the third party, made by user a
-	 */
-	protected function thread()
-	{
-		$conv = new DoliTalkConversation($this->db);
-		$this->assertGreaterThan(0, $conv->threadFor($this->users['a'], 'societe', $this->socid));
-
-		return $conv->findThread('societe', $this->socid);
-	}
-
 	/**
 	 * @return void
 	 */
@@ -403,7 +290,7 @@ class DoliTalkThreadTest extends TestCase
 		sort($expected);
 		$this->assertSame($expected, $topics);
 		$this->assertSame('msg', $rows[0]->type);
-		$this->assertSame(array('c' => (int) $t->rowid, 'm' => $m1, 'u' => (int) $a->id), json_decode($rows[0]->data, true));
+		$this->assertSame(array('c' => (int) $t->rowid, 'm' => $m1, 'u' => (int) $a->id, 'k' => 'object'), json_decode($rows[0]->data, true));
 		foreach ($rows as $r) {
 			$this->assertStringNotContainsString('Secret', (string) $r->data);
 		}

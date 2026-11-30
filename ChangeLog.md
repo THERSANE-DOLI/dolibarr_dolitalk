@@ -1,5 +1,20 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.3
+
+- NEW : Status, presence and movable panel (lot T2b) - 0.3.0
+  - Coloured dot on the portraits and the bubble: online, away, busy, on leave (module Leave), offline
+  - Status chosen by each user with duration and message, busy silences sounds, writers are told
+  - Open panel moved by its header and resized by its edges, two columns when wide enough, kept per user
+  - Modern look (rounded panel and bubbles, pill badges, panel growing from the bubble), red button to confirm a removal
+
+## 0.2
+
+- NEW : Bubble on every page and direct messages (lot T2) - 0.2.0
+  - Tabs This card, Conversations, Colleagues, wide view, mute, « is writing »
+  - Portraits of who writes beside the bubble, sounds played once across tabs
+  - Bubble moved or folded by each user, place set by the administrator, other floating bubbles avoided
+
 ## 0.1
 
 - NEW : Thread of the cards (lot T1) - 0.1.0

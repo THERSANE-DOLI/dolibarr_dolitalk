@@ -1,7 +1,7 @@
 # DOLITALK FOR [DOLIBARR ERP & CRM](https://www.dolibarr.org)
 
-Messaging between the users of Dolibarr, as simple as a phone messaging app: a thread on each card, then direct
-messages and groups (next lots). Full documentation: setup page, tab Documentation (`doc/`).
+Messaging between the users of Dolibarr, as simple as a phone messaging app: a bubble on every page, a thread on each
+card, direct messages, then groups (next lot). Full documentation: setup page, tab Documentation (`doc/`).
 
 ## Contract shared with a future core module
 
@@ -10,6 +10,26 @@ both can be installed together: distinct identity (folder `dolitalk`, classes `D
 `MAIN_MODULE_DOLITALK`, rights `dolitalk`), shared contract (tables `llx_talk_*`, settings `TALK_*`, JS tool
 `Dolibarr.tools.talk` and context vars `talk.*`, events `talk` of the real time service). When the core module is
 enabled, the activation of this one is refused.
+
+## Floating bubbles of other modules
+
+The bubble follows a convention any module with a floating button can adopt, without code shared nor dependency:
+
+- the root element of the bubble carries `data-dol-floating="<module>"` and `data-dol-floating-anchor="bottom-left"`
+  (`top` or `bottom`, then `left` or `right`), `data-dol-floating-pinned="1"` when its user placed it, and
+  optionally `data-dol-floating-order` (100 by default);
+- before placing itself, a bubble reads the other ones of its corner: it moves along the edge, beside the ones that
+  come before it (order, then name of the module) and the ones placed by their user, which never move;
+- at each appearance, move or change of size, it fires `dolibarr:floating:changed` on `document` (detail
+  `{name: '<module>'}`), and places itself again when another bubble fires it.
+
+Small fixed elements of modules that do not follow it are avoided too. The script of DoliTalk carries a local
+implementation (`applyPlace()`), meant to become a tool of the JS context (`Dolibarr.tools.floating`).
+
+## Extension of the bubble
+
+Another module may add a tab to the bubble: `Dolibarr.tools.talk.addTab({id, label, icon, count, render})`, or on the
+event `dolitalk:tabs` (`event.detail.add(tab)`). `render(container)` fills the panel; `count()` gives its badge.
 
 ## Tests
 

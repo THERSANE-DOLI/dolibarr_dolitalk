@@ -120,22 +120,61 @@ class DoliTalkAccess
 	 */
 	public static function allowedUsers($db, array $userIds, $what)
 	{
-		global $conf;
-
 		$ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
 		if (!$ids || !isset(self::RIGHTS[$what]) || ($what === 'threads' && !self::threadsOn())) {
 			return array();
 		}
-		$p = $db->prefix();
-		$entity = (int) $conf->entity;
-		$right = "SELECT rd.id FROM ".$p."rights_def as rd WHERE rd.module = 'dolitalk' AND rd.perms = '".$db->escape(self::RIGHTS[$what][0])."' AND rd.subperms = '".$db->escape(self::RIGHTS[$what][1])."' AND rd.entity IN (0, ".$entity.")";
-		$rows = $db->getRows("SELECT u.rowid FROM ".$p."user as u WHERE u.rowid IN (".implode(',', $ids).") AND u.statut = 1 AND (u.fk_soc IS NULL OR u.fk_soc = 0) AND (EXISTS (SELECT 1 FROM ".$p."user_rights as ur WHERE ur.fk_user = u.rowid AND ur.entity = ".$entity." AND ur.fk_id IN (".$right.")) OR EXISTS (SELECT 1 FROM ".$p."usergroup_user as ugu INNER JOIN ".$p."usergroup_rights as ugr ON ugr.fk_usergroup = ugu.fk_usergroup WHERE ugu.fk_user = u.rowid AND ugu.entity = ".$entity." AND ugr.entity = ".$entity." AND ugr.fk_id IN (".$right."))) LIMIT 10000");
+		$rows = $db->getRows("SELECT u.rowid FROM ".$db->prefix()."user as u WHERE u.rowid IN (".implode(',', $ids).") AND ".self::rightSql($db, $what)." LIMIT 10000");
 		$out = array();
 		foreach (is_array($rows) ? $rows : array() as $r) {
 			$out[] = (int) $r->rowid;
 		}
 
 		return $out;
+	}
+
+	/**
+	 * SQL condition: the user u has the right « what » in the current entity, directly or by one of his groups
+	 *
+	 * @param DoliDB $db   Database handler
+	 * @param string $what One of RIGHTS
+	 * @return string
+	 */
+	protected static function rightSql($db, $what)
+	{
+		global $conf;
+
+		$p = $db->prefix();
+		$entity = (int) $conf->entity;
+		$right = "SELECT rd.id FROM ".$p."rights_def as rd WHERE rd.module = 'dolitalk' AND rd.perms = '".$db->escape(self::RIGHTS[$what][0])."' AND rd.subperms = '".$db->escape(self::RIGHTS[$what][1])."' AND rd.entity IN (0, ".$entity.")";
+
+		return "u.statut = 1 AND (u.fk_soc IS NULL OR u.fk_soc = 0) AND (EXISTS (SELECT 1 FROM ".$p."user_rights as ur WHERE ur.fk_user = u.rowid AND ur.entity = ".$entity." AND ur.fk_id IN (".$right.")) OR EXISTS (SELECT 1 FROM ".$p."usergroup_user as ugu INNER JOIN ".$p."usergroup_rights as ugr ON ugr.fk_usergroup = ugu.fk_usergroup WHERE ugu.fk_user = u.rowid AND ugu.entity = ".$entity." AND ugr.entity = ".$entity." AND ugr.fk_id IN (".$right.")))";
+	}
+
+	/**
+	 * Directory of the tab « Colleagues »: the users who may receive a message now (internal, active, right to use the
+	 * messaging in this entity), the user himself left out
+	 *
+	 * @param DoliDB $db     Database handler
+	 * @param User   $user   User who looks
+	 * @param string $search Part of the first name, last name, login or job ('' for all)
+	 * @param int    $limit  Users at most
+	 * @return array<int,object> Rows rowid, firstname, lastname, login, job, photo, gender, email, statut
+	 */
+	public static function directory($db, User $user, $search = '', $limit = 50)
+	{
+		$where = self::rightSql($db, 'messaging')." AND u.rowid <> ".((int) $user->id);
+		$search = trim((string) $search);
+		if ($search !== '') {
+			foreach (preg_split('/\s+/', $search) as $word) {
+				$w = $db->escape($db->escapeforlike($word));
+				$where .= " AND (u.firstname LIKE '%".$w."%' OR u.lastname LIKE '%".$w."%' OR u.login LIKE '%".$w."%' OR u.job LIKE '%".$w."%')";
+			}
+		}
+		$rows = $db->getRows("SELECT u.rowid, u.firstname, u.lastname, u.login, u.job, u.photo, u.gender, u.email, u.statut FROM ".$db->prefix()."user as u WHERE ".$where
+			." ORDER BY u.firstname, u.lastname, u.login LIMIT ".max(1, min(200, (int) $limit)));
+
+		return is_array($rows) ? $rows : array();
 	}
 
 	// ---------- Thread of a card ----------

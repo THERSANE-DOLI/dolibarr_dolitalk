@@ -15,14 +15,22 @@
  */
 
 /**
- * Tool Dolibarr.tools.talk, lot T1: the thread of the card (button at the bottom left, panel). The bubble with its
- * tabs (this card, conversations, colleagues) comes with T2 and takes this panel as its tab « This card ».
+ * Tool Dolibarr.tools.talk: the bubble of DoliTalk on every internal page.
  *
- * - Every call carries the key of the card (element, id, key): the server checks the user, the key and his right to
- *   read the object; the conversation is found from the object.
- * - Text only: built with textContent, links http(s) made clickable, new lines kept by CSS. Never innerHTML for a text.
- * - Real time (module Real time): events « talk » msg, edit, del, read with numbers only, then the message is read
- *   again by this API. Without it: the open thread is asked every 20 s, the unread count every 60 s (visible tab).
+ * - Tabs: « This card » (thread of the card, on cards), « Conversations » (direct conversations), « Colleagues »
+ *   (directory, a click opens the direct conversation). Another module may add a tab (addTab, event dolitalk:tabs).
+ * - Every call is checked by the server (ajax/talk.php): user, right, membership; thread of a card: its signed key.
+ * - Text only: built with textContent, links http(s) made clickable, new lines kept by CSS. Never innerHTML for a text
+ *   (the photos are made by Dolibarr on the server).
+ * - Real time (module Real time): events « talk » with numbers only (msg, edit, del, read, mute, typing), then the
+ *   message is read again by the API. Without it: the open conversation every 20 s, the unread counts every 60 s
+ *   (visible tab).
+ * - Heads: a new message while the panel is closed shows the portrait of its author beside the bubble (state kept in
+ *   the browser, shared by the tabs). Sounds: played once, by one tab only (the one the user looks at, else the last
+ *   one used), chosen together by the tabs of the user (BroadcastChannel).
+ * - Place: the administrator sets the default one; each user may move the bubble (right click, « Move »), it is kept
+ *   anchored to the nearest corner, or fold it on the edge. Floating bubbles of other modules are avoided by the
+ *   convention data-dol-floating (local layer, until a shared tool Dolibarr.tools.floating exists).
  */
 (function () {
 	'use strict';
@@ -32,17 +40,62 @@
 	}
 
 	const ctx = (key, fallback) => Dolibarr.getContextVar('talk.' + key, fallback);
+	/** Context var holding an object as JSON (the context vars hold strings, numbers and booleans only) */
+	const ctxJson = (key) => {
+		try {
+			const v = JSON.parse(String(ctx(key, '') || 'null'));
+			return v && typeof v === 'object' ? v : null;
+		} catch (e) {
+			return null;
+		}
+	};
 	const me = parseInt(ctx('userId', 0), 10) || 0;
-	const thread = { element: String(ctx('thread.element', '')), id: parseInt(ctx('thread.id', 0), 10) || 0, key: String(ctx('thread.key', '')) };
-	const url = String(ctx('ajaxThread', ''));
+	const entity = parseInt(ctx('entity', 1), 10) || 1;
+	const url = String(ctx('ajax', ''));
+	const can = { messaging: !!parseInt(ctx('messaging', 0), 10), threads: !!parseInt(ctx('threads', 0), 10), move: !!parseInt(ctx('canMove', 1), 10) };
 	const POLL_OPEN_MS = 20000;
-	const POLL_CLOSED_MS = 60000;
+	const POLL_SUMMARY_MS = 60000;
+	const SIZE = 44;
+	const MARGIN = 20;
+	const SNAP = 16;
+	const ALIGN = 12;
+	const GAP = 12;
+	const HEADS_MAX = 5;
+	const SMALL = 600;
+	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
+	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
+	const store = 'dolitalk-' + entity + '-' + me;
+
 	const S = {
 		token: String(ctx('token', '')),
-		conversation: 0, messages: new Map(), authors: {}, lastId: 0, firstId: 0, more: false, lastRead: 0, unread: 0,
-		open: false, loaded: false, busy: false, timer: 0, readTimer: 0, stopped: false, realtime: false,
-		// Member of the thread (he read or wrote it): only the members receive its events
-		member: false,
+		open: false,
+		wide: false,
+		tab: '',
+		listTab: 'talks',
+		conv: null,
+		card: null,
+		convs: new Map(),
+		summary: [],
+		summaryLoaded: false,
+		people: {},
+		colleagues: [],
+		search: '',
+		realtime: false,
+		stopped: false,
+		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
+		typingSent: 0,
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, direct: 70, group: 50 }, ctxJson('prefs.sounds') || {}) },
+		// Status of the colleagues (user => {s, m, until, seen}) and his own one
+		presence: {},
+		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
+		showPresence: !!parseInt(ctx('presence', 1), 10),
+		place: Object.assign({ v: 'bottom', h: 'left', x: MARGIN, y: MARGIN }, ctxJson('place') || {}),
+		moving: null,
+		droppedAt: 0,
+		panelDrag: null,
+		resizing: null,
+		big: false,
+		extraTabs: [],
 	};
 	let ui = null;
 
@@ -60,31 +113,43 @@
 		try {
 			await L.setLocale(Dolibarr.getContextVar('MAIN_LANG_DEFAULT', 'en_US'), true);
 			// The langs tool keeps the translations in the browser: after an update of the module, cleared once
-			const stamp = String(ctx('langStamp', '')) + '|' + Dolibarr.getContextVar('DOL_LANG_INTERFACE_URL', '');
-			let known = '';
-			try {
-				known = localStorage.getItem('dolitalk-lang-stamp') || '';
-			} catch (e) {
-				known = '';
-			}
-			if (stamp !== known && L.clearCache) {
-				await L.clearCache(true);
-				try {
-					localStorage.setItem('dolitalk-lang-stamp', stamp);
-				} catch (e) {
-					// private window: cleared again next time
+			// One stamp per instance: several Dolibarr may share an origin
+			const where = 'dolitalk-lang-stamp|' + Dolibarr.getContextVar('DOL_LANG_INTERFACE_URL', '');
+			const stamp = String(ctx('langStamp', ''));
+			if (stamp !== local(where, '') && L.clearCache) {
+				// The interface of the translations is also kept 24 h by the browser itself (HTTP cache, same address
+				// whatever the version): asked again first, else the old translations would come back
+				const iface = Dolibarr.getContextVar('DOL_LANG_INTERFACE_URL', '');
+				const locale = typeof L.currentLocale === 'string' && L.currentLocale ? L.currentLocale : Dolibarr.getContextVar('MAIN_LANG_DEFAULT', 'en_US');
+				if (iface) {
+					await fetch(iface + '?' + new URLSearchParams({ domain: 'dolitalk@dolitalk', local: locale }).toString(), { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
 				}
+				await L.clearCache(true);
+				local(where, '', stamp);
 			}
 			await L.load('dolitalk@dolitalk');
 		} catch (e) {
-			// Keys shown as they are: the thread still works
+			// Keys shown as they are: the bubble still works
+		}
+	}
+	/** Read (or write when a value is given) the storage of the browser, which may be missing */
+	function local(key, fallback, value) {
+		try {
+			if (value !== undefined) {
+				localStorage.setItem(key, value);
+				return value;
+			}
+			const v = localStorage.getItem(key);
+			return v === null ? fallback : v;
+		} catch (e) {
+			return fallback;
 		}
 	}
 
 	// ---------- Calls ----------
 
 	async function call(action, params = {}, post = false, retried = false) {
-		const data = new URLSearchParams(Object.assign({ action, element: thread.element, id: thread.id, key: thread.key }, params));
+		const data = new URLSearchParams(Object.assign({ action }, params));
 		let resp;
 		if (post) {
 			data.append('token', S.token);
@@ -121,92 +186,175 @@
 	function fail(err) {
 		const code = err && err.code ? err.code : '';
 		const msg = code === 'expired' ? t('DoliTalkErrorExpired') : code === 'rate' ? t('DoliTalkErrorRate') : code === 'too_long' ? t('DoliTalkErrorTooLong')
-			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'object' || code === 'forbidden' ? t('DoliTalkErrorForbidden') : t('DoliTalkErrorNetwork');
-		if (code === 'expired' || code === 'object' || code === 'forbidden' || code === 'session_expired') {
+			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'gone' ? t('DoliTalkGone')
+				: code === 'object' || code === 'forbidden' ? t('DoliTalkErrorForbidden') : t('DoliTalkErrorNetwork');
+		if (code === 'session_expired') {
 			// Nothing more can work on this page
 			S.stopped = true;
-			clearTimeout(S.timer);
+			Object.values(S.timers).forEach(clearTimeout);
 		}
 		if (Dolibarr.tools.setEventMessage) {
 			Dolibarr.tools.setEventMessage(msg, 'errors');
 		}
 	}
 
-	// ---------- Data ----------
+	// ---------- Conversations ----------
 
-	function take(r) {
-		if (r.conversation) {
-			S.conversation = parseInt(r.conversation, 10) || S.conversation;
+	function newConv(o) {
+		return Object.assign({
+			kind: 'direct', id: 0, with: 0, messages: new Map(), authors: {}, lastId: 0, firstId: 0, more: false,
+			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false,
+		}, o);
+	}
+	/** Parameters telling the server which conversation: never trusted, checked again there */
+	function target(conv) {
+		if (conv.kind === 'object') {
+			return { element: conv.element, id: conv.objectId, key: conv.key };
 		}
-		Object.assign(S.authors, r.authors || {});
+		return conv.id ? { c: conv.id } : { with: conv.with };
+	}
+	function convById(id) {
+		if (S.card && S.card.id === id) {
+			return S.card;
+		}
+		return S.convs.get('c' + id) || null;
+	}
+	/** The conversation of the summary or of a colleague, made once */
+	function convFor(id, withId) {
+		let conv = id ? convById(id) : S.convs.get('w' + withId);
+		if (!conv) {
+			const entry = id ? summaryEntry(id) : null;
+			conv = newConv({ kind: entry ? entry.type : 'direct', id: id || 0, with: withId || (entry ? entry.with : 0) });
+			S.convs.set(id ? 'c' + id : 'w' + withId, conv);
+		}
+		return conv;
+	}
+	function summaryEntry(id) {
+		return S.summary.find(c => c.id === id) || null;
+	}
+	function take(conv, r) {
+		if (r.conversation) {
+			const id = parseInt(r.conversation, 10) || 0;
+			if (id && !conv.id && conv.kind !== 'object') {
+				// First message to a colleague: the conversation exists now
+				S.convs.delete('w' + conv.with);
+				S.convs.set('c' + id, conv);
+			}
+			conv.id = id || conv.id;
+		}
+		Object.assign(conv.authors, r.authors || {});
 		(r.messages || []).forEach(m => {
-			S.messages.set(m.id, m);
-			S.lastId = Math.max(S.lastId, m.id);
-			S.firstId = S.firstId ? Math.min(S.firstId, m.id) : m.id;
+			conv.messages.set(m.id, m);
+			conv.lastId = Math.max(conv.lastId, m.id);
+			conv.firstId = conv.firstId ? Math.min(conv.firstId, m.id) : m.id;
 		});
 		if (typeof r.lastRead === 'number') {
-			S.lastRead = Math.max(S.lastRead, r.lastRead);
+			conv.lastRead = Math.max(conv.lastRead, r.lastRead);
 		}
 		if (typeof r.unread === 'number') {
-			S.unread = r.unread;
+			conv.unread = r.unread;
 		}
-		if (typeof r.member === 'boolean') {
-			S.member = r.member;
-		}
+		['member', 'muted', 'gone'].forEach(k => {
+			if (typeof r[k] === 'boolean') {
+				conv[k] = r[k];
+			}
+		});
 	}
-	async function loadFirst() {
-		const r = await call('open');
-		S.messages.clear();
-		S.lastId = 0;
-		S.firstId = 0;
-		take(r);
-		S.more = !!r.more;
-		S.loaded = true;
+	async function loadFirst(conv) {
+		const r = await call('open', target(conv));
+		conv.messages.clear();
+		conv.lastId = 0;
+		conv.firstId = 0;
+		take(conv, r);
+		conv.more = !!r.more;
+		conv.loaded = true;
 	}
-	async function loadNew() {
-		if (!S.lastId) {
-			return loadFirst();
+	async function loadNew(conv) {
+		if (!conv.lastId) {
+			return loadFirst(conv);
 		}
-		const r = await call('list', { after: S.lastId });
-		take(r);
-		// More than a page arrived meanwhile: the whole thread again
+		const r = await call('list', Object.assign(target(conv), { after: conv.lastId }));
+		take(conv, r);
+		// More than a page arrived meanwhile: the whole conversation again
 		if (r.more) {
-			await loadFirst();
+			await loadFirst(conv);
 		}
 	}
-	async function loadOlder() {
-		const r = await call('list', { before: S.firstId });
-		take(r);
-		S.more = !!r.more;
+	async function loadOlder(conv) {
+		const r = await call('list', Object.assign(target(conv), { before: conv.firstId }));
+		take(conv, r);
+		conv.more = !!r.more;
 	}
-	async function reloadOne(mid) {
-		const r = await call('list', { msg: mid });
-		take(r);
+	async function reloadOne(conv, mid) {
+		const r = await call('list', Object.assign(target(conv), { msg: mid }));
+		take(conv, r);
 	}
-	function unreadNow() {
+	function unreadNow(conv) {
 		let n = 0;
-		S.messages.forEach(m => {
-			if (m.id > S.lastRead && m.u !== me && !m.deleted) {
+		conv.messages.forEach(m => {
+			if (m.id > conv.lastRead && m.u !== me && !m.deleted) {
 				n++;
 			}
 		});
 		return n;
 	}
+	async function refreshSummary(notifyNew) {
+		if (!can.messaging) {
+			return;
+		}
+		const before = new Map(S.summary.map(c => [c.id, c.last.id]));
+		const r = await call('summary');
+		const first = !S.summaryLoaded;
+		S.summary = r.conversations || [];
+		Object.assign(S.people, r.people || {});
+		takePresence(r.presence);
+		S.summaryLoaded = true;
+		S.summary.forEach(c => {
+			const conv = S.convs.get('c' + c.id);
+			if (conv) {
+				conv.muted = c.muted;
+				conv.gone = c.gone;
+			}
+			// Without the real time service, the summary tells the new messages
+			if (notifyNew && !first && c.last.u !== me && c.unread > 0 && c.last.id > (before.get(c.id) || 0)) {
+				notify(c.id, c.type, c.last.id);
+			}
+		});
+		// Heads of conversations read elsewhere go away
+		heads().filter(h => {
+			const c = summaryEntry(h.c);
+			return c && c.unread === 0;
+		}).forEach(h => removeHead(h.c));
+		renderCounts();
+		renderHeads(false);
+		if (S.open && S.tab === 'talks') {
+			renderTalks();
+		}
+	}
 
 	// ---------- Reading ----------
 
+	function looking(conv) {
+		return S.open && S.conv === conv && !document.hidden && document.hasFocus();
+	}
 	function scheduleRead() {
-		clearTimeout(S.readTimer);
-		if (!S.open || document.hidden || !S.conversation || S.lastId <= S.lastRead) {
+		clearTimeout(S.timers.read);
+		const conv = S.conv;
+		if (!conv || !S.open || document.hidden || !conv.id || conv.lastId <= conv.lastRead) {
 			return;
 		}
-		S.readTimer = setTimeout(async () => {
+		S.timers.read = setTimeout(async () => {
 			try {
-				const r = await call('read', { msg: S.lastId }, true);
-				S.member = true;
-				S.lastRead = Math.max(S.lastRead, r.lastRead || 0);
-				S.unread = r.unread || 0;
-				renderBadge();
+				const r = await call('read', Object.assign(target(conv), { msg: conv.lastId }), true);
+				conv.member = true;
+				conv.lastRead = Math.max(conv.lastRead, r.lastRead || 0);
+				conv.unread = r.unread || 0;
+				const entry = summaryEntry(conv.id);
+				if (entry) {
+					entry.unread = conv.unread;
+				}
+				removeHead(conv.id);
+				renderCounts();
 			} catch (e) {
 				// tried again with the next message
 			}
@@ -215,37 +363,72 @@
 
 	// ---------- Polling (without the real time service) ----------
 
-	function schedule() {
-		clearTimeout(S.timer);
-		// With the real time service, a member is told; a user who never read this thread is not: polled
-		if (S.stopped || (S.realtime && S.member)) {
+	function scheduleView() {
+		clearTimeout(S.timers.view);
+		const conv = S.conv;
+		// With the real time service a member is told; a reader of a thread he never read is not: polled
+		if (S.stopped || !S.open || !conv || (S.realtime && conv.member)) {
 			return;
 		}
-		S.timer = setTimeout(async () => {
-			if (!document.hidden) {
+		S.timers.view = setTimeout(async () => {
+			if (!document.hidden && S.conv === conv && S.open) {
 				try {
-					if (S.open) {
-						await loadNew();
-						renderList(true);
-						scheduleRead();
-					} else {
-						const r = await call('open');
-						S.unread = r.unread || 0;
-						S.member = !!r.member;
-						S.conversation = parseInt(r.conversation, 10) || S.conversation;
-						if (r.conversation && S.lastId && r.messages && r.messages.length && r.messages[r.messages.length - 1].id !== S.lastId) {
-							// New messages: read again when the panel opens
-							S.loaded = false;
-						}
-					}
-					renderBadge();
+					await loadNew(conv);
+					renderMessages(true);
+					scheduleRead();
 				} catch (e) {
 					// next time
 				}
 			}
-			schedule();
-		}, S.open ? POLL_OPEN_MS : POLL_CLOSED_MS);
+			scheduleView();
+		}, POLL_OPEN_MS);
 	}
+	function scheduleSummary() {
+		clearTimeout(S.timers.summary);
+		if (S.stopped || S.realtime || !can.messaging) {
+			return;
+		}
+		S.timers.summary = setTimeout(async () => {
+			if (!document.hidden) {
+				await refreshSummary(true).catch(() => {});
+			}
+			scheduleSummary();
+		}, POLL_SUMMARY_MS);
+	}
+	function scheduleCard() {
+		clearTimeout(S.timers.card);
+		const conv = S.card;
+		if (S.stopped || !conv || (S.realtime && conv.member)) {
+			return;
+		}
+		S.timers.card = setTimeout(async () => {
+			if (!document.hidden && !looking(conv)) {
+				await checkCard(true).catch(() => {});
+			}
+			scheduleCard();
+		}, POLL_SUMMARY_MS);
+	}
+	async function checkCard(notifyNew) {
+		const conv = S.card;
+		const r = await call('open', target(conv));
+		const known = conv.lastId;
+		const last = r.messages && r.messages.length ? r.messages[r.messages.length - 1] : null;
+		conv.id = parseInt(r.conversation, 10) || conv.id;
+		conv.unread = r.unread || 0;
+		conv.member = !!r.member;
+		if (last && last.id !== known) {
+			// New messages: read again when the tab opens
+			conv.loaded = false;
+			if (notifyNew && known && last.u !== me && conv.unread > 0) {
+				notify(conv.id, 'object', last.id);
+			}
+			conv.lastId = conv.loaded ? conv.lastId : last.id;
+		}
+		renderCounts();
+	}
+
+	// ---------- Real time ----------
+
 	function listenRealtime() {
 		const RT = Dolibarr.tools.realtime;
 		if (!ctx('realtime', 0) || !RT || RT.status() === 'standard') {
@@ -253,46 +436,115 @@
 			return;
 		}
 		S.realtime = true;
-		const mine = (e) => e && e.data && S.conversation && parseInt(e.data.c, 10) === S.conversation;
+		let summaryTimer = 0;
+		const soon = (notifyArgs) => {
+			clearTimeout(summaryTimer);
+			summaryTimer = setTimeout(() => {
+				refreshSummary(false).then(() => {
+					if (notifyArgs) {
+						notify(...notifyArgs);
+					}
+				}).catch(() => {});
+			}, 250);
+		};
 		RT.on('talk', 'msg', async (e) => {
-			if (!mine(e)) {
+			const c = parseInt(e.data.c, 10) || 0;
+			const m = parseInt(e.data.m, 10) || 0;
+			const author = parseInt(e.data.u, 10) || 0;
+			const kind = String(e.data.k || '');
+			const conv = convById(c);
+			if (conv && S.open && S.conv === conv) {
+				await loadNew(conv).catch(() => {});
+				renderMessages(true);
+				scheduleRead();
+			} else if (conv && conv === S.card && author !== me) {
+				conv.unread++;
+				conv.loaded = false;
+			} else if (conv) {
+				conv.loaded = false;
+			}
+			hideTyping(c, author);
+			if (kind === 'direct' || kind === 'group') {
+				soon(author !== me ? [c, kind, m] : null);
+			} else {
+				if (author !== me) {
+					notify(c, kind, m);
+				}
+				renderCounts();
+			}
+		});
+		const changed = async (e) => {
+			const c = parseInt(e.data.c, 10) || 0;
+			const mid = parseInt(e.data.m, 10) || 0;
+			const conv = convById(c);
+			if (conv && conv.messages.has(mid)) {
+				await reloadOne(conv, mid).catch(() => {});
+				if (S.conv === conv) {
+					renderMessages(false);
+				}
+			}
+			const entry = summaryEntry(c);
+			if (entry && entry.last.id === mid) {
+				soon(null);
+			} else {
+				renderCounts();
+			}
+		};
+		RT.on('talk', 'edit', changed);
+		RT.on('talk', 'del', changed);
+		RT.on('talk', 'read', (e) => {
+			// Read in another tab or on another device of this user: counts and heads follow
+			if (parseInt(e.data.u, 10) !== me) {
 				return;
 			}
-			if (S.open) {
-				await loadNew().catch(() => {});
-				renderList(true);
-				scheduleRead();
-			} else if (parseInt(e.data.u, 10) !== me) {
-				S.unread++;
-				S.loaded = false;
+			const c = parseInt(e.data.c, 10) || 0;
+			const conv = convById(c);
+			if (conv) {
+				conv.lastRead = Math.max(conv.lastRead, parseInt(e.data.m, 10) || 0);
+				conv.unread = conv.loaded ? unreadNow(conv) : 0;
 			}
-			renderBadge();
-		});
-		RT.on('talk', 'edit', async (e) => {
-			if (mine(e) && S.messages.has(parseInt(e.data.m, 10))) {
-				await reloadOne(parseInt(e.data.m, 10)).catch(() => {});
-				renderList(false);
+			const entry = summaryEntry(c);
+			if (entry) {
+				entry.unread = 0;
 			}
-		});
-		RT.on('talk', 'del', async (e) => {
-			if (mine(e) && S.messages.has(parseInt(e.data.m, 10))) {
-				await reloadOne(parseInt(e.data.m, 10)).catch(() => {});
-				renderList(false);
-				renderBadge();
+			removeHead(c);
+			renderCounts();
+			if (S.open && S.tab === 'talks') {
+				renderTalks();
 			}
 		});
-		RT.on('talk', 'read', (e) => {
-			// Read in another tab of this user: the badge follows
-			if (mine(e) && parseInt(e.data.u, 10) === me) {
-				S.lastRead = Math.max(S.lastRead, parseInt(e.data.m, 10) || 0);
-				S.unread = S.loaded ? unreadNow() : 0;
-				renderBadge();
+		RT.on('talk', 'mute', (e) => {
+			const c = parseInt(e.data.c, 10) || 0;
+			const on = !!parseInt(e.data.on, 10);
+			const entry = summaryEntry(c);
+			if (entry) {
+				entry.muted = on;
+			}
+			const conv = convById(c);
+			if (conv) {
+				conv.muted = on;
+			}
+			if (on) {
+				removeHead(c);
+			}
+			renderCounts();
+			renderHeader();
+		});
+		RT.on('talk', 'typing', (e) => showTyping(parseInt(e.data.c, 10) || 0, parseInt(e.data.u, 10) || 0));
+		RT.on('talk', 'presence', (e) => {
+			const u = parseInt(e.data.u, 10) || 0;
+			if (u === me) {
+				// Chosen on another device: read again by the next beat of this browser
+				call('alive', { active: 0 }, true).then(r => setMe(r.me, true)).catch(() => {});
+			} else if (u) {
+				refreshPresence([u]);
 			}
 		});
 		RT.on('talk', 'reset', async () => {
-			if (S.open) {
-				await loadFirst().catch(() => {});
-				renderList(true);
+			await refreshSummary(false).catch(() => {});
+			if (S.open && S.conv) {
+				await loadFirst(S.conv).catch(() => {});
+				renderMessages(true);
 			}
 		});
 		// The service turned off meanwhile: back to polling
@@ -300,9 +552,813 @@
 			const was = S.realtime;
 			S.realtime = !!d && d.status !== 'standard';
 			if (was && !S.realtime) {
-				schedule();
+				scheduleSummary();
+				scheduleCard();
+				scheduleView();
 			}
 		});
+	}
+
+	// ---------- Where a new message is shown, once (§5.3 of the analysis) ----------
+
+	const tabId = Math.random().toString(36).slice(2, 10);
+	const peers = new Map();
+	const rung = new Set();
+	let channel = null;
+	let lastUsed = Date.now();
+	function myState() {
+		const act = navigator.userActivation ? navigator.userActivation.hasBeenActive : true;
+		return { id: tabId, vis: !document.hidden && document.hasFocus(), act, used: lastUsed, at: Date.now() };
+	}
+	function tell(type, more) {
+		if (channel) {
+			try {
+				channel.postMessage(Object.assign({ type }, more || {}));
+			} catch (e) {
+				// closed
+			}
+		}
+	}
+	function announce() {
+		tell('state', { state: myState() });
+	}
+	/** The tab that shows and sounds a new message: the one the user looks at, else the last one he used */
+	function chosen() {
+		const all = [myState()];
+		const now = Date.now();
+		peers.forEach(p => {
+			if (now - p.at < 50000) {
+				all.push(p);
+			}
+		});
+		const by = (a, b) => (b.used - a.used) || (a.id < b.id ? -1 : 1);
+		const looked = all.filter(p => p.vis).sort(by);
+		if (looked.length) {
+			return looked[0].id;
+		}
+		const able = all.filter(p => p.act).sort(by);
+		return able.length ? able[0].id : '';
+	}
+	function startTabs() {
+		if ('BroadcastChannel' in window) {
+			channel = new BroadcastChannel(store);
+			channel.onmessage = (ev) => {
+				const msg = ev.data || {};
+				if (msg.type === 'state' && msg.state && msg.state.id !== tabId) {
+					peers.set(msg.state.id, msg.state);
+				} else if (msg.type === 'hello') {
+					announce();
+				} else if (msg.type === 'bye') {
+					peers.delete(msg.id);
+				} else if (msg.type === 'rung') {
+					rung.add(msg.m);
+				} else if (msg.type === 'me') {
+					setMe(msg.me, false);
+				}
+			};
+			tell('hello');
+		}
+		let used = 0;
+		const touch = () => {
+			lastUsed = Date.now();
+			// At most every 5 s
+			if (lastUsed - used > 5000) {
+				used = lastUsed;
+				announce();
+			}
+		};
+		['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, touch, { passive: true, capture: true }));
+		['focus', 'blur'].forEach(ev => window.addEventListener(ev, () => {
+			lastUsed = Date.now();
+			announce();
+		}));
+		document.addEventListener('visibilitychange', () => {
+			announce();
+			if (!document.hidden) {
+				// Heads that came while away are already there, without animation
+				renderHeads(false);
+				scheduleRead();
+			}
+		});
+		window.addEventListener('pagehide', () => tell('bye', { id: tabId }));
+		setInterval(announce, 20000);
+		announce();
+	}
+
+	/**
+	 * A message of someone else arrived: a head (panel closed) and a sound, in one tab only
+	 *
+	 * @param {number} c    Conversation
+	 * @param {string} kind object, direct or group
+	 * @param {number} m    Message
+	 */
+	function notify(c, kind, m) {
+		const entry = summaryEntry(c);
+		const conv = convById(c);
+		if ((entry && entry.muted) || (conv && conv.muted)) {
+			return;
+		}
+		const conversationShown = conv && looking(conv);
+		// Busy or on leave (Q27): the head comes without animation, no sound
+		if (!conversationShown && !S.open && kind !== 'object' && window.innerWidth > SMALL) {
+			addHead(c, chosen() === tabId && !quiet());
+		}
+		if (conversationShown || quiet() || rung.has(m) || chosen() !== tabId) {
+			return;
+		}
+		rung.add(m);
+		tell('rung', { m });
+		ring(c, kind === 'direct' ? 'direct' : 'group');
+	}
+
+	// ---------- Status and presence (§5.6 of the analysis) ----------
+
+	const STATUS = {
+		online: 'DoliTalkStatusOnline', away: 'DoliTalkStatusAway', busy: 'DoliTalkStatusBusy',
+		holiday: 'DoliTalkStatusHoliday', offline: 'DoliTalkStatusOffline', invisible: 'DoliTalkStatusInvisible',
+	};
+	/** His own status silences everything that disturbs (Q27): busy, on leave */
+	function quiet() {
+		return S.me.s === 'busy' || S.me.s === 'holiday';
+	}
+	/** Coloured dot of a status, with its own shape (not the colour alone) and its name for screen readers */
+	function dot(state, extra) {
+		const s = state && STATUS[state.s] ? state.s : 'offline';
+		const d = el('span', 'dolitalk-dot dolitalk-dot-' + s + (extra ? ' ' + extra : ''));
+		d.setAttribute('role', 'img');
+		d.setAttribute('aria-label', t(STATUS[s]));
+		d.title = statusText(state);
+		return d;
+	}
+	/** « Busy until 15:00, in a meeting », « Seen at 17:05 »… */
+	function statusText(state) {
+		if (!state || !STATUS[state.s]) {
+			return '';
+		}
+		let txt = t(STATUS[state.s]);
+		if (state.until && (state.s === 'busy' || state.s === 'away' || state.s === 'invisible')) {
+			txt += ' ' + t('DoliTalkUntil', short(state.until));
+		} else if (state.until && state.s === 'holiday') {
+			txt += ' ' + t('DoliTalkUntil', new Date(state.until * 1000).toLocaleDateString([], { day: '2-digit', month: '2-digit' }));
+		} else if (state.s === 'offline' && state.seen) {
+			txt = t('DoliTalkSeen', short(state.seen));
+		}
+		return state.m ? txt + ', ' + state.m : txt;
+	}
+	function presenceOf(userId) {
+		return S.showPresence ? S.presence[userId] || null : null;
+	}
+	/** Photo with the dot of the status of its user */
+	function photoWithDot(html, userId) {
+		const ph = photo(html);
+		const st = presenceOf(userId);
+		if (st) {
+			ph.classList.add('dolitalk-hasdot');
+			ph.appendChild(dot(st));
+		}
+		return ph;
+	}
+	function takePresence(map) {
+		Object.keys(map || {}).forEach(k => {
+			S.presence[parseInt(k, 10)] = map[k];
+		});
+	}
+	/** His own status: the dot of the bubble, and the other tabs */
+	function setMe(state, tellOthers) {
+		if (!state || !state.s) {
+			return;
+		}
+		S.me = state;
+		renderMe();
+		if (tellOthers) {
+			tell('me', { me: state });
+		}
+		if (S.open && S.tab === 'status') {
+			renderSide();
+		}
+	}
+	function renderMe() {
+		if (!ui) {
+			return;
+		}
+		ui.meDot.replaceWith(ui.meDot = dot(S.me, 'dolitalk-medot'));
+		ui.statusBtn.textContent = '';
+		ui.statusBtn.appendChild(dot(S.me));
+		ui.statusBtn.title = t('DoliTalkMyStatus') + ' : ' + statusText(S.me);
+		ui.statusBtn.setAttribute('aria-label', ui.statusBtn.title);
+	}
+	/** Status of the colleagues shown now (conversations, colleagues, open conversation), read again */
+	async function refreshPresence(ids) {
+		if (!S.showPresence || !can.messaging) {
+			return;
+		}
+		const want = ids || visiblePeople();
+		if (!want.length) {
+			return;
+		}
+		try {
+			const r = await call('presence', { ids: want.slice(0, 200).join(',') });
+			takePresence(r.presence);
+			renderPresence();
+		} catch (e) {
+			// next time
+		}
+	}
+	function visiblePeople() {
+		const ids = new Set();
+		S.summary.forEach(c => {
+			if (c.with) {
+				ids.add(c.with);
+			}
+		});
+		S.colleagues.forEach(c => ids.add(c.id));
+		if (S.conv && S.conv.with) {
+			ids.add(S.conv.with);
+		}
+		heads().forEach(h => {
+			const c = summaryEntry(h.c);
+			if (c && c.with) {
+				ids.add(c.with);
+			}
+		});
+		return Array.from(ids);
+	}
+	function renderPresence() {
+		if (!ui) {
+			return;
+		}
+		if (S.open && S.tab === 'talks') {
+			renderTalks();
+		} else if (S.open && S.tab === 'people') {
+			renderPeople();
+		}
+		renderHeader();
+		renderNotice();
+		renderHeads(false);
+	}
+	/**
+	 * A tab tells the server it is open (and whether the user did something), once a minute: only one tab of the
+	 * browser does it, the one with the smallest number among those alive
+	 */
+	function startAlive() {
+		const beat = async (force) => {
+			const now = Date.now();
+			let used = lastUsed;
+			let leader = tabId;
+			peers.forEach(p => {
+				if (now - p.at < 50000) {
+					used = Math.max(used, p.used);
+					if (p.id < leader) {
+						leader = p.id;
+					}
+				}
+			});
+			if (!force && leader !== tabId) {
+				return;
+			}
+			try {
+				const r = await call('alive', { active: now - used < 60000 ? 1 : 0 }, true);
+				setMe(r.me, false);
+			} catch (e) {
+				// next minute
+			}
+		};
+		beat(true);
+		setInterval(() => beat(false), 60000);
+		setInterval(() => {
+			if (S.open && !document.hidden) {
+				refreshPresence();
+			}
+		}, 60000);
+	}
+	async function chooseStatus(status, forValue, message, messageFor) {
+		try {
+			const r = await call('status', { status, for: forValue, message, mfor: messageFor }, true);
+			setMe(r.me, true);
+		} catch (e) {
+			fail(e);
+		}
+	}
+	function renderStatus() {
+		const side = ui.side;
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkMyStatus')));
+		const form = el('form', 'dolitalk-statusform');
+		const current = S.me.s === 'holiday' || S.me.s === 'online' || S.me.s === 'offline' ? '' : S.me.s;
+		const choices = [['', 'online', 'DoliTalkStatusAuto'], ['away', 'away', 'DoliTalkStatusAway'], ['busy', 'busy', 'DoliTalkStatusBusy'], ['invisible', 'invisible', 'DoliTalkStatusInvisible']];
+		const group = el('div', 'dolitalk-statuslist');
+		group.setAttribute('role', 'radiogroup');
+		group.setAttribute('aria-label', t('DoliTalkMyStatus'));
+		choices.forEach(([code, look, key]) => {
+			const lab = el('label', 'dolitalk-statusrow');
+			const r = el('input');
+			r.type = 'radio';
+			r.name = 'dolitalk-status';
+			r.value = code;
+			r.checked = code === current;
+			lab.appendChild(r);
+			lab.appendChild(dot({ s: look }));
+			const txt = el('span', 'dolitalk-statuslabel');
+			txt.appendChild(el('strong', '', t(key)));
+			txt.appendChild(el('span', 'opacitymedium', t(key + 'Help')));
+			lab.appendChild(txt);
+			group.appendChild(lab);
+		});
+		form.appendChild(group);
+		const durations = [['0', 'DoliTalkForEver'], ['30', 'DoliTalkFor30'], ['60', 'DoliTalkFor60'], ['120', 'DoliTalkFor120'], ['eod', 'DoliTalkForEod']];
+		const pick = (labelKey) => {
+			const lab = el('label', 'dolitalk-setrow');
+			lab.appendChild(el('span', 'dolitalk-setlabel', t(labelKey)));
+			const sel = el('select', 'dolitalk-select');
+			durations.forEach(([v, k]) => {
+				const o = el('option', '', t(k));
+				o.value = v;
+				sel.appendChild(o);
+			});
+			lab.appendChild(sel);
+			return { lab, sel };
+		};
+		const statusFor = pick('DoliTalkStatusFor');
+		form.appendChild(statusFor.lab);
+		const msgLab = el('label', 'dolitalk-setrow dolitalk-setcol');
+		msgLab.appendChild(el('span', '', t('DoliTalkStatusMessage')));
+		const msg = el('input', 'dolitalk-search');
+		msg.type = 'text';
+		msg.maxLength = 80;
+		msg.autocomplete = 'off';
+		msg.placeholder = t('DoliTalkStatusMessageHint');
+		msg.value = S.me.m || '';
+		msgLab.appendChild(msg);
+		form.appendChild(msgLab);
+		const messageFor = pick('DoliTalkStatusMessageFor');
+		form.appendChild(messageFor.lab);
+		if (S.me.s === 'holiday') {
+			form.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkStatusHolidayNote')));
+		}
+		const acts = el('div', 'dolitalk-setacts dolitalk-setacts-end');
+		const save = el('button', 'button smallpaddingimp', t('DoliTalkSave'));
+		save.type = 'submit';
+		acts.appendChild(save);
+		form.appendChild(acts);
+		const sync = () => {
+			const v = (form.querySelector('input[name="dolitalk-status"]:checked') || {}).value || '';
+			statusFor.sel.disabled = v === '';
+		};
+		form.addEventListener('change', sync);
+		sync();
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const v = (form.querySelector('input[name="dolitalk-status"]:checked') || {}).value || '';
+			save.disabled = true;
+			await chooseStatus(v, v === '' ? '0' : statusFor.sel.value, msg.value.trim(), messageFor.sel.value);
+			save.disabled = false;
+		});
+		side.appendChild(form);
+	}
+	/** Writing to a colleague who is busy or on leave: he will read later */
+	function renderNotice() {
+		if (!ui) {
+			return;
+		}
+		const conv = S.conv;
+		const st = conv && conv.kind === 'direct' ? presenceOf(conv.with) : null;
+		const show = !!st && (st.s === 'busy' || st.s === 'holiday') && !conv.gone;
+		ui.notice.hidden = !show;
+		if (show) {
+			ui.notice.textContent = t(st.s === 'busy' ? 'DoliTalkBusyNotice' : 'DoliTalkHolidayNotice', titleOf(conv), statusText(st));
+		}
+	}
+
+	// ---------- Sounds ----------
+
+	const SOUNDS = {
+		// Two rising notes: someone writes to you
+		direct: [[880, 0.11, 'sine'], [1318.5, 0.2, 'sine']],
+		// One soft note: a group or a thread
+		group: [[659.25, 0.18, 'triangle']],
+	};
+	let audio = null;
+	const lastRing = new Map();
+	function play(sound, volume) {
+		const seq = SOUNDS[sound];
+		if (!seq || !(volume > 0)) {
+			return;
+		}
+		try {
+			audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+			if (audio.state === 'suspended') {
+				audio.resume();
+			}
+			let at = audio.currentTime + 0.01;
+			seq.forEach(([freq, length, type]) => {
+				const osc = audio.createOscillator();
+				const gain = audio.createGain();
+				osc.type = type;
+				osc.frequency.value = freq;
+				gain.gain.setValueAtTime(0.0001, at);
+				gain.gain.exponentialRampToValueAtTime(0.3 * volume, at + 0.012);
+				gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+				osc.connect(gain).connect(audio.destination);
+				osc.start(at);
+				osc.stop(at + length + 0.02);
+				at += length * 0.8;
+			});
+		} catch (e) {
+			// No sound in this browser: heads and counts still tell
+		}
+	}
+	function ring(c, sound) {
+		const p = S.prefs.sounds;
+		const now = Date.now();
+		// A burst in one conversation: one sound every 5 s
+		if (!p.on || now - (lastRing.get(c) || 0) < 5000) {
+			return;
+		}
+		lastRing.set(c, now);
+		play(sound, (parseInt(p[sound], 10) || 0) / 100);
+	}
+
+	// ---------- Heads ----------
+
+	function heads() {
+		try {
+			const v = JSON.parse(local(store + '-heads', '[]'));
+			return Array.isArray(v) ? v.filter(h => h && h.c > 0) : [];
+		} catch (e) {
+			return [];
+		}
+	}
+	function saveHeads(list) {
+		local(store + '-heads', '[]', JSON.stringify(list.slice(-20)));
+	}
+	function addHead(c, animate) {
+		const list = heads().filter(h => h.c !== c);
+		list.push({ c, at: Date.now() });
+		saveHeads(list);
+		renderHeads(animate ? c : false);
+	}
+	function removeHead(c) {
+		const list = heads();
+		if (list.some(h => h.c === c)) {
+			saveHeads(list.filter(h => h.c !== c));
+			renderHeads(false);
+		}
+	}
+
+	// ---------- Floating bubbles (convention data-dol-floating, local layer) ----------
+
+	/** Height kept free at the top of the window: the top menu of Dolibarr (sticky), plus a small gap */
+	function topLimit() {
+		const bar = document.getElementById('id-top');
+		return bar && bar.offsetParent !== null ? bar.offsetHeight + 8 : 0;
+	}
+	function currentPlace() {
+		return S.prefs.bubble ? Object.assign({}, S.prefs.bubble) : Object.assign({ fold: 0 }, S.place);
+	}
+	/** Rectangle of the bubble for a place, in the window */
+	function rectOf(p, x) {
+		const left = p.h === 'left' ? x : window.innerWidth - x - SIZE;
+		const top = p.v === 'bottom' ? window.innerHeight - p.y - SIZE : p.y;
+		return { left, top, right: left + SIZE, bottom: top + SIZE };
+	}
+	/**
+	 * Other bubbles to avoid: marked ones of the same corner that were there first or that their user placed, and the
+	 * small fixed elements of modules that do not follow the convention yet
+	 */
+	function obstacles(p, all) {
+		const mine = floatingRank(ui.root);
+		const out = [];
+		const marked = new Set(document.querySelectorAll('[data-dol-floating]'));
+		marked.forEach(n => {
+			if (n === ui.root || ui.root.contains(n)) {
+				return;
+			}
+			// A bubble placed by its user never moves; the others line up in a fixed order, the same on every page
+			if (all || n.getAttribute('data-dol-floating-pinned') === '1' || floatingRank(n) < mine) {
+				out.push(n);
+			}
+		});
+		// Fixed buttons of modules that do not follow the convention: in the body or one level below
+		const near = [];
+		Array.from(document.body.children).forEach(n => {
+			near.push(n);
+			Array.from(n.children).forEach(c => near.push(c));
+		});
+		near.forEach(n => {
+			if (marked.has(n) || n === ui.root || n === ui.corner || n === ui.menu || n.contains(ui.root) || ui.root.contains(n) || n.tagName === 'DIALOG' || n.tagName === 'SCRIPT' || n.querySelector('[data-dol-floating]')) {
+				return;
+			}
+			const st = window.getComputedStyle(n);
+			if (st.position === 'fixed' && st.display !== 'none' && st.visibility !== 'hidden') {
+				out.push(n);
+			}
+		});
+		return out.map(n => n.getBoundingClientRect()).filter(r => r.width > 0 && r.width <= 160 && r.height <= 160);
+	}
+	/** Order of a bubble in its corner: data-dol-floating-order (100 by default), then the name of its module */
+	function floatingRank(n) {
+		const order = parseInt(n.getAttribute('data-dol-floating-order'), 10);
+		return String(isNaN(order) ? 100 : order).padStart(6, '0') + '|' + String(n.getAttribute('data-dol-floating') || '');
+	}
+	/** Distance to the edge once the other bubbles are avoided: the bubbles of a corner line up along its edge */
+	function avoid(p, x) {
+		const others = obstacles(p);
+		for (let i = 0; i < 12; i++) {
+			const r = rectOf(p, x);
+			const hit = others.find(o => o.left < r.right + GAP && o.right > r.left - GAP && o.top < r.bottom + GAP && o.bottom > r.top - GAP);
+			if (!hit) {
+				break;
+			}
+			x = p.h === 'left' ? Math.round(hit.right) + GAP : Math.round(window.innerWidth - hit.left) + GAP;
+		}
+		return x;
+	}
+	function applyPlace() {
+		if (!ui || S.moving) {
+			return;
+		}
+		const p = currentPlace();
+		const pinned = !!S.prefs.bubble;
+		const root = ui.root;
+		let x = p.fold ? 0 : p.x;
+		if (!pinned) {
+			x = avoid(p, x);
+		}
+		// Always on screen, whatever the size of the window
+		x = Math.max(0, Math.min(x, window.innerWidth - SIZE - 4));
+		// Never under the top menu of Dolibarr
+		const limit = topLimit();
+		const y = p.v === 'top' ? Math.max(limit, Math.min(p.y, window.innerHeight - SIZE - 4)) : Math.max(0, Math.min(p.y, window.innerHeight - SIZE - limit));
+		const before = root.getAttribute('style') || '';
+		root.style.left = p.h === 'left' ? x + 'px' : 'auto';
+		root.style.right = p.h === 'right' ? x + 'px' : 'auto';
+		root.style.bottom = p.v === 'bottom' ? y + 'px' : 'auto';
+		root.style.top = p.v === 'top' ? y + 'px' : 'auto';
+		root.setAttribute('data-dol-floating-anchor', p.v + '-' + p.h);
+		if (pinned) {
+			root.setAttribute('data-dol-floating-pinned', '1');
+		} else {
+			root.removeAttribute('data-dol-floating-pinned');
+		}
+		['top', 'bottom', 'left', 'right'].forEach(k => root.classList.remove('dolitalk-at-' + k));
+		root.classList.add('dolitalk-at-' + p.v, 'dolitalk-at-' + p.h);
+		root.classList.toggle('dolitalk-folded', !!p.fold);
+		if ((root.getAttribute('style') || '') !== before) {
+			document.dispatchEvent(new CustomEvent('dolibarr:floating:changed', { detail: { name: 'dolitalk' } }));
+		}
+	}
+	function savePlace(value) {
+		S.prefs.bubble = value;
+		applyPlace();
+		if (S.open && S.tab === 'settings') {
+			renderSide();
+		}
+		call('prefs', { name: 'bubble', value: value ? JSON.stringify(value) : '' }, true).catch(fail);
+	}
+	function samePlace(a, b) {
+		return a.v === b.v && a.h === b.h && +a.x === +b.x && +a.y === +b.y;
+	}
+	function fold(on) {
+		if (on && S.open) {
+			toggle(false);
+		}
+		const p = currentPlace();
+		p.fold = on ? 1 : 0;
+		// Unfolded at the place of the administrator: nothing of the user to keep
+		savePlace(!on && samePlace(p, S.place) ? null : p);
+	}
+
+	// ---------- Moving the bubble ----------
+
+	function startMove() {
+		if (!can.move || !ui) {
+			return;
+		}
+		closeMenu();
+		toggle(false);
+		const r = ui.root.getBoundingClientRect();
+		S.moving = { left: r.left, top: r.top, drag: null };
+		ui.root.classList.add('dolitalk-moving');
+		ui.root.classList.remove('dolitalk-folded');
+		moveTo(r.left, r.top);
+		ui.moveHelp.hidden = false;
+		ui.button.focus();
+	}
+	function moveTo(left, top) {
+		left = Math.max(0, Math.min(left, window.innerWidth - SIZE));
+		top = Math.max(topLimit(), Math.min(top, window.innerHeight - SIZE));
+		S.moving.left = left;
+		S.moving.top = top;
+		Object.assign(ui.root.style, { left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
+		// Marker of the corner it will be anchored to
+		const p = placeFrom(left, top);
+		ui.corner.className = 'dolitalk-corner dolitalk-corner-' + p.v + '-' + p.h;
+		ui.corner.hidden = false;
+	}
+	/** Corner and distances of a position: nearest corner, lined up with the floating buttons nearby, else stuck to a near edge */
+	function placeFrom(left, top) {
+		const v = top + SIZE / 2 < window.innerHeight / 2 ? 'top' : 'bottom';
+		const h = left + SIZE / 2 < window.innerWidth / 2 ? 'left' : 'right';
+		let x = Math.round(h === 'left' ? left : window.innerWidth - left - SIZE);
+		let y = Math.round(v === 'top' ? top : window.innerHeight - top - SIZE);
+		// Lined up with another floating button nearby (same column or same row) first: placed exactly
+		let alignedX = false;
+		let alignedY = false;
+		obstacles(null, true).forEach(o => {
+			const ox = Math.round(h === 'left' ? o.left : window.innerWidth - o.right);
+			const oy = Math.round(v === 'top' ? o.top : window.innerHeight - o.bottom);
+			if (!alignedX && Math.abs(ox - x) <= ALIGN) {
+				x = ox;
+				alignedX = true;
+			}
+			if (!alignedY && Math.abs(oy - y) <= ALIGN) {
+				y = oy;
+				alignedY = true;
+			}
+		});
+		// Else near an edge it sticks with the standard margin; at the top, the edge is the bottom of the top menu
+		if (!alignedX) {
+			x = x < MARGIN + SNAP ? MARGIN : x;
+		}
+		const edge = v === 'top' ? Math.max(MARGIN, topLimit()) : MARGIN;
+		if (!alignedY) {
+			y = y < edge + SNAP ? edge : y;
+		}
+		return { v, h, x, y, fold: 0 };
+	}
+	function endMove(keep) {
+		if (!S.moving) {
+			return;
+		}
+		const p = placeFrom(S.moving.left, S.moving.top);
+		S.moving = null;
+		ui.root.classList.remove('dolitalk-moving');
+		ui.corner.hidden = true;
+		ui.moveHelp.hidden = true;
+		if (keep) {
+			savePlace(p);
+		} else {
+			applyPlace();
+		}
+	}
+	function bindMove() {
+		const b = ui.button;
+		b.addEventListener('pointerdown', (e) => {
+			if (!S.moving) {
+				return;
+			}
+			e.preventDefault();
+			b.setPointerCapture(e.pointerId);
+			S.moving.drag = { dx: e.clientX - S.moving.left, dy: e.clientY - S.moving.top };
+		});
+		b.addEventListener('pointermove', (e) => {
+			if (S.moving && S.moving.drag) {
+				moveTo(e.clientX - S.moving.drag.dx, e.clientY - S.moving.drag.dy);
+			}
+		});
+		b.addEventListener('pointerup', (e) => {
+			if (S.moving && S.moving.drag) {
+				b.releasePointerCapture(e.pointerId);
+				// The click that follows the drop does not open the panel
+				S.droppedAt = Date.now();
+				endMove(true);
+			}
+		});
+		document.addEventListener('keydown', (e) => {
+			if (!S.moving) {
+				return;
+			}
+			const step = e.shiftKey ? 1 : 10;
+			const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+			if (d) {
+				e.preventDefault();
+				moveTo(S.moving.left + d[0], S.moving.top + d[1]);
+			} else if (e.key === 'Enter') {
+				e.preventDefault();
+				endMove(true);
+			} else if (e.key === 'Escape') {
+				e.preventDefault();
+				endMove(false);
+			}
+		}, true);
+	}
+
+	// ---------- Menu of the bubble (right click, long press) ----------
+
+	function openMenu(x, y) {
+		const items = [];
+		if (can.move) {
+			items.push(['move', 'DoliTalkMove', 'fa-arrows-alt']);
+		}
+		const p = currentPlace();
+		items.push(p.fold ? ['unfold', 'DoliTalkUnfold', 'fa-expand'] : ['fold', 'DoliTalkFold', 'fa-compress']);
+		if (S.prefs.bubble && can.move && !samePlace(p, S.place)) {
+			items.push(['reset', 'DoliTalkResetPlace', 'fa-undo']);
+		}
+		items.unshift(quiet() && S.me.s === 'busy' ? ['unbusy', 'DoliTalkStopBusy', 'fa-bell'] : ['busy', 'DoliTalkBusyHour', 'fa-bell-slash'], ['status', 'DoliTalkChangeStatus', 'fa-circle']);
+		if (detached()) {
+			items.push(['dock', 'DoliTalkDockPanel', 'fa-link']);
+		}
+		const menu = ui.menu;
+		menu.textContent = '';
+		items.forEach(([act, key, ic]) => {
+			const it = el('button', 'dolitalk-menuitem');
+			it.type = 'button';
+			it.setAttribute('role', 'menuitem');
+			it.setAttribute('data-menu', act);
+			it.appendChild(icon(ic));
+			it.appendChild(el('span', '', t(key)));
+			menu.appendChild(it);
+		});
+		menu.hidden = false;
+		const r = menu.getBoundingClientRect();
+		menu.style.left = Math.max(4, Math.min(x, window.innerWidth - r.width - 4)) + 'px';
+		menu.style.top = Math.max(4, Math.min(y, window.innerHeight - r.height - 4)) + 'px';
+		const first = menu.querySelector('button');
+		if (first) {
+			first.focus();
+		}
+	}
+	function closeMenu() {
+		if (ui && !ui.menu.hidden) {
+			ui.menu.hidden = true;
+		}
+	}
+	function menuAction(act) {
+		closeMenu();
+		if (act === 'move') {
+			startMove();
+		} else if (act === 'fold') {
+			fold(true);
+		} else if (act === 'unfold') {
+			fold(false);
+		} else if (act === 'reset') {
+			savePlace(null);
+		} else if (act === 'busy') {
+			chooseStatus('busy', '60', S.me.m || '', '0');
+		} else if (act === 'unbusy') {
+			chooseStatus('', '0', S.me.m || '', '0');
+		} else if (act === 'status') {
+			toggle(true).then(() => selectTab('status'));
+			return;
+		} else if (act === 'dock') {
+			dock();
+		}
+		if (act !== 'move') {
+			ui.button.focus();
+		}
+	}
+	function bindMenu() {
+		const b = ui.button;
+		b.addEventListener('contextmenu', (e) => {
+			e.preventDefault();
+			openMenu(e.clientX, e.clientY);
+		});
+		b.addEventListener('keydown', (e) => {
+			if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+				e.preventDefault();
+				const r = b.getBoundingClientRect();
+				openMenu(r.left, r.top - 8);
+			}
+		});
+		// Long press on a touch screen
+		let press = 0;
+		b.addEventListener('touchstart', (e) => {
+			const touch = e.touches[0];
+			press = setTimeout(() => {
+				press = -1;
+				openMenu(touch.clientX, touch.clientY);
+			}, 600);
+		}, { passive: true });
+		['touchend', 'touchmove', 'touchcancel'].forEach(ev => b.addEventListener(ev, (e) => {
+			if (press === -1 && ev === 'touchend') {
+				// The press opened the menu: no click
+				e.preventDefault();
+			}
+			clearTimeout(press);
+			press = 0;
+		}));
+		ui.menu.addEventListener('click', (e) => {
+			const it = e.target.closest('[data-menu]');
+			if (it) {
+				menuAction(it.getAttribute('data-menu'));
+			}
+		});
+		ui.menu.addEventListener('keydown', (e) => {
+			const items = Array.from(ui.menu.querySelectorAll('button'));
+			const i = items.indexOf(document.activeElement);
+			if (e.key === 'Escape') {
+				closeMenu();
+				b.focus();
+			} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				e.preventDefault();
+				items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+			}
+		});
+		document.addEventListener('pointerdown', (e) => {
+			if (!ui.menu.hidden && !ui.menu.contains(e.target)) {
+				closeMenu();
+			}
+		}, true);
 	}
 
 	// ---------- Interface ----------
@@ -321,6 +1377,36 @@
 		const i = el('span', 'fas ' + name);
 		i.setAttribute('aria-hidden', 'true');
 		return i;
+	}
+	function iconButton(cls, ic, label) {
+		const b = el('button', cls);
+		b.type = 'button';
+		b.title = label;
+		b.setAttribute('aria-label', label);
+		b.appendChild(icon(ic));
+		return b;
+	}
+	/** Round icon button « low emphasis » of Dolibarr (class of the core from 24, same look given by the module before) */
+	function toolButton(cls, ic, label, act) {
+		const b = el('button', 'btn-low-emphasis --btn-icon dolitalk-tool' + (cls ? ' ' + cls : ''));
+		b.type = 'button';
+		b.title = label;
+		b.setAttribute('aria-label', label);
+		b.setAttribute('data-act', act);
+		const i = el('span', ic);
+		i.setAttribute('aria-hidden', 'true');
+		b.appendChild(i);
+		return b;
+	}
+	/** Photo made by Dolibarr on the server (Form::showphoto), never a text of a user */
+	function photo(html) {
+		const ph = el('span', 'dolitalk-photo');
+		if (html) {
+			ph.innerHTML = html;
+		} else {
+			ph.appendChild(icon('fa-user'));
+		}
+		return ph;
 	}
 	/** Text with its http(s) links clickable, built node by node (never HTML) */
 	function richText(text) {
@@ -349,75 +1435,195 @@
 	}
 	function when(ts) {
 		const d = new Date(ts * 1000);
-		const today = new Date();
-		const sameDay = d.toDateString() === today.toDateString();
-		return sameDay ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		const sameDay = d.toDateString() === new Date().toDateString();
+		const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return sameDay ? time : d.toLocaleDateString([], { day: '2-digit', month: '2-digit' }) + ' ' + time;
+	}
+	function short(ts) {
+		const d = new Date(ts * 1000);
+		return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+	}
+	function person(id) {
+		return S.people[id] || { name: '?', photo: '' };
+	}
+	function titleOf(conv) {
+		if (conv.kind === 'object') {
+			return conv.label || t('DoliTalkThread');
+		}
+		const entry = conv.id ? summaryEntry(conv.id) : null;
+		if (entry && entry.type === 'group') {
+			return entry.label;
+		}
+		return person(conv.with || (entry ? entry.with : 0)).name;
 	}
 
 	function build() {
 		const root = el('div', 'dolitalk-root');
 		root.setAttribute('data-dol-floating', 'dolitalk');
+		root.setAttribute('data-dol-floating-order', '100');
 
-		const button = el('button', 'dolitalk-button');
-		button.type = 'button';
-		button.title = t('DoliTalkThread');
-		button.setAttribute('aria-label', t('DoliTalkThread'));
-		button.appendChild(icon('fa-comments'));
+		const button = iconButton('dolitalk-button', 'fa-comments', 'DoliTalk');
+		button.setAttribute('aria-haspopup', 'dialog');
+		button.setAttribute('aria-expanded', 'false');
 		const badge = el('span', 'dolitalk-badge');
 		badge.hidden = true;
 		button.appendChild(badge);
+		// His own status on the bubble, like the dot of a portrait
+		const meDot = el('span', 'dolitalk-medot');
+		button.appendChild(meDot);
+
+		const headsBox = el('div', 'dolitalk-heads');
+		headsBox.setAttribute('role', 'group');
 
 		const panel = el('section', 'dolitalk-panel');
 		panel.hidden = true;
-		panel.setAttribute('aria-label', t('DoliTalkThread'));
-		const head = el('header', 'dolitalk-head');
-		head.appendChild(el('span', 'dolitalk-title', t('DoliTalkThread')));
-		const close = el('button', 'dolitalk-close');
-		close.type = 'button';
-		close.title = t('DoliTalkClose');
-		close.setAttribute('aria-label', t('DoliTalkClose'));
-		close.appendChild(icon('fa-times'));
-		head.appendChild(close);
+		panel.setAttribute('role', 'dialog');
+		panel.setAttribute('aria-label', 'DoliTalk');
 
+		const head = el('header', 'dolitalk-head');
+		const back = iconButton('dolitalk-hbtn dolitalk-back', 'fa-arrow-left', t('DoliTalkBack'));
+		// Portrait of the one he talks to, with his status (conversation only)
+		const headAvatar = el('span', 'dolitalk-headavatar');
+		headAvatar.hidden = true;
+		const titleBox = el('span', 'dolitalk-titlebox');
+		const title = el('span', 'dolitalk-title', 'DoliTalk');
+		const subtitle = el('span', 'dolitalk-subtitle');
+		subtitle.hidden = true;
+		titleBox.appendChild(title);
+		titleBox.appendChild(subtitle);
+		const statusBtn = el('button', 'dolitalk-hbtn dolitalk-statusbtn');
+		statusBtn.type = 'button';
+		const mute = iconButton('dolitalk-hbtn dolitalk-mute', 'fa-bell', t('DoliTalkMute'));
+		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
+		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
+		const close = iconButton('dolitalk-hbtn', 'fa-times', t('DoliTalkClose'));
+		[back, headAvatar, titleBox, statusBtn, mute, settings, wide, close].forEach(n => head.appendChild(n));
+		// The open panel is moved by its header (§5.7)
+		head.tabIndex = 0;
+		head.setAttribute('aria-roledescription', t('DoliTalkPanelHeader'));
+		head.title = t('DoliTalkPanelMoveHelp');
+
+		const tabs = el('nav', 'dolitalk-tabs');
+		tabs.setAttribute('role', 'tablist');
+
+		const body = el('div', 'dolitalk-body');
+		const side = el('div', 'dolitalk-side');
+		const view = el('div', 'dolitalk-view');
 		const list = el('div', 'dolitalk-list');
 		list.setAttribute('role', 'log');
 		list.setAttribute('aria-live', 'polite');
-
+		const typing = el('div', 'dolitalk-typing opacitymedium');
+		typing.hidden = true;
+		const gone = el('div', 'dolitalk-gone opacitymedium', t('DoliTalkGone'));
+		gone.hidden = true;
+		const notice = el('div', 'dolitalk-notice');
+		notice.hidden = true;
+		notice.setAttribute('role', 'status');
 		const form = el('form', 'dolitalk-compose');
 		const input = el('textarea', 'dolitalk-input');
 		input.rows = 1;
 		input.maxLength = parseInt(ctx('maxLength', 4000), 10) || 4000;
 		input.placeholder = t('DoliTalkWrite');
 		input.setAttribute('aria-label', t('DoliTalkWrite'));
-		const send = el('button', 'dolitalk-send');
+		const send = iconButton('dolitalk-send', 'fa-paper-plane', t('DoliTalkSend'));
 		send.type = 'submit';
-		send.title = t('DoliTalkSend');
-		send.setAttribute('aria-label', t('DoliTalkSend'));
-		send.appendChild(icon('fa-paper-plane'));
 		form.appendChild(input);
 		form.appendChild(send);
+		view.appendChild(list);
+		view.appendChild(typing);
+		view.appendChild(gone);
+		view.appendChild(notice);
+		view.appendChild(form);
+		body.appendChild(side);
+		body.appendChild(view);
+		// Two columns and nothing open yet: a word instead of an empty half
+		const pick = el('div', 'dolitalk-pick opacitymedium');
+		pick.appendChild(icon('fa-comments'));
+		pick.appendChild(el('span', '', t('DoliTalkPickTalk')));
+		pick.hidden = true;
+		body.appendChild(pick);
 
 		panel.appendChild(head);
-		panel.appendChild(list);
-		panel.appendChild(form);
+		panel.appendChild(tabs);
+		panel.appendChild(body);
+		// Grips to change its size, on the edges and the corners
+		const grips = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(dir => {
+			const g = el('div', 'dolitalk-grip dolitalk-grip-' + dir);
+			g.setAttribute('data-grip', dir);
+			g.setAttribute('aria-hidden', 'true');
+			g.hidden = true;
+			panel.appendChild(g);
+			return g;
+		});
 		root.appendChild(panel);
+		root.appendChild(headsBox);
 		root.appendChild(button);
+
+		const corner = el('div', 'dolitalk-corner');
+		corner.hidden = true;
+		const moveHelp = el('div', 'dolitalk-movehelp', t('DoliTalkMoveHelp'));
+		moveHelp.hidden = true;
+		moveHelp.setAttribute('role', 'status');
+		const menu = el('div', 'dolitalk-menu');
+		menu.setAttribute('role', 'menu');
+		menu.hidden = true;
+		root.appendChild(moveHelp);
 		document.body.appendChild(root);
+		document.body.appendChild(corner);
+		document.body.appendChild(menu);
 
 		const dialog = el('dialog', 'dolitalk-dialog');
 		dialog.appendChild(el('p', '', t('DoliTalkConfirmErase')));
 		const actions = el('div', 'dolitalk-dialog-actions');
 		const cancel = el('button', 'button button-cancel', t('DoliTalkCancel'));
 		cancel.type = 'button';
-		const confirm = el('button', 'button', t('DoliTalkErase'));
+		// Destructive action: the red button of Dolibarr
+		const confirm = el('button', 'butActionDelete dolitalk-dialog-delete', t('DoliTalkErase'));
 		confirm.type = 'button';
 		actions.appendChild(cancel);
 		actions.appendChild(confirm);
 		dialog.appendChild(actions);
 		document.body.appendChild(dialog);
 
-		button.addEventListener('click', () => toggle());
+		button.addEventListener('click', () => {
+			if (S.moving || Date.now() - (S.droppedAt || 0) < 400) {
+				return;
+			}
+			if (currentPlace().fold) {
+				fold(false);
+				return;
+			}
+			toggle();
+		});
 		close.addEventListener('click', () => toggle(false));
+		back.addEventListener('click', () => showList());
+		settings.addEventListener('click', () => selectTab(S.tab === 'settings' ? S.listTab : 'settings'));
+		statusBtn.addEventListener('click', () => selectTab(S.tab === 'status' ? S.listTab : 'status'));
+		// « Enlarge »: a shortcut between his usual size and a large one, where the panel is
+		wide.addEventListener('click', () => {
+			S.big = !S.big;
+			layout();
+			if (S.open) {
+				animateIn();
+			}
+		});
+		mute.addEventListener('click', () => toggleMute());
+		tabs.addEventListener('click', (e) => {
+			const b = e.target.closest('[data-tab]');
+			if (b) {
+				selectTab(b.getAttribute('data-tab'));
+			}
+		});
+		tabs.addEventListener('keydown', (e) => {
+			if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+				return;
+			}
+			const all = Array.from(tabs.querySelectorAll('[data-tab]'));
+			const i = all.indexOf(document.activeElement);
+			const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
+			next.focus();
+			selectTab(next.getAttribute('data-tab'));
+		});
 		form.addEventListener('submit', (e) => {
 			e.preventDefault();
 			submit();
@@ -431,106 +1637,922 @@
 				toggle(false);
 			}
 		});
-		input.addEventListener('input', () => grow(input));
+		input.addEventListener('input', () => {
+			grow(input);
+			sendTyping();
+		});
+		panel.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && e.target !== input && !e.target.closest('.dolitalk-change')) {
+				toggle(false);
+			}
+		});
 		cancel.addEventListener('click', () => dialog.close());
 		list.addEventListener('click', onListClick);
-		document.addEventListener('visibilitychange', () => {
-			if (!document.hidden) {
-				scheduleRead();
-			}
+		side.addEventListener('click', onSideClick);
+		window.addEventListener('resize', () => {
+			applyPlace();
+			placePanel();
+			renderHeads(false);
 		});
-
-		place(root);
-		// The other bubbles may come later (their script runs after this one) or move: placed again then
-		window.addEventListener('load', () => place(root));
-		window.addEventListener('resize', () => place(root));
 		document.addEventListener('dolibarr:floating:changed', (e) => {
 			if (!e.detail || e.detail.name !== 'dolitalk') {
-				place(root);
+				requestAnimationFrame(applyPlace);
 			}
 		});
-		setTimeout(() => place(root), 1500);
-
-		return { root, button, badge, panel, list, input, send, dialog, confirm };
-	}
-
-	/**
-	 * Put the button right of the other floating bubbles of the bottom left corner, so that none hides it. The bubbles
-	 * are the elements marked data-dol-floating and, for the modules that do not mark theirs yet, the fixed elements
-	 * directly in the body (local layer of the floating convention, the shared tool comes with lot T2).
-	 */
-	function place(root) {
-		const gap = 12;
-		const start = 20;
-		const height = window.innerHeight;
-		const seen = new Set(document.querySelectorAll('[data-dol-floating]'));
-		Array.from(document.body.children).forEach((n) => seen.add(n));
-		let left = start;
-		seen.forEach((n) => {
-			if (n === root || root.contains(n) || n.contains(root) || n.tagName === 'DIALOG' || n.tagName === 'SCRIPT') {
-				return;
+		// Heads closed or added in another tab
+		window.addEventListener('storage', (e) => {
+			if (e.key === store + '-heads') {
+				renderHeads(false);
 			}
-			const style = window.getComputedStyle(n);
-			if (style.position !== 'fixed' || style.display === 'none' || style.visibility === 'hidden') {
-				return;
-			}
-			const r = n.getBoundingClientRect();
-			// A bubble of the bottom left corner: small, low, on the left
-			if (r.width === 0 || r.width > 120 || r.height > 120 || r.bottom < height - 120 || r.left > 400) {
-				return;
-			}
-			left = Math.max(left, Math.round(r.right) + gap);
 		});
-		if (root.style.left !== left + 'px') {
-			root.style.left = left + 'px';
-			document.dispatchEvent(new CustomEvent('dolibarr:floating:changed', { detail: { name: 'dolitalk' } }));
-		}
+
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, mute, wide, tabs, body, side, view, list, typing, gone, notice, form, input, send, dialog, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
-		input.style.height = Math.min(140, input.scrollHeight) + 'px';
+		input.style.height = Math.min(input.scrollHeight, 140) + 'px';
 	}
-	function renderBadge() {
+
+	// ---------- Tabs ----------
+
+	function tabList() {
+		const list = [];
+		if (S.card) {
+			list.push({ id: 'card', label: t('DoliTalkTabCard'), icon: 'fa-file-alt', count: () => S.card.unread });
+		}
+		if (can.messaging) {
+			list.push({ id: 'talks', label: t('DoliTalkTabTalks'), icon: 'fa-comments', count: talksUnread });
+			list.push({ id: 'people', label: t('DoliTalkTabPeople'), icon: 'fa-user-friends', count: () => 0 });
+		}
+		return list.concat(S.extraTabs);
+	}
+	function talksUnread() {
+		return S.summary.reduce((n, c) => n + (c.muted ? 0 : c.unread), 0);
+	}
+	function renderTabs() {
+		const box = ui.tabs;
+		box.textContent = '';
+		const list = tabList();
+		// One column: a conversation opened from a list takes the whole panel (Back returns to the list); the thread of
+		// the card is a tab itself, its tabs stay
+		box.hidden = list.length < 2 || (ui.panel.classList.contains('dolitalk-in-conv') && !S.wide && S.tab !== 'card');
+		list.forEach(tab => {
+			const b = el('button', 'dolitalk-tab' + (S.tab === tab.id ? ' dolitalk-tab-on' : ''));
+			b.type = 'button';
+			b.setAttribute('role', 'tab');
+			b.setAttribute('data-tab', tab.id);
+			b.setAttribute('aria-selected', S.tab === tab.id ? 'true' : 'false');
+			b.tabIndex = S.tab === tab.id ? 0 : -1;
+			b.appendChild(icon(tab.icon || 'fa-circle'));
+			b.appendChild(el('span', 'dolitalk-tablabel', tab.label));
+			const n = typeof tab.count === 'function' ? (parseInt(tab.count(), 10) || 0) : 0;
+			if (n > 0) {
+				b.appendChild(el('span', 'dolitalk-count', n > 99 ? '99+' : String(n)));
+			}
+			box.appendChild(b);
+		});
+	}
+	/** Tab shown when the panel opens: the card with unread messages, else the conversations with some, else the last one */
+	function defaultTab() {
+		const ids = tabList().map(x => x.id);
+		if (S.card && S.card.unread > 0) {
+			return 'card';
+		}
+		if (can.messaging && talksUnread() > 0) {
+			return 'talks';
+		}
+		const last = local(store + '-tab', '');
+		return ids.includes(last) ? last : ids[0];
+	}
+	function selectTab(id) {
+		const tab = tabList().find(x => x.id === id);
+		if (!tab && id !== 'settings' && id !== 'status') {
+			return;
+		}
+		S.tab = id;
+		if (id !== 'settings' && id !== 'status') {
+			local(store + '-tab', '', id);
+		}
+		if (id === 'talks' || id === 'people') {
+			S.listTab = id;
+		}
+		if (id === 'card') {
+			openConv(S.card);
+			return;
+		}
+		// Narrow panel: the list replaces the conversation; wide: both stay
+		if (!S.wide) {
+			S.conv = null;
+		}
+		renderSide();
+		layout();
+		if (id === 'talks') {
+			refreshSummary(false).catch(() => {});
+		} else if (id === 'people') {
+			searchColleagues(S.search);
+			const field = ui.side.querySelector('.dolitalk-search');
+			if (field) {
+				field.focus();
+			}
+		}
+	}
+	function renderSide() {
+		const side = ui.side;
+		const id = S.tab === 'card' ? S.listTab : S.tab;
+		side.textContent = '';
+		side.setAttribute('data-side', id);
+		const extra = S.extraTabs.find(x => x.id === id);
+		if (extra) {
+			try {
+				extra.render(side);
+			} catch (e) {
+				// the tab of another module
+			}
+			return;
+		}
+		if (id === 'settings') {
+			renderSettings();
+		} else if (id === 'status') {
+			renderStatus();
+		} else if (id === 'people') {
+			const field = el('input', 'dolitalk-search');
+			field.type = 'search';
+			field.placeholder = t('DoliTalkSearchColleague');
+			field.setAttribute('aria-label', t('DoliTalkSearchColleague'));
+			field.value = S.search;
+			let timer = 0;
+			field.addEventListener('input', () => {
+				clearTimeout(timer);
+				timer = setTimeout(() => searchColleagues(field.value), 250);
+			});
+			side.appendChild(field);
+			side.appendChild(el('div', 'dolitalk-rows'));
+			renderPeople();
+		} else {
+			side.appendChild(el('div', 'dolitalk-rows'));
+			renderTalks();
+		}
+	}
+	function rowButton(cls, attrs) {
+		const b = el('button', 'dolitalk-row ' + cls);
+		b.type = 'button';
+		Object.keys(attrs).forEach(k => b.setAttribute(k, attrs[k]));
+		return b;
+	}
+	function renderTalks() {
+		const box = ui.side.querySelector('.dolitalk-rows');
+		if (!box || (S.tab !== 'talks' && !(S.tab === 'card' && S.listTab === 'talks'))) {
+			return;
+		}
+		box.textContent = '';
+		if (S.summaryLoaded && !S.summary.length) {
+			box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoTalks')));
+			return;
+		}
+		// Unread first, then the most recent
+		const list = S.summary.slice().sort((a, b) => ((b.unread > 0) - (a.unread > 0)) || (b.last.id - a.last.id));
+		list.forEach(c => {
+			const who = person(c.with);
+			const b = rowButton((c.unread > 0 ? ' dolitalk-unread' : '') + (S.conv && S.conv.id === c.id ? ' dolitalk-row-on' : '') + (c.gone ? ' dolitalk-row-gone' : ''), { 'data-conv': String(c.id) });
+			b.appendChild(c.type === 'direct' ? photoWithDot(who.photo, c.with) : photo(''));
+			const mid = el('span', 'dolitalk-rowmain');
+			const top = el('span', 'dolitalk-rowtop');
+			top.appendChild(el('span', 'dolitalk-rowname', c.type === 'group' ? c.label : who.name));
+			top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(c.last.at)));
+			const preview = el('span', 'dolitalk-rowtext opacitymedium');
+			if (c.last.deleted) {
+				preview.textContent = t('DoliTalkRemoved');
+			} else {
+				preview.textContent = (c.last.u === me ? t('DoliTalkYou') + ' : ' : '') + c.last.text;
+			}
+			mid.appendChild(top);
+			mid.appendChild(preview);
+			b.appendChild(mid);
+			if (c.muted) {
+				const mu = icon('fa-bell-slash');
+				mu.classList.add('opacitymedium');
+				mu.title = t('DoliTalkMuted');
+				b.appendChild(mu);
+			}
+			if (c.unread > 0) {
+				b.appendChild(el('span', 'dolitalk-count' + (c.muted ? ' dolitalk-count-muted' : ''), c.unread > 99 ? '99+' : String(c.unread)));
+			}
+			box.appendChild(b);
+		});
+	}
+	async function searchColleagues(text) {
+		S.search = String(text || '').trim();
+		try {
+			const r = await call('colleagues', { search: S.search });
+			S.colleagues = r.colleagues || [];
+			takePresence(r.presence);
+			S.colleagues.forEach(c => {
+				S.people[c.id] = { name: c.name, photo: c.photo };
+			});
+			renderPeople();
+		} catch (e) {
+			fail(e);
+		}
+	}
+	function renderPeople() {
+		const box = ui.side.querySelector('.dolitalk-rows');
+		if (!box || S.tab !== 'people') {
+			return;
+		}
+		box.textContent = '';
+		if (!S.colleagues.length) {
+			box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoColleague')));
+			return;
+		}
+		S.colleagues.forEach(c => {
+			const b = rowButton('', { 'data-with': String(c.id), 'data-conv': String(c.conversation || 0) });
+			b.appendChild(photoWithDot(c.photo, c.id));
+			const mid = el('span', 'dolitalk-rowmain');
+			mid.appendChild(el('span', 'dolitalk-rowname', c.name));
+			const st = presenceOf(c.id);
+			const sub = [st && st.s !== 'online' && st.s !== 'offline' ? statusText(st) : (st && st.m ? st.m : ''), c.job].filter(Boolean).join(' · ');
+			if (sub) {
+				mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', sub));
+			}
+			b.appendChild(mid);
+			box.appendChild(b);
+		});
+	}
+	function onSideClick(e) {
+		const b = e.target.closest('.dolitalk-row');
+		if (!b) {
+			return;
+		}
+		const c = parseInt(b.getAttribute('data-conv'), 10) || 0;
+		const w = parseInt(b.getAttribute('data-with'), 10) || 0;
+		openConv(convFor(c, c ? 0 : w));
+	}
+
+	// ---------- Settings of the user ----------
+
+	function renderSettings() {
+		const side = ui.side;
+		const p = S.prefs.sounds;
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkSounds')));
+		const on = el('label', 'dolitalk-setrow');
+		const box = el('input');
+		box.type = 'checkbox';
+		box.checked = !!p.on;
+		on.appendChild(box);
+		on.appendChild(el('span', '', t('DoliTalkSoundsOn')));
+		side.appendChild(on);
+		const sliders = [];
+		[['direct', 'DoliTalkSoundDirect'], ['group', 'DoliTalkSoundGroup']].forEach(([sound, key]) => {
+			const row = el('div', 'dolitalk-setrow');
+			const id = 'dolitalk-vol-' + sound;
+			const label = el('label', 'dolitalk-setlabel', t(key));
+			label.htmlFor = id;
+			const range = el('input', 'dolitalk-range');
+			range.type = 'range';
+			range.id = id;
+			range.min = '0';
+			range.max = '100';
+			range.step = '5';
+			range.value = String(p[sound]);
+			range.disabled = !p.on;
+			const listen = iconButton('dolitalk-listen', 'fa-play', t('DoliTalkListen'));
+			listen.disabled = !p.on;
+			listen.addEventListener('click', () => play(sound, (parseInt(range.value, 10) || 0) / 100));
+			range.addEventListener('change', () => {
+				p[sound] = parseInt(range.value, 10) || 0;
+				saveSounds();
+				play(sound, p[sound] / 100);
+			});
+			row.appendChild(label);
+			row.appendChild(range);
+			row.appendChild(listen);
+			side.appendChild(row);
+			sliders.push(range, listen);
+		});
+		box.addEventListener('change', () => {
+			p.on = box.checked ? 1 : 0;
+			sliders.forEach(s => {
+				s.disabled = !p.on;
+			});
+			saveSounds();
+		});
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkBubble')));
+		const acts = el('div', 'dolitalk-setacts');
+		const place = currentPlace();
+		const buttons = [];
+		if (can.move) {
+			buttons.push(['move', 'DoliTalkMove']);
+		}
+		buttons.push(['fold', 'DoliTalkFold']);
+		if (S.prefs.bubble && can.move && !samePlace(place, S.place)) {
+			buttons.push(['reset', 'DoliTalkResetPlace']);
+		}
+		buttons.forEach(([act, key]) => {
+			const b = el('button', 'button smallpaddingimp', t(key));
+			b.type = 'button';
+			b.addEventListener('click', () => menuAction(act));
+			acts.appendChild(b);
+		});
+		side.appendChild(acts);
+		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkBubbleHelp')));
+	}
+	function saveSounds() {
+		call('prefs', { name: 'sounds', value: JSON.stringify(S.prefs.sounds) }, true).catch(fail);
+	}
+
+	// ---------- Panel ----------
+
+	function layout() {
 		if (!ui) {
 			return;
 		}
-		const n = S.open ? 0 : S.unread;
+		const small = window.innerWidth <= SMALL;
+		const inConv = !!S.conv && S.tab !== 'settings' && S.tab !== 'status' && !S.extraTabs.some(x => x.id === S.tab);
+		// Two columns (list and conversation) as soon as the panel is wide enough: S.wide follows its size
+		S.wide = twoColumns();
+		const wide = S.wide;
+		ui.panel.classList.toggle('dolitalk-wide', wide);
+		ui.panel.classList.toggle('dolitalk-in-conv', inConv);
+		ui.view.hidden = !inConv && !wide;
+		ui.side.hidden = inConv && !wide && S.tab !== 'settings' && S.tab !== 'status';
+		if (wide && !S.conv) {
+			ui.view.hidden = true;
+		}
+		ui.pick.hidden = !(wide && ui.view.hidden);
+		ui.wide.hidden = small;
+		const wb = ui.wide.querySelector('.fas');
+		if (wb) {
+			wb.className = 'fas ' + (S.big ? 'fa-compress-alt' : 'fa-expand-alt');
+		}
+		ui.wide.title = t(S.big ? 'DoliTalkNarrow' : 'DoliTalkWide');
+		ui.wide.setAttribute('aria-label', ui.wide.title);
+		renderTabs();
+		renderHeader();
+		placePanel();
+	}
+	function renderHeader() {
+		if (!ui) {
+			return;
+		}
+		const conv = S.conv;
+		const inConv = !!conv && ui.panel.classList.contains('dolitalk-in-conv');
+		ui.back.hidden = !inConv || S.wide || S.tab === 'card';
+		ui.title.textContent = inConv ? titleOf(conv) : (S.tab === 'settings' ? t('DoliTalkSettings') : S.tab === 'status' ? t('DoliTalkMyStatus') : 'DoliTalk');
+		// Status of the colleague of a direct conversation under his name
+		const st = inConv && conv.kind === 'direct' ? presenceOf(conv.with) : null;
+		const sub = st ? statusText(st) : (inConv && conv.kind === 'object' && conv.label ? t('DoliTalkThread') : '');
+		ui.subtitle.hidden = !sub;
+		ui.subtitle.textContent = sub;
+		ui.head.classList.toggle('dolitalk-head-conv', inConv);
+		// In a conversation the header is about the other one: his portrait and his dot, not the status of the user
+		ui.headAvatar.textContent = '';
+		ui.headAvatar.hidden = !inConv;
+		if (inConv) {
+			if (conv.kind === 'direct') {
+				ui.headAvatar.appendChild(photoWithDot(person(conv.with).photo, conv.with));
+			} else {
+				const ph = el('span', 'dolitalk-photo dolitalk-photo-icon');
+				ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+				ui.headAvatar.appendChild(ph);
+			}
+		}
+		ui.statusBtn.hidden = inConv;
+		// The field says who will receive what is typed
+		ui.input.placeholder = inConv ? (conv.kind === 'object' ? t('DoliTalkWriteOn', titleOf(conv)) : t('DoliTalkWriteTo', titleOf(conv))) : t('DoliTalkWrite');
+		ui.input.setAttribute('aria-label', ui.input.placeholder);
+		const canMute = inConv && conv.kind !== 'object' && conv.id > 0;
+		ui.mute.hidden = !canMute;
+		if (canMute) {
+			const ic = ui.mute.querySelector('.fas');
+			ic.className = 'fas ' + (conv.muted ? 'fa-bell-slash' : 'fa-bell');
+			ui.mute.title = t(conv.muted ? 'DoliTalkUnmute' : 'DoliTalkMute');
+			ui.mute.setAttribute('aria-label', ui.mute.title);
+			ui.mute.setAttribute('aria-pressed', conv.muted ? 'true' : 'false');
+		}
+	}
+	/** The panel opens on the side where there is room, or where the user put it */
+	function placePanel() {
+		if (!ui || !S.open || window.innerWidth <= SMALL) {
+			ui && ['top', 'bottom', 'left', 'right', 'maxHeight', 'maxWidth', 'position', 'width', 'height'].forEach(k => {
+				ui.panel.style[k] = '';
+			});
+			ui && ui.panel.classList.remove('dolitalk-detached');
+			return;
+		}
+		if ((S.panelDrag && S.panelDrag.moved) || S.resizing) {
+			return;
+		}
+		applySize();
+		if (detached()) {
+			placeDetached(S.prefs.panel);
+			showGrips(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']);
+			return;
+		}
+		ui.panel.classList.remove('dolitalk-detached');
+		ui.panel.style.position = '';
+		const r = ui.button.getBoundingClientRect();
+		const above = r.top - topLimit() - 10;
+		const below = window.innerHeight - r.bottom - 10;
+		const up = above >= below;
+		Object.assign(ui.panel.style, {
+			bottom: up ? (SIZE + 10) + 'px' : 'auto',
+			top: up ? 'auto' : (SIZE + 10) + 'px',
+			maxHeight: Math.max(240, (up ? above : below) - 10) + 'px',
+		});
+		const width = ui.panel.offsetWidth || PANEL.w;
+		const toRight = r.left + width <= window.innerWidth - 8;
+		ui.panel.style.left = toRight ? '0' : 'auto';
+		ui.panel.style.right = toRight ? 'auto' : '0';
+		// Beside the bubble, the panel grows on its free sides only
+		const v = up ? 'n' : 's';
+		const h = toRight ? 'e' : 'w';
+		showGrips([v, h, v + h]);
+	}
+
+	// ---------- Size of the panel: grips on its edges, two columns when wide enough ----------
+
+	function detached() {
+		return !!(S.prefs.panel && S.prefs.panel.v);
+	}
+	/** Size wanted (his size, or the large one of « Enlarge »), kept inside the window */
+	function sizeOf() {
+		const pl = S.prefs.panel || {};
+		const w = S.big ? PANEL.bigW : (pl.width || PANEL.w);
+		const h = S.big ? PANEL.bigH : (pl.height || PANEL.h);
+		return {
+			w: Math.max(PANEL.minW, Math.min(w, window.innerWidth - 16)),
+			h: Math.max(PANEL.minH, Math.min(h, window.innerHeight - topLimit() - 16)),
+		};
+	}
+	function twoColumns() {
+		return window.innerWidth > SMALL && sizeOf().w >= PANEL.two;
+	}
+	function applySize() {
+		const sz = sizeOf();
+		Object.assign(ui.panel.style, { width: sz.w + 'px', height: sz.h + 'px', maxWidth: 'calc(100vw - 16px)' });
+	}
+	function showGrips(dirs) {
+		ui.grips.forEach(g => {
+			g.hidden = !dirs.includes(g.getAttribute('data-grip'));
+		});
+	}
+	/** Position of the panel kept, without its size */
+	function positionOf(pl) {
+		return pl && pl.v ? { v: pl.v, h: pl.h, x: pl.x, y: pl.y } : {};
+	}
+	/** Size of the panel kept, without its position */
+	function sizeOnly(pl) {
+		const out = {};
+		if (pl && pl.width) {
+			out.width = pl.width;
+		}
+		if (pl && pl.height) {
+			out.height = pl.height;
+		}
+		return out;
+	}
+	function bindResize() {
+		ui.grips.forEach(g => {
+			g.addEventListener('pointerdown', (e) => {
+				if (e.button !== 0) {
+					return;
+				}
+				e.preventDefault();
+				e.stopPropagation();
+				g.setPointerCapture(e.pointerId);
+				const r = ui.panel.getBoundingClientRect();
+				S.resizing = { dir: g.getAttribute('data-grip'), x: e.clientX, y: e.clientY, r, moved: false };
+				ui.panel.classList.add('dolitalk-resizing');
+			});
+			g.addEventListener('pointermove', (e) => {
+				const d = S.resizing;
+				if (!d) {
+					return;
+				}
+				d.moved = true;
+				resizeTo(d, e.clientX - d.x, e.clientY - d.y);
+			});
+			const end = () => {
+				const d = S.resizing;
+				S.resizing = null;
+				ui.panel.classList.remove('dolitalk-resizing');
+				if (d && d.moved) {
+					keepSize();
+				}
+			};
+			g.addEventListener('pointerup', end);
+			g.addEventListener('pointercancel', end);
+			// Double click on a grip: back to the default size
+			g.addEventListener('dblclick', () => {
+				S.big = false;
+				const next = positionOf(S.prefs.panel);
+				savePanel(Object.keys(next).length ? next : null);
+				layout();
+			});
+		});
+	}
+	/** New box of the panel while a grip is dragged: the opposite edges stay where they are */
+	function resizeTo(d, dx, dy) {
+		const a = panelArea();
+		let { left, top, right, bottom } = d.r;
+		if (d.dir.includes('e')) {
+			right = Math.min(a.right - 8, Math.max(left + PANEL.minW, right + dx));
+		}
+		if (d.dir.includes('w')) {
+			left = Math.max(a.left + 8, Math.min(right - PANEL.minW, left + dx));
+		}
+		if (d.dir.includes('s')) {
+			bottom = Math.min(a.bottom - 8, Math.max(top + PANEL.minH, bottom + dy));
+		}
+		if (d.dir.includes('n')) {
+			top = Math.max(a.top, Math.min(bottom - PANEL.minH, top + dy));
+		}
+		S.big = false;
+		const wasTwo = S.wide;
+		S.prefs.panel = Object.assign({}, S.prefs.panel || {}, { width: Math.round(right - left), height: Math.round(bottom - top) });
+		Object.assign(ui.panel.style, { width: (right - left) + 'px', height: (bottom - top) + 'px', maxHeight: 'none' });
+		if (detached()) {
+			Object.assign(ui.panel.style, { left: left + 'px', top: top + 'px' });
+		}
+		// Crossing the width of two columns: the layout changes at once
+		if (twoColumns() !== wasTwo) {
+			const keep = S.resizing;
+			S.resizing = null;
+			layout();
+			S.resizing = keep;
+			Object.assign(ui.panel.style, { width: (right - left) + 'px', height: (bottom - top) + 'px', maxHeight: 'none' });
+			if (detached()) {
+				Object.assign(ui.panel.style, { left: left + 'px', top: top + 'px' });
+			}
+		}
+	}
+	/** The size (and the place when detached) is kept for the user */
+	function keepSize() {
+		const r = ui.panel.getBoundingClientRect();
+		const next = Object.assign({}, detached() ? panelPlaceFrom(r.left, r.top) : {}, { width: Math.round(r.width), height: Math.round(r.height) });
+		savePanel(next);
+		layout();
+	}
+	// ---------- Moving the open panel (§5.7 of the analysis) ----------
+
+	/** Rectangle where the panel may be: the window, under the top menu of Dolibarr */
+	function panelArea() {
+		return { left: 0, top: topLimit(), right: window.innerWidth, bottom: window.innerHeight };
+	}
+	/** Left and top of the panel, kept whole on screen */
+	function clampPanel(left, top, w, h) {
+		const a = panelArea();
+		return {
+			left: Math.max(a.left, Math.min(left, a.right - w)),
+			top: Math.max(a.top, Math.min(top, a.bottom - h)),
+		};
+	}
+	function setPanelBox(left, top) {
+		const p = ui.panel;
+		const a = panelArea();
+		p.classList.add('dolitalk-detached');
+		p.style.maxHeight = Math.max(240, a.bottom - a.top - 2 * 8) + 'px';
+		const w = p.offsetWidth || 380;
+		const h = p.offsetHeight || 520;
+		const c = clampPanel(left, top, w, h);
+		Object.assign(p.style, { position: 'fixed', left: c.left + 'px', top: c.top + 'px', right: 'auto', bottom: 'auto' });
+		return c;
+	}
+	/** Put the panel at the place kept: corner and distances, so it follows changes of size of the window */
+	function placeDetached(pl) {
+		const p = ui.panel;
+		p.classList.add('dolitalk-detached');
+		const sz = sizeOf();
+		const w = sz.w;
+		const h = sz.h;
+		const left = pl.h === 'left' ? pl.x : window.innerWidth - pl.x - w;
+		const top = pl.v === 'top' ? pl.y : window.innerHeight - pl.y - h;
+		setPanelBox(left, top);
+	}
+	/** Corner and distances of the panel where it was left: near an edge it sticks with the margin, never over a bubble */
+	function panelPlaceFrom(left, top) {
+		const p = ui.panel;
+		const w = p.offsetWidth;
+		const h = p.offsetHeight;
+		const a = panelArea();
+		left = left - a.left < SNAP ? a.left + MARGIN : left;
+		left = a.right - (left + w) < SNAP ? a.right - w - MARGIN : left;
+		top = top - a.top < SNAP ? a.top : top;
+		top = a.bottom - (top + h) < SNAP ? a.bottom - h - MARGIN : top;
+		// Left over a floating bubble of another module: pushed above it
+		obstacles(null, true).forEach(o => {
+			if (o.left < left + w && o.right > left && o.top < top + h && o.bottom > top) {
+				top = Math.max(a.top, o.top - GAP - h);
+			}
+		});
+		const c = clampPanel(left, top, w, h);
+		const v = c.top + h / 2 < window.innerHeight / 2 ? 'top' : 'bottom';
+		const hh = c.left + w / 2 < window.innerWidth / 2 ? 'left' : 'right';
+		return {
+			v, h: hh,
+			x: Math.round(hh === 'left' ? c.left : window.innerWidth - c.left - w),
+			y: Math.round(v === 'top' ? c.top : window.innerHeight - c.top - h),
+		};
+	}
+	/** Back beside the bubble, with its size */
+	function dock() {
+		const size = sizeOnly(S.prefs.panel);
+		savePanel(Object.keys(size).length ? size : null);
+	}
+	function savePanel(value) {
+		S.prefs.panel = value;
+		placePanel();
+		call('prefs', { name: 'panel', value: value ? JSON.stringify(value) : '' }, true).catch(fail);
+	}
+	function bindPanelMove() {
+		const head = ui.head;
+		const movable = () => S.open && window.innerWidth > SMALL;
+		head.addEventListener('pointerdown', (e) => {
+			if (e.button !== 0 || e.target.closest('button') || !movable()) {
+				return;
+			}
+			const r = ui.panel.getBoundingClientRect();
+			S.panelDrag = { x: e.clientX, y: e.clientY, left: r.left, top: r.top, moved: false, id: e.pointerId };
+			// Captured at once: a quick move leaves the header before the first event; no selection of the page text
+			e.preventDefault();
+			head.setPointerCapture(e.pointerId);
+		});
+		head.addEventListener('pointermove', (e) => {
+			const d = S.panelDrag;
+			if (!d) {
+				return;
+			}
+			// A few pixels first: the buttons of the header stay clickable
+			if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 5) {
+				return;
+			}
+			if (!d.moved) {
+				d.moved = true;
+				ui.panel.classList.add('dolitalk-dragging');
+			}
+			setPanelBox(d.left + e.clientX - d.x, d.top + e.clientY - d.y);
+		});
+		const drop = () => {
+			const d = S.panelDrag;
+			S.panelDrag = null;
+			if (!d || !d.moved) {
+				return;
+			}
+			ui.panel.classList.remove('dolitalk-dragging');
+			const r = ui.panel.getBoundingClientRect();
+			savePanel(Object.assign(sizeOnly(S.prefs.panel), panelPlaceFrom(r.left, r.top)));
+		};
+		head.addEventListener('pointerup', drop);
+		head.addEventListener('pointercancel', drop);
+		// Double click: back beside the bubble
+		head.addEventListener('dblclick', (e) => {
+			if (!e.target.closest('button') && detached()) {
+				dock();
+			}
+		});
+		// Keyboard: Alt + arrows on the header (Shift: 1 px)
+		let keyTimer = 0;
+		head.addEventListener('keydown', (e) => {
+			const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+			if (!d || !e.altKey || e.target !== head || !movable()) {
+				return;
+			}
+			e.preventDefault();
+			const r = ui.panel.getBoundingClientRect();
+			if (e.shiftKey) {
+				// Alt + Shift + arrows: size (right and bottom edges)
+				resizeTo({ dir: 'se', r }, d[0], d[1]);
+				clearTimeout(keyTimer);
+				keyTimer = setTimeout(keepSize, 400);
+				return;
+			}
+			const c = setPanelBox(r.left + d[0], r.top + d[1]);
+			clearTimeout(keyTimer);
+			keyTimer = setTimeout(() => savePanel(Object.assign(sizeOnly(S.prefs.panel), panelPlaceFrom(c.left, c.top))), 400);
+		});
+	}
+
+	// ---------- Motion: the panel grows from the bubble and goes back into it ----------
+
+	function motion() {
+		return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	}
+	/** The scale of the panel starts from the centre of the bubble, wherever both are */
+	function panelOrigin() {
+		const b = ui.button.getBoundingClientRect();
+		const p = ui.panel.getBoundingClientRect();
+		ui.panel.style.transformOrigin = Math.round(b.left + b.width / 2 - p.left) + 'px ' + Math.round(b.top + b.height / 2 - p.top) + 'px';
+	}
+	function animateIn() {
+		const p = ui.panel;
+		p.classList.remove('dolitalk-anim-out');
+		if (!motion()) {
+			return;
+		}
+		// After the placement of this turn
+		requestAnimationFrame(() => {
+			panelOrigin();
+			p.classList.remove('dolitalk-anim-in');
+			void p.offsetWidth;
+			p.classList.add('dolitalk-anim-in');
+		});
+	}
+	function hidePanel() {
+		const p = ui.panel;
+		if (!motion() || p.hidden) {
+			p.hidden = true;
+			return;
+		}
+		panelOrigin();
+		p.classList.remove('dolitalk-anim-in');
+		p.classList.add('dolitalk-anim-out');
+		let done = false;
+		const end = () => {
+			if (done) {
+				return;
+			}
+			done = true;
+			p.classList.remove('dolitalk-anim-out');
+			if (!S.open) {
+				p.hidden = true;
+			}
+		};
+		p.addEventListener('animationend', end, { once: true });
+		setTimeout(end, 260);
+	}
+
+	async function toggle(open) {
+		S.open = open === undefined ? !S.open : !!open;
+		closeMenu();
+		if (S.open) {
+			ui.panel.hidden = false;
+			animateIn();
+		} else {
+			hidePanel();
+		}
+		ui.root.classList.toggle('dolitalk-open', S.open);
+		ui.button.setAttribute('aria-expanded', S.open ? 'true' : 'false');
+		renderCounts();
+		renderHeads(false);
+		if (!S.open) {
+			clearTimeout(S.timers.view);
+			ui.button.focus();
+			return;
+		}
+		if (!S.tab || S.tab === 'settings' || S.tab === 'status' || !tabList().some(x => x.id === S.tab)) {
+			S.tab = defaultTab();
+		}
+		if (S.tab === 'card') {
+			selectTab('card');
+		} else if (S.conv && S.tab !== 'people') {
+			openConv(S.conv);
+		} else {
+			selectTab(S.tab);
+		}
+	}
+	function showList() {
+		S.conv = null;
+		hideTyping();
+		if (S.tab === 'card') {
+			S.tab = S.listTab;
+		}
+		renderSide();
+		layout();
+	}
+	async function openConv(conv) {
+		if (!conv) {
+			return;
+		}
+		if (!S.open) {
+			S.open = true;
+			ui.panel.hidden = false;
+			animateIn();
+			ui.root.classList.add('dolitalk-open');
+			ui.button.setAttribute('aria-expanded', 'true');
+			renderHeads(false);
+		}
+		if (conv !== S.card && S.tab === 'card') {
+			S.tab = S.listTab;
+		}
+		S.conv = conv;
+		hideTyping();
+		if (S.wide) {
+			renderSide();
+		}
+		layout();
+		renderMessages('force');
+		ui.input.value = '';
+		grow(ui.input);
+		if (conv.id) {
+			removeHead(conv.id);
+		}
+		try {
+			if (!conv.loaded) {
+				await loadFirst(conv);
+			} else {
+				await loadNew(conv);
+			}
+		} catch (e) {
+			fail(e);
+		}
+		if (S.conv !== conv) {
+			return;
+		}
+		renderMessages('force');
+		renderHeader();
+		renderCompose();
+		ui.input.focus();
+		scheduleRead();
+		scheduleView();
+	}
+	function renderCompose() {
+		const conv = S.conv;
+		const gone = !!conv && conv.gone;
+		ui.gone.hidden = !gone;
+		ui.form.hidden = gone;
+		renderNotice();
+	}
+	function renderCounts() {
+		if (!ui) {
+			return;
+		}
+		const total = talksUnread() + (S.card && !(S.card.id && summaryEntry(S.card.id)) ? S.card.unread : 0);
+		const n = S.open ? 0 : total;
+		const before = parseInt(ui.badge.getAttribute('data-n'), 10) || 0;
 		ui.badge.hidden = n <= 0;
 		ui.badge.textContent = n > 99 ? '99+' : String(n);
-		ui.button.setAttribute('aria-label', t('DoliTalkThread') + (n > 0 ? ' (' + n + ')' : ''));
+		ui.badge.setAttribute('data-n', String(n));
+		// A new unread message: the badge gives a small bump
+		if (n > before && motion()) {
+			ui.badge.classList.remove('dolitalk-bump');
+			void ui.badge.offsetWidth;
+			ui.badge.classList.add('dolitalk-bump');
+		}
+		ui.button.setAttribute('aria-label', 'DoliTalk' + (total > 0 ? ' (' + total + ')' : ''));
+		ui.button.title = 'DoliTalk';
+		if (S.open) {
+			renderTabs();
+		}
 	}
-	function renderList(toBottom) {
-		if (!ui) {
+	/** Head of a conversation: portrait, name, status, and what it is */
+	function intro(conv, empty) {
+		const box = el('div', 'dolitalk-intro');
+		if (conv.kind === 'direct') {
+			const ph = photoWithDot(person(conv.with).photo, conv.with);
+			ph.classList.add('dolitalk-intro-photo');
+			box.appendChild(ph);
+		} else {
+			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo');
+			ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+			box.appendChild(ph);
+		}
+		box.appendChild(el('strong', 'dolitalk-intro-name', titleOf(conv)));
+		const st = conv.kind === 'direct' ? presenceOf(conv.with) : null;
+		if (st) {
+			box.appendChild(el('span', 'dolitalk-intro-status opacitymedium', statusText(st)));
+		}
+		let txt;
+		if (conv.kind === 'object') {
+			txt = empty ? t('DoliTalkEmpty') : t('DoliTalkIntroThread');
+		} else {
+			txt = empty ? t('DoliTalkFirstMessage', titleOf(conv)) : t('DoliTalkIntroDirect', titleOf(conv));
+		}
+		box.appendChild(el('span', 'dolitalk-intro-text opacitymedium', txt));
+		return box;
+	}
+	function renderMessages(toBottom) {
+		if (!ui || !S.conv) {
 			return;
 		}
+		const conv = S.conv;
 		const list = ui.list;
 		const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
 		const keepFrom = list.scrollHeight - list.scrollTop;
 		list.textContent = '';
-		if (S.more) {
+		if (conv.more) {
 			const older = el('button', 'dolitalk-older', t('DoliTalkOlder'));
 			older.type = 'button';
 			older.setAttribute('data-act', 'older');
 			list.appendChild(older);
 		}
-		const ids = Array.from(S.messages.keys()).sort((a, b) => a - b);
-		if (!ids.length) {
-			list.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkEmpty')));
+		const ids = Array.from(conv.messages.keys()).sort((a, b) => a - b);
+		// Start of the history: who this conversation is with
+		if (!conv.more && conv.loaded) {
+			list.appendChild(intro(conv, !ids.length));
 		}
 		let prevUser = 0;
+		// Messages arrived since the last drawing slide in (not the first page, not the older ones)
+		const shown = conv.shownMax || 0;
 		ids.forEach(id => {
-			const m = S.messages.get(id);
+			const m = conv.messages.get(id);
 			const mine = m.u === me;
-			const row = el('div', 'dolitalk-msg' + (mine ? ' dolitalk-mine' : '') + (m.deleted ? ' dolitalk-deleted' : ''));
+			const row = el('div', 'dolitalk-msg' + (mine ? ' dolitalk-mine' : '') + (m.deleted ? ' dolitalk-deleted' : '') + (shown && id > shown ? ' dolitalk-msg-in' : ''));
 			row.setAttribute('data-id', String(m.id));
-			const author = S.authors[m.u] || { name: '?', photo: '' };
+			const author = conv.authors[m.u] || person(m.u);
 			if (m.u !== prevUser) {
 				const meta = el('div', 'dolitalk-meta');
-				if (!mine && author.photo) {
-					// Photo made by Dolibarr on the server (Form::showphoto), never a text of a user
-					const ph = el('span', 'dolitalk-photo');
-					ph.innerHTML = author.photo;
-					meta.appendChild(ph);
+				if (!mine) {
+					meta.appendChild(photo(author.photo));
 				}
 				meta.appendChild(el('span', 'dolitalk-author', mine ? t('DoliTalkMe') : author.name));
 				meta.appendChild(el('span', 'dolitalk-time opacitymedium', when(m.at)));
@@ -547,87 +2569,115 @@
 			}
 			row.appendChild(bubble);
 			if (mine && !m.deleted) {
+				// Small floating bar on the top corner of the bubble: on hover or focus with a mouse, from the « ⋯ »
+				// button on a touch screen. Buttons « low emphasis » of Dolibarr, outlined icons.
+				bubble.classList.add('dolitalk-hastools');
+				const more = toolButton('dolitalk-more', 'fas fa-ellipsis-h', t('DoliTalkMessageActions'), 'more');
+				more.setAttribute('aria-expanded', 'false');
 				const tools = el('span', 'dolitalk-tools');
-				const edit = el('button', 'dolitalk-tool');
-				edit.type = 'button';
-				edit.title = t('DoliTalkChange');
-				edit.setAttribute('aria-label', t('DoliTalkChange'));
-				edit.setAttribute('data-act', 'change');
-				edit.appendChild(icon('fa-pen'));
-				const del = el('button', 'dolitalk-tool');
-				del.type = 'button';
-				del.title = t('DoliTalkErase');
-				del.setAttribute('aria-label', t('DoliTalkErase'));
-				del.setAttribute('data-act', 'erase');
-				del.appendChild(icon('fa-trash'));
-				tools.appendChild(edit);
-				tools.appendChild(del);
-				row.appendChild(tools);
+				tools.setAttribute('role', 'group');
+				tools.setAttribute('aria-label', t('DoliTalkMessageActions'));
+				tools.appendChild(toolButton('', 'far fa-edit', t('DoliTalkChange'), 'change'));
+				tools.appendChild(el('span', 'dolitalk-toolsep'));
+				tools.appendChild(toolButton('dolitalk-tool-danger', 'far fa-trash-alt', t('DoliTalkErase'), 'erase'));
+				bubble.appendChild(more);
+				bubble.appendChild(tools);
 			}
 			list.appendChild(row);
 			prevUser = m.u;
 		});
+		conv.shownMax = ids.length ? Math.max(shown, ids[ids.length - 1]) : shown;
 		if (toBottom && (atBottom || toBottom === 'force')) {
 			list.scrollTop = list.scrollHeight;
 		} else {
 			list.scrollTop = list.scrollHeight - keepFrom;
 		}
 	}
-
-	async function toggle(open) {
-		S.open = open === undefined ? !S.open : !!open;
-		ui.panel.hidden = !S.open;
-		ui.button.setAttribute('aria-expanded', S.open ? 'true' : 'false');
-		renderBadge();
-		if (!S.open) {
-			ui.button.focus();
-			schedule();
+	async function toggleMute() {
+		const conv = S.conv;
+		if (!conv || !conv.id) {
 			return;
 		}
-		ui.input.focus();
-		if (!S.loaded) {
-			try {
-				await loadFirst();
-			} catch (e) {
-				fail(e);
-			}
-		} else {
-			await loadNew().catch(() => {});
+		const on = !conv.muted;
+		// Shown at once, put back if the server refuses
+		conv.muted = on;
+		const entry = summaryEntry(conv.id);
+		if (entry) {
+			entry.muted = on;
 		}
-		renderList('force');
-		scheduleRead();
-		schedule();
+		renderHeader();
+		renderCounts();
+		try {
+			await call('mute', { c: conv.id, on: on ? 1 : 0 }, true);
+		} catch (e) {
+			conv.muted = !on;
+			if (entry) {
+				entry.muted = !on;
+			}
+			renderHeader();
+			renderCounts();
+			fail(e);
+		}
 	}
 	async function submit() {
+		const conv = S.conv;
 		const text = ui.input.value.trim();
-		if (!text || S.busy) {
+		if (!conv || !text || ui.send.disabled) {
 			return;
 		}
-		S.busy = true;
 		ui.send.disabled = true;
 		try {
-			const r = await call('post', { text }, true);
+			const r = await call('post', Object.assign(target(conv), { text }), true);
 			ui.input.value = '';
 			grow(ui.input);
-			take(r);
-			S.lastRead = Math.max(S.lastRead, r.lastRead || 0);
-			renderList('force');
+			take(conv, r);
+			conv.loaded = true;
+			conv.member = true;
+			conv.lastRead = Math.max(conv.lastRead, r.lastRead || 0);
+			if (S.conv === conv) {
+				renderMessages('force');
+				renderHeader();
+				scheduleView();
+			}
+			if (conv.kind !== 'object') {
+				refreshSummary(false).catch(() => {});
+			}
 		} catch (e) {
+			if (e.code === 'gone') {
+				conv.gone = true;
+				renderCompose();
+			}
 			fail(e);
 		} finally {
-			S.busy = false;
 			ui.send.disabled = false;
 			ui.input.focus();
 		}
 	}
 	function onListClick(e) {
 		const btn = e.target.closest('[data-act]');
-		if (!btn) {
+		const conv = S.conv;
+		if (!btn || !conv) {
 			return;
 		}
 		const act = btn.getAttribute('data-act');
 		if (act === 'older') {
-			loadOlder().then(() => renderList(false)).catch(fail);
+			loadOlder(conv).then(() => renderMessages(false)).catch(fail);
+			return;
+		}
+		if (act === 'more') {
+			// Touch screen: the « ⋯ » button opens the tools of this message, closes the others
+			const open = !btn.closest('.dolitalk-msg').classList.contains('dolitalk-tools-open');
+			ui.list.querySelectorAll('.dolitalk-tools-open').forEach(r => {
+				r.classList.remove('dolitalk-tools-open');
+				const b = r.querySelector('.dolitalk-more');
+				if (b) {
+					b.setAttribute('aria-expanded', 'false');
+				}
+			});
+			if (open) {
+				btn.closest('.dolitalk-msg').classList.add('dolitalk-tools-open');
+				btn.setAttribute('aria-expanded', 'true');
+			}
 			return;
 		}
 		const row = btn.closest('.dolitalk-msg');
@@ -641,9 +2691,9 @@
 			ui.confirm.onclick = async () => {
 				ui.dialog.close();
 				try {
-					const r = await call('erase', { msg: id }, true);
-					take(r);
-					renderList(false);
+					const r = await call('erase', Object.assign(target(conv), { msg: id }), true);
+					take(conv, r);
+					renderMessages(false);
 				} catch (err) {
 					fail(err);
 				}
@@ -653,7 +2703,8 @@
 		}
 	}
 	function startChange(row, id) {
-		const m = S.messages.get(id);
+		const conv = S.conv;
+		const m = conv.messages.get(id);
 		const bubble = row.querySelector('.dolitalk-text');
 		if (!m || !bubble || row.querySelector('.dolitalk-change')) {
 			return;
@@ -668,60 +2719,282 @@
 		area.addEventListener('keydown', async (e) => {
 			if (e.key === 'Escape') {
 				e.preventDefault();
-				renderList(false);
+				e.stopPropagation();
+				renderMessages(false);
 			} else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				const text = area.value.trim();
 				if (!text || text === m.text) {
-					renderList(false);
+					renderMessages(false);
 					return;
 				}
 				try {
-					const r = await call('change', { msg: id, text }, true);
-					take(r);
+					const r = await call('change', Object.assign(target(conv), { msg: id, text }), true);
+					take(conv, r);
 				} catch (err) {
 					fail(err);
 				}
-				renderList(false);
+				renderMessages(false);
 			}
 		});
 		area.addEventListener('input', () => grow(area));
 	}
 
+	// ---------- « Is writing » ----------
+
+	function sendTyping() {
+		const conv = S.conv;
+		const RT = Dolibarr.tools.realtime;
+		// Only the push service of the mode « Instant » delivers it: not sent otherwise
+		if (!conv || !conv.id || !RT || RT.status() !== 'instant' || Date.now() - S.typingSent < 4000) {
+			return;
+		}
+		S.typingSent = Date.now();
+		call('typing', target(conv), true).catch(() => {});
+	}
+	function showTyping(c, u) {
+		if (!ui || u === me || !S.conv || S.conv.id !== c) {
+			return;
+		}
+		const who = S.conv.authors[u] || person(u);
+		ui.typing.textContent = t('DoliTalkTyping', who.name);
+		ui.typing.hidden = false;
+		clearTimeout(S.timers.typingShown);
+		S.timers.typingShown = setTimeout(() => hideTyping(), 6000);
+	}
+	function hideTyping(c, u) {
+		if (!ui || (c && S.conv && S.conv.id !== c) || u === me) {
+			return;
+		}
+		ui.typing.hidden = true;
+	}
+
+	// ---------- Heads (portraits of who writes while the panel is closed) ----------
+
+	function renderHeads(animate) {
+		if (!ui) {
+			return;
+		}
+		const box = ui.headsBox;
+		box.textContent = '';
+		// Most recent first; conversations muted or no longer listed have no head
+		const list = heads().filter(h => {
+			const c = summaryEntry(h.c);
+			return c ? !c.muted : !S.summaryLoaded;
+		}).reverse();
+		const show = !S.open && !S.moving && list.length > 0 && window.innerWidth > SMALL;
+		box.hidden = !show;
+		if (!show) {
+			return;
+		}
+		if (list.some(h => !summaryEntry(h.c)) && S.summaryLoaded === false) {
+			refreshSummary(false).catch(() => {});
+		}
+		box.setAttribute('aria-label', t('DoliTalkHeads'));
+		const shown = list.slice(0, HEADS_MAX);
+		shown.forEach((h, i) => {
+			const c = summaryEntry(h.c);
+			const who = person(c ? c.with || c.last.u : 0);
+			const b = el('div', 'dolitalk-headb' + (animate === h.c ? ' dolitalk-pop' : ''));
+			b.tabIndex = 0;
+			b.setAttribute('role', 'button');
+			b.setAttribute('data-head', String(h.c));
+			b.setAttribute('aria-label', who.name + (c && c.unread ? ' (' + c.unread + ')' : ''));
+			b.style.setProperty('--i', String(i));
+			b.style.zIndex = String(HEADS_MAX + 2 - i);
+			b.appendChild(c && c.type === 'direct' ? photoWithDot(who.photo, c.with) : photo(who.photo));
+			b.appendChild(el('span', 'dolitalk-headname', c && c.type === 'group' ? c.label : who.name));
+			if (c && c.unread > 0) {
+				b.appendChild(el('span', 'dolitalk-badge', c.unread > 99 ? '99+' : String(c.unread)));
+			}
+			const x = iconButton('dolitalk-headx', 'fa-times', t('DoliTalkCloseHead'));
+			x.tabIndex = -1;
+			b.appendChild(x);
+			bindHead(b, h.c);
+			box.appendChild(b);
+		});
+		if (list.length > HEADS_MAX) {
+			const more = el('div', 'dolitalk-headb dolitalk-headmore', '+' + (list.length - HEADS_MAX));
+			more.tabIndex = 0;
+			more.setAttribute('role', 'button');
+			more.setAttribute('aria-label', t('DoliTalkMoreHeads', list.length - HEADS_MAX));
+			more.style.setProperty('--i', String(HEADS_MAX));
+			more.style.zIndex = '1';
+			const open = () => {
+				toggle(true).then(() => selectTab('talks'));
+			};
+			more.addEventListener('click', open);
+			more.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					open();
+				}
+			});
+			box.appendChild(more);
+		}
+		box.style.setProperty('--n', String(Math.min(list.length, HEADS_MAX + 1)));
+	}
+	function bindHead(b, c) {
+		let timer = 0;
+		const closable = () => b.classList.add('dolitalk-closable');
+		const open = () => {
+			removeHead(c);
+			S.tab = 'talks';
+			S.listTab = 'talks';
+			openConv(convFor(c, 0));
+		};
+		// Like the memos of QuickMemo: the cross after 800 ms on the head, at once with Shift
+		b.addEventListener('mouseenter', (e) => {
+			if (e.shiftKey) {
+				closable();
+			} else {
+				timer = setTimeout(closable, 800);
+			}
+		});
+		b.addEventListener('mousemove', (e) => {
+			if (e.shiftKey) {
+				closable();
+			}
+		});
+		b.addEventListener('mouseleave', () => {
+			clearTimeout(timer);
+			b.classList.remove('dolitalk-closable');
+		});
+		b.addEventListener('click', (e) => {
+			if (e.target.closest('.dolitalk-headx')) {
+				// Closing a head removes nothing: the conversation stays unread
+				removeHead(c);
+				return;
+			}
+			open();
+		});
+		b.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				open();
+			} else if (e.key === 'Delete' || e.key === 'Backspace') {
+				e.preventDefault();
+				removeHead(c);
+				const next = ui.headsBox.querySelector('[data-head]');
+				(next || ui.button).focus();
+			} else if (e.key === 'Shift') {
+				closable();
+			}
+		});
+	}
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Shift' && ui) {
+			const over = ui.headsBox.querySelector('.dolitalk-headb:hover');
+			if (over) {
+				over.classList.add('dolitalk-closable');
+			}
+		}
+	});
+
 	// ---------- Start ----------
 
 	async function start() {
-		if (!thread.element || !thread.id || !thread.key || !url) {
+		if (!url || !me || (!can.messaging && !can.threads)) {
+			return;
+		}
+		const thread = { element: String(ctx('thread.element', '')), id: parseInt(ctx('thread.id', 0), 10) || 0, key: String(ctx('thread.key', '')) };
+		if (can.threads && thread.element && thread.id && thread.key) {
+			S.card = newConv({ kind: 'object', element: thread.element, objectId: thread.id, key: thread.key, label: String(ctx('thread.label', '')) });
+		}
+		// Only the right of the threads, outside a card: nothing to show
+		if (!can.messaging && !S.card) {
 			return;
 		}
 		await loadLangs();
 		ui = build();
+		bindMove();
+		bindMenu();
+		bindPanelMove();
+		bindResize();
+		applyPlace();
+		renderMe();
+		// Bubbles of other modules may come later or move: placed again then
+		window.addEventListener('load', applyPlace);
+		setTimeout(applyPlace, 1500);
+		startTabs();
+		startAlive();
 		listenRealtime();
-		try {
-			const r = await call('open');
-			S.unread = r.unread || 0;
-			S.member = !!r.member;
-			S.conversation = parseInt(r.conversation, 10) || 0;
-		} catch (e) {
-			// the badge stays empty, the panel tells the error when opened
+		document.dispatchEvent(new CustomEvent('dolitalk:tabs', { detail: { add: addTab } }));
+		const first = [];
+		if (S.card) {
+			first.push(checkCard(false).catch(() => {}));
 		}
-		renderBadge();
-		schedule();
+		if (can.messaging) {
+			first.push(refreshSummary(false).catch(() => {}));
+		}
+		await Promise.all(first);
+		renderCounts();
+		renderHeads(false);
+		scheduleSummary();
+		scheduleCard();
+	}
+
+	/**
+	 * Tab of another module in the bubble
+	 *
+	 * @param {{id:string,label:string,icon?:string,count?:function():number,render:function(HTMLElement):void}} tab Tab
+	 * @returns {boolean} False when refused (bad or taken id)
+	 */
+	function addTab(tab) {
+		if (!tab || !/^[a-z0-9_-]{1,32}$/.test(String(tab.id)) || typeof tab.render !== 'function' || ['card', 'talks', 'people', 'settings'].includes(tab.id) || S.extraTabs.some(x => x.id === tab.id)) {
+			return false;
+		}
+		S.extraTabs.push({ id: tab.id, label: String(tab.label || tab.id), icon: tab.icon || 'fa-circle', count: typeof tab.count === 'function' ? tab.count : () => 0, render: tab.render });
+		if (ui && S.open) {
+			renderTabs();
+		}
+		return true;
 	}
 
 	Dolibarr.defineTool('talk', Object.freeze({
-		/** Open the thread of the card (or close it with false) */
-		openThread(open = true) {
+		/** Open the panel (or close it with false) */
+		open(open = true) {
 			if (ui) {
 				toggle(open);
 			}
 		},
+		/** Open the thread of the card */
+		openThread() {
+			if (ui && S.card) {
+				S.tab = 'card';
+				toggle(true);
+			}
+		},
+		/** Open the direct conversation with a colleague */
+		openWith(userId) {
+			const id = parseInt(userId, 10) || 0;
+			if (ui && can.messaging && id > 0 && id !== me) {
+				const known = S.summary.find(c => c.type === 'direct' && c.with === id);
+				S.tab = 'people';
+				S.listTab = 'people';
+				openConv(convFor(known ? known.id : 0, known ? 0 : id));
+			}
+		},
+		addTab,
+		/** Refresh the counts (after a change made outside the bubble) */
+		refresh() {
+			refreshSummary(false).catch(() => {});
+		},
 	}));
 
-	// The tool of the real time service is defined at the end of the page
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', start);
+	// Loaded deferred: the tools of Dolibarr (langs, real time) are defined when the DOM is loaded, after this file.
+	// Started once they are there (load: when this file came after that moment).
+	let booted = false;
+	const boot = () => {
+		if (!booted) {
+			booted = true;
+			start();
+		}
+	};
+	if (document.readyState === 'complete') {
+		boot();
 	} else {
-		start();
+		document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+		window.addEventListener('load', boot);
 	}
 })();

@@ -24,7 +24,7 @@
 require_once __DIR__.'/dolitalkaccess.class.php';
 
 /**
- * Hooks of DoliTalk: the thread of the card (T1). The bubble on every page comes with T2.
+ * Hooks of DoliTalk: the bubble on every internal page (top bar), the thread of the card.
  */
 class ActionsDoliTalk
 {
@@ -70,8 +70,115 @@ class ActionsDoliTalk
 	}
 
 	/**
-	 * Card of an object: its thread, when the user has the right of the threads. The card has checked his rights on
-	 * the object to show it: it gives the panel a key signed for him and this object.
+	 * Top bar of the internal pages: loads the bubble, without showing anything in the bar. Dolibarr calls this hook
+	 * only when the top bar is really shown: public pages, popups and printed views never get the bubble.
+	 *
+	 * @param array<string,mixed> $parameters  Hook parameters
+	 * @param CommonObject|null   $object      Object
+	 * @param string              $action      Action
+	 * @param HookManager         $hookmanager Hook manager
+	 * @return int                             0
+	 */
+	public function printTopRightMenu($parameters, &$object, &$action, $hookmanager)
+	{
+		global $conf, $langs, $user;
+
+		static $done = false;
+		$messaging = DoliTalkAccess::can($user, 'messaging');
+		$threads = DoliTalkAccess::can($user, 'threads');
+		if ($done || (!$messaging && !$threads)) {
+			return 0;
+		}
+		if (GETPOST('optioncss', 'aZ09') === 'print' || GETPOSTINT('dol_hide_topmenu') || GETPOSTINT('dol_openinpopup')) {
+			return 0;
+		}
+		if ((int) DOL_VERSION < 24 && !isModEnabled('backportdolcontext')) {
+			return 0;
+		}
+		$done = true;
+
+		require_once __DIR__.'/../lib/dolitalk.lib.php';
+		require_once __DIR__.'/dolitalkprefs.class.php';
+		require_once __DIR__.'/dolitalkpresence.class.php';
+		$prefs = DoliTalkPrefs::read($user);
+		$langFile = dol_buildpath('/dolitalk/langs/'.$langs->getDefaultLang().'/dolitalk.lang', 0);
+		$js = dol_buildpath('/dolitalk/js/dolitalk.js', 0);
+		$vars = array(
+			'talk.userId' => (int) $user->id,
+			'talk.entity' => (int) $conf->entity,
+			'talk.ajax' => dol_buildpath('/dolitalk/ajax/talk.php', 1),
+			'talk.token' => currentToken(),
+			'talk.realtime' => dolitalkRealtimeActive() ? 1 : 0,
+			'talk.maxLength' => 4000,
+			'talk.langStamp' => self::version().'-'.((int) @filemtime($langFile)),
+			'talk.messaging' => $messaging ? 1 : 0,
+			'talk.threads' => $threads ? 1 : 0,
+			// The context vars hold strings, numbers and booleans only: objects as JSON
+			'talk.place' => json_encode(DoliTalkPrefs::adminPlace()),
+			'talk.canMove' => DoliTalkPrefs::canMove() ? 1 : 0,
+			'talk.prefs.bubble' => $prefs['bubble'] ? json_encode($prefs['bubble']) : '',
+			'talk.prefs.sounds' => json_encode($prefs['sounds']),
+			'talk.prefs.panel' => $prefs['panel'] ? json_encode($prefs['panel']) : '',
+			'talk.presence' => DoliTalkPresence::shown() ? 1 : 0,
+			// His own status (his tab tells the server it is open once started)
+			'talk.me' => json_encode((new DoliTalkPresence($this->db))->states(array((int) $user->id), true)[(int) $user->id]),
+		);
+		$this->resprints = '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+			// Deferred: the card adds its thread later in the page
+			.'<script nonce="'.getNonce().'" defer src="'.dol_buildpath('/dolitalk/js/dolitalk.js', 1).'?v='.((int) @filemtime($js)).'"></script>'."\n";
+
+		return 0;
+	}
+
+	/**
+	 * @return string Version of the module (cache of the translations in the browser)
+	 */
+	protected static function version()
+	{
+		static $v = null;
+		if ($v === null) {
+			$v = '0';
+			if (preg_match("/this->version = '([^']+)'/", (string) @file_get_contents(__DIR__.'/../core/modules/modDoliTalk.class.php'), $m)) {
+				$v = $m[1];
+			}
+		}
+
+		return $v;
+	}
+
+	/**
+	 * Name of the thread of a card: the reference of the object, and its third party when it has one
+	 *
+	 * @param CommonObject $object Object of the card
+	 * @return string              Plain text (escaped when shown)
+	 */
+	public static function threadLabel($object)
+	{
+		global $langs;
+
+		if ($object->element === 'societe') {
+			return (string) $object->name;
+		}
+		if ($object->element === 'contact' && method_exists($object, 'getFullName')) {
+			return (string) $object->getFullName($langs);
+		}
+		$parts = array();
+		$ref = isset($object->ref) ? trim((string) $object->ref) : '';
+		if ($ref !== '') {
+			$parts[] = $ref;
+		} elseif (!empty($object->label)) {
+			$parts[] = (string) $object->label;
+		}
+		if (!empty($object->thirdparty) && is_object($object->thirdparty) && !empty($object->thirdparty->name)) {
+			$parts[] = (string) $object->thirdparty->name;
+		}
+
+		return dol_trunc(implode(', ', $parts), 80);
+	}
+
+	/**
+	 * Card of an object: gives the bubble its thread (tab « This card »), when the user has the right of the threads.
+	 * The card has checked his rights on the object to show it: the bubble gets a key signed for him and this object.
 	 *
 	 * @param array<string,mixed> $parameters  Hook parameters
 	 * @param CommonObject|null   $object      Object of the card
@@ -81,13 +188,12 @@ class ActionsDoliTalk
 	 */
 	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
 	{
-		global $conf, $langs, $user;
+		global $user;
 
 		static $done = false;
 		if ($done || !is_object($object) || empty($object->id) || empty($object->element) || !DoliTalkAccess::can($user, 'threads')) {
 			return 0;
 		}
-		// Not in a printed view nor in a popup
 		if (GETPOST('optioncss', 'aZ09') === 'print' || GETPOSTINT('dol_hide_topmenu') || GETPOSTINT('dol_openinpopup')) {
 			return 0;
 		}
@@ -100,24 +206,15 @@ class ActionsDoliTalk
 		}
 		$done = true;
 
-		require_once __DIR__.'/../lib/dolitalk.lib.php';
-		$langFile = dol_buildpath('/dolitalk/langs/'.$langs->getDefaultLang().'/dolitalk.lang', 0);
 		$vars = array(
-			'talk.userId' => (int) $user->id,
-			'talk.entity' => (int) $conf->entity,
-			'talk.ajaxThread' => dol_buildpath('/dolitalk/ajax/thread.php', 1),
-			'talk.token' => currentToken(),
-			'talk.realtime' => dolitalkRealtimeActive() ? 1 : 0,
-			'talk.maxLength' => 4000,
-			'talk.langStamp' => '0.1.0-'.((int) @filemtime($langFile)),
+			// Shown as the name of the thread: « PR2611-0042, Bellerive SARL »
+			'talk.thread.label' => self::threadLabel($object),
 			'talk.thread.element' => $element,
 			'talk.thread.id' => (int) $object->id,
 			'talk.thread.key' => DoliTalkAccess::threadKey($user, $element, (int) $object->id, dol_now()),
 		);
-		$js = dol_buildpath('/dolitalk/js/dolitalk.js', 0);
 		// Printed here: the card does not print the output of this hook in every version
 		print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n";
-		print '<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolitalk/js/dolitalk.js', 1).'?v='.((int) @filemtime($js)).'"></script>'."\n";
 
 		return 0;
 	}

@@ -85,3 +85,6 @@ if (is_file(DOL_DOCUMENT_ROOT.'/custom/dolirealtime/core/modules/modDoliRealtime
 
 require_once DOL_DOCUMENT_ROOT.'/user/class/usergroup.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkmessage.class.php';
+require_once dirname(__DIR__, 2).'/class/dolitalkprefs.class.php';
+require_once dirname(__DIR__, 2).'/class/dolitalkpresence.class.php';
+require_once __DIR__.'/DoliTalkTestCase.php';

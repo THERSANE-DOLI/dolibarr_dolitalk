@@ -51,7 +51,7 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '0.1.0';
+		$this->version = '0.3.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-comments_fas_#2a9d8f';
@@ -59,7 +59,7 @@ class modDoliTalk extends DolibarrModules
 		$this->module_parts = array(
 			'css' => array('/dolitalk/css/dolitalk.css'),
 			'hooks' => array(
-				'data' => array('globalcard'),
+				'data' => array('globalcard', 'toprightmenu'),
 				'entity' => '0',
 			),
 		);

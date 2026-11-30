@@ -65,6 +65,8 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formsetup.class.php';
 require_once __DIR__.'/../lib/dolitalk.lib.php';
 require_once __DIR__.'/../class/dolitalkaccess.class.php';
+require_once __DIR__.'/../class/dolitalkprefs.class.php';
+require_once __DIR__.'/../class/dolitalkpresence.class.php';
 require_once __DIR__.'/../core/modules/modDoliTalk.class.php';
 
 $langs->loadLangs(array('admin', 'dolitalk@dolitalk'));
@@ -91,6 +93,24 @@ $item->nameText = $langs->trans('DoliTalkSetupSendPerMinute');
 $item->helpText = $langs->trans('DoliTalkSetupSendPerMinuteHelp');
 $item->fieldAttr = array('type' => 'number', 'min' => 1, 'max' => 600, 'class' => 'flat width75');
 $item->defaultFieldValue = '20';
+$item = $formSetup->newItem('TALK_PRESENCE')->setAsSelect(array('1' => $langs->trans('Yes'), '0' => $langs->trans('No')));
+$item->nameText = $langs->trans('DoliTalkSetupPresence');
+$item->helpText = $langs->trans('DoliTalkSetupPresenceHelp');
+$item->defaultFieldValue = '1';
+$item = $formSetup->newItem('TALK_BUBBLE_X');
+$item->nameText = $langs->trans('DoliTalkSetupBubbleX');
+$item->helpText = $langs->trans('DoliTalkSetupBubbleXHelp');
+$item->fieldAttr = array('type' => 'number', 'min' => 0, 'max' => 2000, 'class' => 'flat width75');
+$item->defaultFieldValue = '20';
+$item = $formSetup->newItem('TALK_BUBBLE_Y');
+$item->nameText = $langs->trans('DoliTalkSetupBubbleY');
+$item->helpText = $langs->trans('DoliTalkSetupBubbleYHelp');
+$item->fieldAttr = array('type' => 'number', 'min' => 0, 'max' => 2000, 'class' => 'flat width75');
+$item->defaultFieldValue = '20';
+$item = $formSetup->newItem('TALK_BUBBLE_MOVE')->setAsSelect(array('1' => $langs->trans('Yes'), '0' => $langs->trans('No')));
+$item->nameText = $langs->trans('DoliTalkSetupBubbleMove');
+$item->helpText = $langs->trans('DoliTalkSetupBubbleMoveHelp');
+$item->defaultFieldValue = '1';
 
 
 /*
@@ -103,10 +123,21 @@ if ($action == 'update') {
 	dolibarr_set_const($db, 'TALK_THREADS', GETPOSTINT('TALK_THREADS') ? '1' : '0', 'chaine', 0, '', 0);
 	$n = GETPOSTINT('TALK_SEND_PER_MINUTE');
 	dolibarr_set_const($db, 'TALK_SEND_PER_MINUTE', (string) min(600, max(1, $n ?: 20)), 'chaine', 0, '', 0);
+	foreach (array('TALK_BUBBLE_X', 'TALK_BUBBLE_Y') as $k) {
+		// Left empty: the default
+		dolibarr_set_const($db, $k, (string) (GETPOST($k, 'alphanohtml') === '' ? 20 : min(2000, max(0, GETPOSTINT($k)))), 'chaine', 0, '', 0);
+	}
+	dolibarr_set_const($db, 'TALK_BUBBLE_MOVE', GETPOSTINT('TALK_BUBBLE_MOVE') ? '1' : '0', 'chaine', 0, '', 0);
+	dolibarr_set_const($db, 'TALK_PRESENCE', GETPOSTINT('TALK_PRESENCE') ? '1' : '0', 'chaine', 0, '', 0);
 }
 // On by default: shown as such until the administrator changes it
 $formSetup->items['TALK_THREADS']->fieldValue = DoliTalkAccess::threadsOn() ? '1' : '0';
 $formSetup->items['TALK_SEND_PER_MINUTE']->fieldValue = (string) max(1, getDolGlobalInt('TALK_SEND_PER_MINUTE', 20));
+$place = DoliTalkPrefs::adminPlace();
+$formSetup->items['TALK_BUBBLE_X']->fieldValue = (string) $place['x'];
+$formSetup->items['TALK_BUBBLE_Y']->fieldValue = (string) $place['y'];
+$formSetup->items['TALK_BUBBLE_MOVE']->fieldValue = DoliTalkPrefs::canMove() ? '1' : '0';
+$formSetup->items['TALK_PRESENCE']->fieldValue = DoliTalkPresence::shown() ? '1' : '0';
 
 
 /*
