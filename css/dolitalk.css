@@ -24,6 +24,7 @@
 	--dolitalk-line: var(--colortopbordertitle1, #ccc);
 	--dolitalk-soft: color-mix(in srgb, var(--dolitalk-text) 6%, var(--dolitalk-bg));
 	--dolitalk-mine: color-mix(in srgb, var(--dolitalk-accent) 12%, var(--dolitalk-bg));
+	--dolitalk-reaction-mine: #2f76d3;
 	position: fixed;
 	left: 20px;
 	bottom: 20px;
@@ -2005,9 +2006,11 @@ button.dolitalk-quote:hover {
 	cursor: pointer;
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
+/* Own reaction: a blue background (white count) instead of an outline, a white ring keeps it apart from the bubble */
 .dolitalk-root .dolitalk-reaction-mine {
-	border-color: var(--dolitalk-accent);
-	background: var(--dolitalk-mine);
+	border-color: var(--dolitalk-bg);
+	background: var(--dolitalk-reaction-mine);
+	color: #fff;
 }
 .dolitalk-reaction-emoji {
 	font-size: 1.15em;

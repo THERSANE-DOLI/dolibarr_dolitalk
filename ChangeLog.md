@@ -2,6 +2,7 @@
 
 ## 0.12
 
+- FIX : Own reaction shown with a blue background instead of an outline - 0.12.2
 - FIX : Tools of an own message cut by the edge of a narrow panel: above the bubble when there is no room beside - 0.12.1
 
 - NEW : Linked threads (lot T5): the threads of the cards around a card, opened without leaving the panel - 0.12.0
