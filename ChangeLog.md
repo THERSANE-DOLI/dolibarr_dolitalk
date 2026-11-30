@@ -2,6 +2,8 @@
 
 ## 0.10
 
+- FIX : Application page shown at once, without the animation of the panel growing from the bubble - 0.10.1
+
 - NEW : Phone connected to DoliTalk only, paired by QR code (trusted devices of Real time 1.3) - 0.10.0
   - The QR code asks the computer to accept the phone; the phone then opens DoliTalk only, never Dolibarr
   - Settings « My phones »: see and disconnect them, one or all; notifications of the system from the phone too

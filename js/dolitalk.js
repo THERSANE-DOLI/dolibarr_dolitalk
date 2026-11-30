@@ -3681,7 +3681,8 @@
 	function animateIn() {
 		const p = ui.panel;
 		p.classList.remove('dolitalk-anim-out');
-		if (!motion()) {
+		// The application is the panel itself: it is there at once, it does not grow from a bubble (John)
+		if (!motion() || APP) {
 			return;
 		}
 		// After the placement of this turn
