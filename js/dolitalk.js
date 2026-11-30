@@ -94,6 +94,8 @@
 		droppedAt: 0,
 		panelDrag: null,
 		resizing: null,
+		peeking: false,
+		escShort: false,
 		big: false,
 		extraTabs: [],
 	};
@@ -894,9 +896,14 @@
 		if (S.me.s === 'holiday') {
 			form.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkStatusHolidayNote')));
 		}
-		const acts = el('div', 'dolitalk-setacts dolitalk-setacts-end');
-		const save = el('button', 'button smallpaddingimp', t('DoliTalkSave'));
+		// Actions of the screen: kept at the bottom of the panel, Cancel on the left, the main one on the right
+		const acts = el('div', 'dolitalk-footer');
+		const back = el('button', 'dolitalk-btn dolitalk-btn-secondary', t('DoliTalkCancel'));
+		back.type = 'button';
+		back.addEventListener('click', () => selectTab(S.listTab));
+		const save = el('button', 'dolitalk-btn dolitalk-btn-primary', t('DoliTalkSave'));
 		save.type = 'submit';
+		acts.appendChild(back);
 		acts.appendChild(save);
 		form.appendChild(acts);
 		const sync = () => {
@@ -1199,6 +1206,56 @@
 		} else {
 			applyPlace();
 		}
+	}
+	/** Folded: the tab slides up and down along its edge, kept where it is left */
+	function bindTabSlide() {
+		const b = ui.button;
+		let d = null;
+		b.addEventListener('pointerdown', (e) => {
+			if (S.moving || e.button !== 0 || !currentPlace().fold) {
+				return;
+			}
+			const r = ui.root.getBoundingClientRect();
+			d = { y: e.clientY, top: r.top, moved: false, id: e.pointerId };
+			// Captured at once: the tab is narrow, a quick or slanted drag leaves it before the 6 px threshold
+			b.setPointerCapture(e.pointerId);
+		});
+		b.addEventListener('pointermove', (e) => {
+			if (!d) {
+				return;
+			}
+			if (!d.moved && Math.abs(e.clientY - d.y) < 6) {
+				return;
+			}
+			if (!d.moved) {
+				d.moved = true;
+				ui.root.classList.add('dolitalk-sliding');
+			}
+			const top = Math.max(topLimit(), Math.min(d.top + e.clientY - d.y, window.innerHeight - SIZE - 4));
+			const p = currentPlace();
+			ui.root.style.top = p.v === 'top' ? top + 'px' : 'auto';
+			ui.root.style.bottom = p.v === 'bottom' ? (window.innerHeight - top - SIZE) + 'px' : 'auto';
+			placePanel();
+		});
+		const end = () => {
+			if (!d) {
+				return;
+			}
+			const moved = d.moved;
+			d = null;
+			ui.root.classList.remove('dolitalk-sliding');
+			if (!moved) {
+				return;
+			}
+			// The click that follows the slide does not open the panel
+			S.droppedAt = Date.now();
+			const r = ui.root.getBoundingClientRect();
+			const p = currentPlace();
+			p.y = Math.round(p.v === 'top' ? r.top : window.innerHeight - r.bottom);
+			savePlace(p);
+		};
+		b.addEventListener('pointerup', end);
+		b.addEventListener('pointercancel', end);
 	}
 	function bindMove() {
 		const b = ui.button;
@@ -1575,10 +1632,10 @@
 		const dialog = el('dialog', 'dolitalk-dialog');
 		dialog.appendChild(el('p', '', t('DoliTalkConfirmErase')));
 		const actions = el('div', 'dolitalk-dialog-actions');
-		const cancel = el('button', 'button button-cancel', t('DoliTalkCancel'));
+		const cancel = el('button', 'dolitalk-btn dolitalk-btn-secondary', t('DoliTalkCancel'));
 		cancel.type = 'button';
 		// Destructive action: the red button of Dolibarr
-		const confirm = el('button', 'butActionDelete dolitalk-dialog-delete', t('DoliTalkErase'));
+		const confirm = el('button', 'butActionDelete dolitalk-btn dolitalk-btn-danger dolitalk-dialog-delete', t('DoliTalkErase'));
 		confirm.type = 'button';
 		actions.appendChild(cancel);
 		actions.appendChild(confirm);
@@ -1589,10 +1646,7 @@
 			if (S.moving || Date.now() - (S.droppedAt || 0) < 400) {
 				return;
 			}
-			if (currentPlace().fold) {
-				fold(false);
-				return;
-			}
+			// Folded on the edge: the tab opens the panel at once, and it stays folded (unfolded by the menu or the settings)
 			toggle();
 		});
 		close.addEventListener('click', () => toggle(false));
@@ -1633,7 +1687,11 @@
 			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				submit();
-			} else if (e.key === 'Escape') {
+			}
+		});
+		// Escape closes on its release when pressed briefly: held, it only hides the bubbles for a moment
+		input.addEventListener('keyup', (e) => {
+			if (e.key === 'Escape' && S.escShort) {
 				toggle(false);
 			}
 		});
@@ -1641,12 +1699,31 @@
 			grow(input);
 			sendTyping();
 		});
-		panel.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape' && e.target !== input && !e.target.closest('.dolitalk-change')) {
+		panel.addEventListener('keyup', (e) => {
+			if (e.key === 'Escape' && S.escShort && e.target !== input && !e.target.closest('.dolitalk-change')) {
 				toggle(false);
 			}
 		});
 		cancel.addEventListener('click', () => dialog.close());
+		// The wheel over the panel scrolls what is under it in the panel, or nothing: never the page behind (the header,
+		// the tabs, the field to write or a short list cannot pass it on)
+		panel.addEventListener('wheel', (e) => {
+			let n = e.target;
+			while (n && n !== panel) {
+				const st = window.getComputedStyle(n);
+				const scrollable = /(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1;
+				if (scrollable) {
+					const up = e.deltaY < 0;
+					const can = up ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1;
+					if (can) {
+						return;
+					}
+					break;
+				}
+				n = n.parentElement;
+			}
+			e.preventDefault();
+		}, { passive: false });
 		list.addEventListener('click', onListClick);
 		side.addEventListener('click', onSideClick);
 		window.addEventListener('resize', () => {
@@ -1944,13 +2021,16 @@
 		if (can.move) {
 			buttons.push(['move', 'DoliTalkMove']);
 		}
-		buttons.push(['fold', 'DoliTalkFold']);
+		buttons.push(currentPlace().fold ? ['unfold', 'DoliTalkUnfold'] : ['fold', 'DoliTalkFold']);
 		if (S.prefs.bubble && can.move && !samePlace(place, S.place)) {
 			buttons.push(['reset', 'DoliTalkResetPlace']);
 		}
+		const icons = { move: 'fa-arrows-alt', fold: 'fa-compress', unfold: 'fa-expand', reset: 'fa-undo' };
 		buttons.forEach(([act, key]) => {
-			const b = el('button', 'button smallpaddingimp', t(key));
+			const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
 			b.type = 'button';
+			b.appendChild(icon(icons[act]));
+			b.appendChild(el('span', '', t(key)));
 			b.addEventListener('click', () => menuAction(act));
 			acts.appendChild(b);
 		});
@@ -2331,6 +2411,64 @@
 			const c = setPanelBox(r.left + d[0], r.top + d[1]);
 			clearTimeout(keyTimer);
 			keyTimer = setTimeout(() => savePanel(Object.assign(sizeOnly(S.prefs.panel), panelPlaceFrom(c.left, c.top))), 400);
+		});
+	}
+
+	// ---------- Escape held: the floating bubbles step aside (convention of the floating bubbles, §5.5) ----------
+
+	/**
+	 * Escape held for 300 ms hides the bubble, its panel and the heads until it is released, like the memos of
+	 * QuickMemo, without depending on it: nothing is closed, what is being typed stays. A brief press keeps its role
+	 * (close, give up a change), done on its release. The event dolibarr:floating:peek tells the other bubbles.
+	 */
+	const PEEK_MS = 300;
+	function bindPeek() {
+		let timer = 0;
+		let down = 0;
+		const peek = (on) => {
+			if (!!S.peeking === on) {
+				return;
+			}
+			S.peeking = on;
+			ui.root.classList.toggle('dolitalk-peek', on);
+			if (on) {
+				closeMenu();
+			}
+			document.dispatchEvent(new CustomEvent('dolibarr:floating:peek', { detail: { on, name: 'dolitalk' } }));
+		};
+		document.addEventListener('keydown', (e) => {
+			if (e.key !== 'Escape' || e.repeat || down) {
+				return;
+			}
+			down = Date.now();
+			S.escShort = false;
+			// Not while the bubble is moved, nor over a window of confirmation or the menu (Escape closes them)
+			if (S.moving || ui.dialog.open || !ui.menu.hidden) {
+				return;
+			}
+			timer = setTimeout(() => peek(true), PEEK_MS);
+		}, true);
+		document.addEventListener('keyup', (e) => {
+			if (e.key !== 'Escape') {
+				return;
+			}
+			clearTimeout(timer);
+			// Read by the handlers of the bubble during this same release
+			S.escShort = !!down && !S.peeking && Date.now() - down < PEEK_MS;
+			down = 0;
+			peek(false);
+		}, true);
+		// The window loses the focus while Escape is held: everything comes back
+		window.addEventListener('blur', () => {
+			clearTimeout(timer);
+			down = 0;
+			peek(false);
+		});
+		// Another bubble tells it hides (it detected the key itself, or has no own detection)
+		document.addEventListener('dolibarr:floating:peek', (e) => {
+			if (e.detail && e.detail.name !== 'dolitalk') {
+				ui.root.classList.toggle('dolitalk-peek', !!e.detail.on || !!S.peeking);
+			}
 		});
 	}
 
@@ -2718,11 +2856,16 @@
 		bubble.replaceWith(area);
 		grow(area);
 		area.focus();
+		area.addEventListener('keyup', (e) => {
+			// Brief Escape: the change is given up; held, the change stays while the bubbles are hidden
+			if (e.key === 'Escape' && S.escShort) {
+				e.stopPropagation();
+				renderMessages(false);
+			}
+		});
 		area.addEventListener('keydown', async (e) => {
 			if (e.key === 'Escape') {
 				e.preventDefault();
-				e.stopPropagation();
-				renderMessages(false);
 			} else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				const text = area.value.trim();
@@ -2910,9 +3053,11 @@
 		await loadLangs();
 		ui = build();
 		bindMove();
+		bindTabSlide();
 		bindMenu();
 		bindPanelMove();
 		bindResize();
+		bindPeek();
 		applyPlace();
 		renderMe();
 		// Bubbles of other modules may come later or move: placed again then

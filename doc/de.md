@@ -29,7 +29,9 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:
 
 - **Töne**: ausschalten, Lautstärke für Direktnachrichten und für Verläufe von Karten einstellen (Schaltfläche Anhören).
-- **Blase**: verschieben, am Rand einklappen, an ihren Platz zurücksetzen.
+- **Blase**: verschieben, am Rand einklappen, an ihren Platz zurücksetzen. Eingeklappt wird sie zu einer Lasche am Bildschirmrand: Ein Klick öffnet den Nachrichtendienst, am Rand entlang ziehen, um sie zu platzieren, « Blase ausklappen » (Rechtsklick) macht sie wieder rund.
+
+Halten Sie die **Esc**-Taste gedrückt: Blase und Nachrichtendienst blenden sich aus, um die Seite zu sehen, und kehren beim Loslassen zurück (nichts wird geschlossen).
 
 Dieselben Aktionen finden Sie im Menü des **Rechtsklicks** auf die Blase (langes Drücken auf einem Touchscreen). Zum Verschieben: « Blase verschieben » wählen, dann ziehen (oder Pfeiltasten, Eingabe zum Bestätigen, Esc zum Abbrechen). Sie haftet an der nächsten Ecke und behält ihren Platz, wenn sich die Fenstergröße ändert. Ihre Einstellungen folgen Ihnen auf allen Rechnern.
 

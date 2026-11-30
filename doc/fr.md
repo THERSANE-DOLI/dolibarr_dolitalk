@@ -29,7 +29,9 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 La roue dentée du panneau ouvre vos réglages :
 
 - **Sons** : les couper, et régler le volume du son des messages directs et de celui des fils de fiches (bouton Écouter).
-- **Bulle** : la déplacer, la replier sur le bord, la remettre à sa place.
+- **Bulle** : la déplacer, la replier sur le bord, la remettre à sa place. Repliée, elle devient une languette au bord de l'écran : un clic ouvre la messagerie, on la fait glisser le long du bord pour la placer, et « Déplier la bulle » (clic droit) la remet en rond.
+
+Maintenez la touche **Échap** : la bulle et la messagerie s'effacent le temps de voir la page, et reviennent au relâchement (rien n'est fermé).
 
 Les mêmes actions sont dans le menu du **clic droit** sur la bulle (appui long sur un écran tactile). Pour déplacer : choisissez « Déplacer la bulle », puis glissez-la (ou utilisez les flèches, Entrée pour valider, Échap pour annuler). Elle s'accroche au coin le plus proche et garde sa place quand la fenêtre change de taille. Vos réglages vous suivent sur tous vos postes.
 

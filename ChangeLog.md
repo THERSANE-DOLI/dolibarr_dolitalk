@@ -2,6 +2,11 @@
 
 ## 0.3
 
+- FIX : Folded bubble, Escape held, buttons of the panel - 0.3.2
+  - Folded: a tab on the edge that opens the panel and slides along the edge
+  - Escape held hides the bubble and the panel until released, nothing closed
+  - Cancel and Save always visible at the bottom, message tools shown after a short rest of the pointer
+
 - FIX : Look of the panel - 0.3.1
   - Tighter corners at the top, one header height, thin scrollbars in the colour of the theme
   - Bubbles as wide as their text, initials for the users without photo

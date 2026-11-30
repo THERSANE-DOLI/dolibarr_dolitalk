@@ -29,7 +29,9 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 La rotella del pannello apre le tue impostazioni:
 
 - **Suoni**: disattivarli, regolare il volume dei messaggi diretti e quello dei fili delle schede (pulsante Ascolta).
-- **Bolla**: spostarla, ridurla sul bordo, rimetterla al suo posto.
+- **Bolla**: spostarla, ridurla sul bordo, rimetterla al suo posto. Ridotta, diventa una linguetta sul bordo dello schermo: un clic apre la messaggistica, trascinala lungo il bordo per posizionarla, e « Apri la bolla » (clic destro) la rende di nuovo rotonda.
+
+Tieni premuto il tasto **Esc**: la bolla e la messaggistica scompaiono per vedere la pagina, e tornano al rilascio (nulla viene chiuso).
 
 Le stesse azioni sono nel menu del **clic destro** sulla bolla (pressione lunga su uno schermo tattile). Per spostarla: scegli « Sposta la bolla », poi trascinala (o usa le frecce, Invio per confermare, Esc per annullare). Si aggancia all'angolo più vicino e mantiene il suo posto quando la finestra cambia dimensione. Le tue impostazioni ti seguono su tutti i tuoi computer.
 

@@ -29,7 +29,9 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 La rueda dentada del panel abre sus ajustes:
 
 - **Sonidos**: desactivarlos, ajustar el volumen de los mensajes directos y el de los hilos de fichas (botón Escuchar).
-- **Burbuja**: moverla, plegarla en el borde, devolverla a su lugar.
+- **Burbuja**: moverla, plegarla en el borde, devolverla a su lugar. Plegada, se convierte en una pestaña en el borde de la pantalla: un clic abre la mensajería, arrástrela a lo largo del borde para colocarla, y « Desplegar la burbuja » (clic derecho) la vuelve redonda.
+
+Mantenga pulsada la tecla **Esc**: la burbuja y la mensajería se desvanecen para ver la página, y vuelven al soltarla (nada se cierra).
 
 Las mismas acciones están en el menú del **clic derecho** sobre la burbuja (pulsación larga en una pantalla táctil). Para moverla: elija « Mover la burbuja » y arrástrela (o use las flechas, Intro para confirmar, Esc para cancelar). Se ancla a la esquina más cercana y conserva su lugar cuando la ventana cambia de tamaño. Sus ajustes le siguen en todos sus equipos.
 

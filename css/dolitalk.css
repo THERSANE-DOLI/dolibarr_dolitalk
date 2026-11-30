@@ -900,7 +900,12 @@
 	box-shadow: 0 0 0 2px var(--dolitalk-bg);
 }
 .dolitalk-folded .dolitalk-medot {
-	display: none;
+	right: -4px;
+	bottom: 4px;
+}
+.dolitalk-folded.dolitalk-at-right .dolitalk-medot {
+	right: auto;
+	left: 26px;
 }
 .dolitalk-titlebox {
 	flex: 1;
@@ -1427,4 +1432,172 @@
 }
 .dolitalk-headavatar .dolitalk-photo:has(.dolitalk-initials) {
 	background: transparent;
+}
+
+/* Scrolling in the panel never scrolls the page behind (John, 2026-11-30) */
+.dolitalk-root .dolitalk-list, .dolitalk-root .dolitalk-side, .dolitalk-root .dolitalk-input, .dolitalk-panel {
+	overscroll-behavior: contain;
+}
+
+/* ---------- Buttons of the chat screens, and their footer (John, 2026-11-30) ---------- */
+
+.dolitalk-root .dolitalk-btn, .dolitalk-dialog .dolitalk-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 34px;
+	padding: 0 16px;
+	margin: 0;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font: inherit;
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: normal;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+.dolitalk-root .dolitalk-btn:active, .dolitalk-dialog .dolitalk-btn:active {
+	transform: scale(0.97);
+}
+.dolitalk-root .dolitalk-btn:disabled, .dolitalk-dialog .dolitalk-btn:disabled {
+	opacity: 0.55;
+	cursor: default;
+	transform: none;
+}
+.dolitalk-root .dolitalk-btn-primary {
+	background: var(--dolitalk-accent);
+	color: var(--colortextbackhmenu, #fff);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+.dolitalk-root .dolitalk-btn-primary:hover {
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+	filter: brightness(1.08);
+}
+.dolitalk-root .dolitalk-btn-secondary, .dolitalk-dialog .dolitalk-btn-secondary {
+	background: transparent;
+	border-color: var(--dolitalk-line, #ccc);
+	color: var(--dolitalk-text, #222);
+}
+.dolitalk-root .dolitalk-btn-secondary:hover, .dolitalk-dialog .dolitalk-btn-secondary:hover {
+	background: var(--dolitalk-soft, rgba(0, 0, 0, 0.05));
+}
+/* Removing: a plain red button (the class butActionDelete of Dolibarr is kept for its meaning, its look forced here) */
+.dolitalk-dialog .dolitalk-btn-danger {
+	background: #c0392b !important;
+	border: 1px solid #c0392b !important;
+	color: #fff !important;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15) !important;
+	padding: 0 16px !important;
+}
+.dolitalk-dialog .dolitalk-btn-danger:hover, .dolitalk-dialog .dolitalk-btn-danger:focus-visible {
+	background: #a93226 !important;
+	border-color: #a93226 !important;
+}
+.dolitalk-root .dolitalk-btn-small {
+	min-height: 30px;
+	padding: 0 11px;
+	font-weight: 500;
+	font-size: 0.92em;
+}
+.dolitalk-root .dolitalk-btn-small .fas {
+	opacity: 0.7;
+}
+/* Footer of a screen: always visible at the bottom of the panel */
+.dolitalk-statusform {
+	flex: 1 0 auto;
+	padding-bottom: 0;
+}
+.dolitalk-footer {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	margin-top: auto;
+	padding: 10px 12px;
+	border-top: 1px solid var(--dolitalk-line);
+	background: var(--dolitalk-bg);
+}
+
+.dolitalk-root .dolitalk-listen {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 50%;
+	background: transparent;
+	color: var(--dolitalk-accent);
+	font-size: 10px;
+	transition: background-color 0.15s ease;
+}
+.dolitalk-root .dolitalk-listen:hover {
+	background: var(--dolitalk-soft);
+}
+
+/* ---------- Folded on the edge: a tab that opens the panel, slides along the edge (John, 2026-11-30) ---------- */
+
+.dolitalk-folded .dolitalk-button {
+	transition: width 0.15s ease, margin 0.15s ease, background-color 0.15s ease;
+	cursor: pointer;
+	touch-action: none;
+}
+.dolitalk-folded .dolitalk-button:hover, .dolitalk-folded .dolitalk-button:focus-visible, .dolitalk-folded.dolitalk-open .dolitalk-button {
+	width: 28px;
+}
+.dolitalk-folded.dolitalk-at-right .dolitalk-button:hover, .dolitalk-folded.dolitalk-at-right .dolitalk-button:focus-visible, .dolitalk-folded.dolitalk-at-right.dolitalk-open .dolitalk-button {
+	margin-left: 16px;
+}
+.dolitalk-folded .dolitalk-button:hover .fas, .dolitalk-folded .dolitalk-button:focus-visible .fas, .dolitalk-folded.dolitalk-open .dolitalk-button .fas {
+	display: inline-block;
+	font-size: 12px;
+}
+.dolitalk-sliding .dolitalk-button {
+	cursor: ns-resize;
+}
+
+/* ---------- Escape held: the bubble, its panel and the heads step aside until it is released ---------- */
+
+.dolitalk-root {
+	transition: opacity 0.15s ease;
+}
+.dolitalk-root.dolitalk-peek {
+	opacity: 0;
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-root, .dolitalk-folded .dolitalk-button {
+		transition: none;
+	}
+}
+
+
+/* Tools of a message: shown 300 ms after the pointer rests on it (no flicker when it only crosses the conversation),
+   kept 100 ms after it leaves (time to reach the bar); at once with the keyboard or the « ⋯ » of a touch screen */
+.dolitalk-tools {
+	display: inline-flex;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.12s ease 0.1s, visibility 0s linear 0.22s;
+}
+.dolitalk-msg:hover .dolitalk-tools {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity 0.12s ease 0.3s, visibility 0s linear 0.3s;
+}
+.dolitalk-msg:focus-within .dolitalk-tools, .dolitalk-tools-open .dolitalk-tools {
+	opacity: 1;
+	visibility: visible;
+	transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-tools, .dolitalk-msg:hover .dolitalk-tools {
+		transition: visibility 0s linear 0.3s;
+	}
 }

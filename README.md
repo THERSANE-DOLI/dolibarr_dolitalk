@@ -23,6 +23,11 @@ The bubble follows a convention any module with a floating button can adopt, wit
 - at each appearance, move or change of size, it fires `dolibarr:floating:changed` on `document` (detail
   `{name: '<module>'}`), and places itself again when another bubble fires it.
 
+- Escape held for 300 ms: each bubble hides (with what it opened) until the key is released, nothing closed; a brief
+  press keeps its own role, done on the release. Each module detects the key itself (no dependency on another one)
+  and may fire `dolibarr:floating:peek` (detail `{on: true|false, name: '<module>'}`) for the bubbles without a
+  detection of their own.
+
 Small fixed elements of modules that do not follow it are avoided too. The script of DoliTalk carries a local
 implementation (`applyPlace()`), meant to become a tool of the JS context (`Dolibarr.tools.floating`).
 

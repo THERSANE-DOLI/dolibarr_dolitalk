@@ -29,7 +29,9 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 The cog of the panel opens your settings:
 
 - **Sounds**: turn them off, set the volume of the sound of direct messages and of the one of card threads (Listen button).
-- **Bubble**: move it, fold it on the edge, put it back at its place.
+- **Bubble**: move it, fold it on the edge, put it back at its place. Folded, it becomes a tab at the edge of the screen: a click opens the messaging, drag it along the edge to place it, and « Unfold the bubble » (right click) makes it round again.
+
+Hold the **Escape** key: the bubble and the messaging fade away to see the page, and come back when released (nothing is closed).
 
 The same actions are in the menu of a **right click** on the bubble (long press on a touch screen). To move it: choose « Move the bubble », then drag it (or use the arrow keys, Enter to confirm, Escape to cancel). It sticks to the nearest corner and keeps its place when the window changes size. Your settings follow you on all your computers.
 
