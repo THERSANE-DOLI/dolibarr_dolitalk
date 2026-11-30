@@ -356,3 +356,11 @@ DoliTalkSetupJitsiSecretHelp = Firma i token, mai inviato ai browser. Conservato
 DoliTalkSetupSecretKept = Impostato (nascosto)
 DoliTalkCallAudioMine = Ha avviato una chiamata vocale
 DoliTalkCallVideoMine = Ha avviato una videochiamata
+
+# Threads of the linked objects
+DoliTalkRelated = Fili collegati
+DoliTalkRelatedHelp = Fili delle schede collegate a questa (soggetto terzo, progetto, preventivi, ordini, fatture...), solo quelle che può aprire.
+DoliTalkRelatedThisCard = Questa scheda
+DoliTalkRelatedLinked = Scheda collegata
+DoliTalkRelatedBack = Torna a %s
+DoliTalkRelatedCount = Fili collegati (%s)

@@ -24,6 +24,7 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 - **Reagire** a un messaggio (passandoci sopra, faccina): 👍 ❤️ 😂 😮 😢 🙏, una reazione per persona; la stessa di nuovo la toglie. Passando su una reazione si vede chi l'ha data.
 - **Allegare file**: graffetta, trascinamento sulla conversazione, o incollare una schermata (Ctrl + V). Le immagini appaiono in miniatura, gli altri file si scaricano. Dimensione massima e controlli (antivirus, file eseguibili): quelli della configurazione di Dolibarr; al massimo 10 file per messaggio. Eliminare il messaggio elimina i suoi file.
 - I **fili delle schede** in cui ha scritto o è stato menzionato compaiono in Conversazioni; un clic apre la scheda con il suo filo. La campanella dell'intestazione del filo interrompe o riprende il seguito.
+- **Fili collegati**: su una scheda, il pulsante **Fili collegati (n)** sotto l'intestazione elenca i fili delle schede intorno ad essa: gli oggetti collegati in Dolibarr (il preventivo di un ordine, le sue fatture, le sue spedizioni...), il suo soggetto terzo e il suo progetto; su un soggetto terzo o un progetto, le sue schede che hanno un filo. Sono mostrati solo i fili con messaggi e la cui scheda può aprire. Un clic apre il filo nel pannello, **Torna a** riporta al filo della scheda. Pannello largo: l'elenco appare a sinistra.
 
 ## Quando arriva un messaggio
 

@@ -39,7 +39,13 @@ class DoliTalkCallTest extends DoliTalkTestCase
 	 */
 	protected function setUp(): void
 	{
+		global $conf;
+
 		parent::setUp();
+		// The calls start from « no service » (the test database may have one set)
+		foreach (array('TALK_CALL_PROVIDER', 'TALK_JITSI_URL', 'TALK_JITSI_APPID', 'TALK_JITSI_SECRET') as $c) {
+			unset($conf->global->$c);
+		}
 		foreach (array('ma', 'mb') as $k) {
 			$this->m[$k] = $this->makeUser($k, array('messaging'));
 		}

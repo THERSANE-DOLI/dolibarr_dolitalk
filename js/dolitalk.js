@@ -89,7 +89,7 @@
 	// Calls by a video service plugged in (lot T8)
 	const CALLS = !!parseInt(ctx('calls', 0), 10);
 	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups, the phone
-	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone'];
+	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone', 'related'];
 
 	const S = {
 		token: String(ctx('token', '')),
@@ -129,6 +129,8 @@
 		// Search in his conversations (lot T5): text typed, results
 		talkSearch: '',
 		hits: null,
+		// Threads of the objects linked to the card (« fils liés »), each one with its signed key
+		related: [],
 	};
 	let ui = null;
 	// « @ » in the field of the conversation (made with the panel)
@@ -526,6 +528,33 @@
 			conv.lastId = conv.loaded ? conv.lastId : last.id;
 		}
 		renderCounts();
+		loadRelated().catch(() => {});
+	}
+	/** Threads of the objects linked to the card: listed beside it (two columns) or behind « Linked threads (n) » */
+	async function loadRelated() {
+		if (!S.card || !can.threads) {
+			return;
+		}
+		const r = await call('related', target(S.card));
+		const had = S.related.length;
+		S.related = (r.related || []).map((x) => {
+			let conv = S.convs.get('c' + x.c);
+			if (!conv) {
+				conv = newConv({ kind: 'object', id: x.c, element: x.element, objectId: x.id, key: x.key, label: x.label, related: true });
+				S.convs.set('c' + x.c, conv);
+			}
+			// A new key each time (they last 24 h)
+			Object.assign(conv, { key: x.key, label: x.label, related: true, url: x.url });
+			conv.unread = x.unread;
+			return conv;
+		});
+		if (S.open && S.tab === 'card' && had !== S.related.length) {
+			layout();
+			renderSide();
+		} else if (S.open && (S.tab === 'card' || S.tab === 'related')) {
+			renderSide();
+			renderRelatedBar();
+		}
 	}
 
 	// ---------- Real time ----------
@@ -1098,6 +1127,8 @@
 				return t('DoliTalkAllGroups');
 			case 'phone':
 				return t('DoliTalkPhone');
+			case 'related':
+				return t('DoliTalkRelated');
 		}
 		return 'DoliTalk';
 	}
@@ -1110,6 +1141,11 @@
 		}
 		if (S.tab === 'group' && g.back === 'groupsall') {
 			selectTab('groupsall');
+			return;
+		}
+		if (S.tab === 'related' && S.card) {
+			S.tab = 'card';
+			openConv(S.card);
 			return;
 		}
 		selectTab(S.listTab);
@@ -2477,6 +2513,10 @@
 		form.appendChild(picker);
 		form.appendChild(input);
 		form.appendChild(send);
+		// Narrow panel on a card: « Linked threads (n) », or the way back to the thread of the card
+		const relatedBar = el('div', 'dolitalk-relatedbar');
+		relatedBar.hidden = true;
+		view.appendChild(relatedBar);
 		view.appendChild(list);
 		view.appendChild(typing);
 		view.appendChild(gone);
@@ -2677,6 +2717,8 @@
 			e.preventDefault();
 		}, { passive: false });
 		list.addEventListener('click', onListClick);
+		list.addEventListener('mouseover', placeTools);
+		list.addEventListener('focusin', placeTools);
 		side.addEventListener('click', onSideClick);
 		window.addEventListener('resize', () => {
 			applyPlace();
@@ -2695,7 +2737,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -2791,6 +2833,11 @@
 		const id = S.tab === 'card' ? S.listTab : S.tab;
 		side.textContent = '';
 		side.setAttribute('data-side', id);
+		if ((S.tab === 'card' && S.related.length) || S.tab === 'related') {
+			side.setAttribute('data-side', 'related');
+			renderRelated(side);
+			return;
+		}
 		const extra = S.extraTabs.find(x => x.id === id);
 		if (extra) {
 			try {
@@ -3108,6 +3155,14 @@
 		if (!b) {
 			return;
 		}
+		if (b.hasAttribute('data-related')) {
+			const r = b.getAttribute('data-related');
+			const conv = r === 'card' ? S.card : convById(parseInt(r, 10) || 0);
+			if (conv) {
+				openConv(conv);
+			}
+			return;
+		}
 		if (b.hasAttribute('data-hit')) {
 			const h = (S.hits || [])[parseInt(b.getAttribute('data-hit'), 10)];
 			if (h) {
@@ -3250,8 +3305,8 @@
 		const inConv = !!S.conv && !isScreen(S.tab) && !S.extraTabs.some(x => x.id === S.tab);
 		// Two columns (list and conversation) as soon as the panel is wide enough: S.wide follows its size
 		S.wide = twoColumns();
-		// The thread of the card is a tab of its own, with nothing to choose beside it: always one column (John)
-		const wide = S.wide && S.tab !== 'card';
+		// The thread of the card is a tab of its own: one column, unless threads of linked objects are listed beside it
+		const wide = S.wide && (S.tab !== 'card' || S.related.length > 0);
 		ui.panel.classList.toggle('dolitalk-wide', wide);
 		ui.panel.classList.toggle('dolitalk-in-conv', inConv);
 		ui.view.hidden = !inConv && !wide;
@@ -3278,9 +3333,10 @@
 		const conv = S.conv;
 		const inConv = !!conv && ui.panel.classList.contains('dolitalk-in-conv');
 		// Back: from a conversation to its list (narrow panel), from the screens of the groups to where they came from
-		const groupScreen = S.tab === 'group' || S.tab === 'groupnew' || S.tab === 'groupsall' || S.tab === 'phone';
+		const groupScreen = S.tab === 'group' || S.tab === 'groupnew' || S.tab === 'groupsall' || S.tab === 'phone' || S.tab === 'related';
 		ui.back.hidden = groupScreen ? false : (!inConv || S.wide || S.tab === 'card');
 		ui.title.textContent = inConv ? titleOf(conv) : screenTitle();
+		renderRelatedBar();
 		// Status of the colleague of a direct conversation under his name; a group says it is one (archived or not)
 		const st = inConv && conv.kind === 'direct' ? presenceOf(conv.with) : null;
 		let sub = st ? statusText(st) : (inConv && conv.kind === 'object' && conv.label ? t('DoliTalkThread') : '');
@@ -3795,7 +3851,10 @@
 			ui.button.setAttribute('aria-expanded', 'true');
 			renderHeads(false);
 		}
-		if (conv !== S.card && (S.tab === 'card' || isScreen(S.tab))) {
+		if (conv.related && (S.tab === 'card' || S.tab === 'related')) {
+			// A linked thread is read from the card: its tab stays
+			S.tab = 'card';
+		} else if (conv !== S.card && (S.tab === 'card' || isScreen(S.tab))) {
 			S.tab = S.listTab;
 		}
 		S.conv = conv;
@@ -4070,6 +4129,23 @@
 			ui.tray.classList.remove('dolitalk-sending');
 			ui.input.focus();
 		}
+	}
+	/**
+	 * The bar of an own message goes beside its bubble, on the left; when the bubble leaves no room there (long text,
+	 * narrow panel) it goes above the bubble on its left corner instead, never cut by the edge of the panel
+	 */
+	function placeTools(e) {
+		// Touch screens: the « ⋯ » already puts the bar above the bubble
+		if (window.matchMedia('(hover: none)').matches) {
+			return;
+		}
+		const bubble = e.target.closest ? e.target.closest('.dolitalk-mine .dolitalk-hastools') : null;
+		const tools = bubble ? bubble.querySelector(':scope > .dolitalk-tools') : null;
+		if (!tools) {
+			return;
+		}
+		const room = bubble.getBoundingClientRect().left - ui.list.getBoundingClientRect().left;
+		bubble.classList.toggle('dolitalk-tools-above', room < tools.offsetWidth + 8);
 	}
 	function onListClick(e) {
 		const btn = e.target.closest('[data-act]');
@@ -5289,6 +5365,65 @@
 			ringing.sound = setInterval(() => play('call', vol), 2600);
 		}
 		ringing.timer = setTimeout(() => stopRing(), 30000);
+	}
+
+	// ---------- Threads of the linked objects (« fils liés », John 2026-11-30) ----------
+
+	/** Icon of the kind of an object */
+	function objectIcon(element) {
+		const icons = {
+			societe: 'fa-building', contact: 'fa-address-book', propal: 'fa-file-signature', commande: 'fa-file-alt',
+			facture: 'fa-file-invoice-dollar', shipping: 'fa-truck', project: 'fa-sitemap', product: 'fa-cube',
+			fichinter: 'fa-tools', contrat: 'fa-file-contract', ticket: 'fa-ticket-alt', order_supplier: 'fa-dolly',
+			invoice_supplier: 'fa-file-import', supplier_proposal: 'fa-file-import',
+		};
+		return icons[element] || 'fa-file-alt';
+	}
+	/** The thread of the card first, then the threads around it */
+	function renderRelated(side) {
+		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium dolitalk-relatedhelp', t('DoliTalkRelatedHelp')));
+		const rows = el('div', 'dolitalk-rows');
+		[S.card].concat(S.related).forEach((conv) => {
+			const isCard = conv === S.card;
+			const b = rowButton((S.conv === conv ? ' dolitalk-row-on' : '') + (conv.unread > 0 ? ' dolitalk-unread' : ''), { 'data-related': isCard ? 'card' : String(conv.id) });
+			b.appendChild(groupPhoto(objectIcon(conv.element)));
+			const mid = el('span', 'dolitalk-rowmain');
+			mid.appendChild(el('span', 'dolitalk-rowname', titleOf(conv)));
+			mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', isCard ? t('DoliTalkRelatedThisCard') : t('DoliTalkRelatedLinked')));
+			b.appendChild(mid);
+			if (conv.unread > 0) {
+				b.appendChild(el('span', 'dolitalk-count', conv.unread > 99 ? '99+' : String(conv.unread)));
+			}
+			rows.appendChild(b);
+		});
+		side.appendChild(rows);
+	}
+	/** Narrow panel on a card: « Linked threads (n) » above the thread of the card, « Back to <card> » in a linked one */
+	function renderRelatedBar() {
+		const bar = ui.relatedBar;
+		const conv = S.conv;
+		bar.textContent = '';
+		const show = S.open && S.tab === 'card' && !!S.card && S.related.length > 0 && !ui.panel.classList.contains('dolitalk-wide') && !!conv;
+		bar.hidden = !show;
+		if (!show) {
+			return;
+		}
+		const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+		b.type = 'button';
+		if (conv.related) {
+			b.appendChild(icon('fa-arrow-left'));
+			b.appendChild(el('span', '', t('DoliTalkRelatedBack', titleOf(S.card))));
+			b.addEventListener('click', () => openConv(S.card));
+		} else {
+			b.appendChild(icon('fa-link'));
+			b.appendChild(el('span', '', t('DoliTalkRelatedCount', S.related.length)));
+			const unread = S.related.reduce((n, x) => n + (x.unread || 0), 0);
+			if (unread > 0) {
+				b.appendChild(el('span', 'dolitalk-count', unread > 99 ? '99+' : String(unread)));
+			}
+			b.addEventListener('click', () => selectTab('related'));
+		}
+		bar.appendChild(b);
 	}
 
 	// ---------- « Is writing » ----------

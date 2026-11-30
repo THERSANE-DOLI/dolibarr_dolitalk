@@ -93,5 +93,6 @@ require_once dirname(__DIR__, 2).'/class/dolitalkretention.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalksearch.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkpush.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkcall.class.php';
+require_once dirname(__DIR__, 2).'/class/dolitalkrelated.class.php';
 require_once dirname(__DIR__, 2).'/core/triggers/interface_99_modDoliTalk_DoliTalkTriggers.class.php';
 require_once __DIR__.'/DoliTalkTestCase.php';

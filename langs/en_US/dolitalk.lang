@@ -356,3 +356,11 @@ DoliTalkSetupJitsiSecretHelp = Signs the tokens, never sent to the browsers. Kep
 DoliTalkSetupSecretKept = Set (hidden)
 DoliTalkCallAudioMine = You started a voice call
 DoliTalkCallVideoMine = You started a video call
+
+# Threads of the linked objects
+DoliTalkRelated = Linked threads
+DoliTalkRelatedHelp = Threads of the cards linked to this one (third party, project, proposals, orders, invoices...), only those you may open.
+DoliTalkRelatedThisCard = This card
+DoliTalkRelatedLinked = Linked card
+DoliTalkRelatedBack = Back to %s
+DoliTalkRelatedCount = Linked threads (%s)

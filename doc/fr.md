@@ -8,7 +8,7 @@ Une bulle ronde en bas à gauche de toutes les pages de Dolibarr ouvre la messag
 
 - **Cette fiche** (sur une fiche seulement) : le fil de discussion de la fiche (tiers, devis, commande, facture, produit, projet...), pour parler de l'objet avec ses collègues.
 - **Discussions** : vos discussions avec vos collègues, les non lues en premier, avec le dernier message.
-- **Collègues** : tapez un nom pour trouver un collègue, un clic ouvre la discussion avec lui. La discussion existe dès le premier message.
+- **Collègues** : tapez un nom pour trouver un collègue, un clic ouvre votre discussion. La discussion existe dès le premier message.
 
 Le panneau se redimensionne par ses bords : assez large, il affiche la liste à gauche et la conversation à droite. Le bouton **Agrandir** passe à une grande taille.
 
@@ -19,11 +19,12 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 - Avec le module **Temps réel** en mode Instantané, « X écrit… » s'affiche pendant que votre collègue tape.
 - La cloche de l'en-tête met une discussion **en sourdine** : ni son ni portrait pour elle, ses messages restent comptés en gris.
 - **Répondre** à un message (survol du message, flèche) : il s'affiche cité au-dessus de votre réponse ; un clic sur la citation remonte au message.
-- **Mentionner** un collègue : tapez **@** puis le début de son nom et choisissez-le (flèches et Entrée, ou clic). Il entend le son « Mention » même si la discussion est en sourdine. Sur le fil d'une fiche, seuls les collègues qui peuvent ouvrir cette fiche sont proposés ; un collègue mentionné suit ensuite le fil.
+- **Mentionner** un collègue : tapez **@** puis le début de son nom et choisissez-le (flèches et Entrée, ou clic). Le son « Mention » retentit chez ce collègue même si la discussion est en sourdine. Sur le fil d'une fiche, seuls les collègues qui peuvent ouvrir cette fiche sont proposés ; un collègue mentionné suit ensuite le fil.
 - Une **référence** précédée de **#** (#PR2611-0042, #CO2611-0001, une référence de produit…) devient un lien vers sa fiche pour ceux qui ont le droit de l'ouvrir ; pour les autres, elle reste du texte.
 - **Réagir** à un message (survol, visage) : 👍 ❤️ 😂 😮 😢 🙏, une réaction par personne ; la même à nouveau la retire. Le survol d'une réaction montre qui l'a mise.
 - **Joindre des fichiers** : trombone, glisser-déposer sur la conversation, ou coller une capture d'écran (Ctrl + V). Les images s'affichent en vignette, les autres fichiers se téléchargent. Taille maximale et contrôles (antivirus, fichiers exécutables) : ceux de la configuration de Dolibarr ; 10 fichiers au plus par message. Supprimer le message supprime ses fichiers.
 - Les **fils des fiches** où vous avez écrit ou été mentionné apparaissent dans Discussions ; un clic ouvre la fiche avec son fil. La cloche de l'en-tête du fil arrête ou reprend ce suivi.
+- **Fils liés** : sur une fiche, le bouton **Fils liés (n)** sous l'en-tête liste les fils des fiches autour d'elle : les objets liés dans Dolibarr (le devis d'une commande, ses factures, ses expéditions...), son tiers et son projet ; sur un tiers ou un projet, ses fiches qui ont un fil. Seuls les fils qui ont des messages et dont vous pouvez ouvrir la fiche sont montrés. Un clic ouvre le fil dans le panneau, **Retour à** ramène au fil de la fiche. Panneau large : la liste s'affiche à gauche.
 
 ## Quand un message arrive
 
@@ -109,7 +110,7 @@ Aucun droit n'est donné par défaut. Accordez-les par utilisateur ou par groupe
 - **Créer des groupes** : bouton Nouveau groupe ; le créateur en est l'administrateur.
 - **Gérer tous les groupes** : bouton Tous les groupes ; renommer, changer les membres et archiver tout groupe, sans lire ses messages quand on n'en est pas membre.
 
-Un utilisateur rattaché à un tiers (compte client ou fournisseur) n'a jamais accès, même avec un droit coché. Si un collègue perd son accès, la discussion avec lui reste lisible mais on ne peut plus lui répondre.
+Un utilisateur rattaché à un tiers (compte client ou fournisseur) n'a jamais accès, même avec un droit coché. Si un collègue perd son accès, la discussion reste lisible mais on ne peut plus y répondre.
 
 ## Confidentialité
 

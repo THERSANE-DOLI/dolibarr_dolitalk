@@ -356,3 +356,11 @@ DoliTalkSetupJitsiSecretHelp = Signe les jetons, jamais envoyé aux navigateurs.
 DoliTalkSetupSecretKept = Renseigné (masqué)
 DoliTalkCallAudioMine = Vous avez lancé un appel vocal
 DoliTalkCallVideoMine = Vous avez lancé un appel vidéo
+
+# Threads of the linked objects
+DoliTalkRelated = Fils liés
+DoliTalkRelatedHelp = Fils des fiches liées à celle-ci (tiers, projet, devis, commandes, factures...), seulement celles que vous pouvez ouvrir.
+DoliTalkRelatedThisCard = Cette fiche
+DoliTalkRelatedLinked = Fiche liée
+DoliTalkRelatedBack = Retour à %s
+DoliTalkRelatedCount = Fils liés (%s)

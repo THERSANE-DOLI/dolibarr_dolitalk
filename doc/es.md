@@ -24,6 +24,7 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 - **Reaccionar** a un mensaje (pasando sobre él, cara): 👍 ❤️ 😂 😮 😢 🙏, una reacción por persona; la misma otra vez la quita. Al pasar sobre una reacción se ve quién la ha puesto.
 - **Adjuntar archivos**: clip, arrastrar y soltar en la conversación, o pegar una captura de pantalla (Ctrl + V). Las imágenes se muestran en miniatura, los demás archivos se descargan. Tamaño máximo y controles (antivirus, archivos ejecutables): los de la configuración de Dolibarr; 10 archivos como máximo por mensaje. Eliminar el mensaje elimina sus archivos.
 - Los **hilos de fichas** en los que ha escrito o ha sido mencionado aparecen en Conversaciones; un clic abre la ficha con su hilo. La campana del encabezado del hilo detiene o reanuda el seguimiento.
+- **Hilos vinculados**: en una ficha, el botón **Hilos vinculados (n)** bajo el encabezado lista los hilos de las fichas a su alrededor: los objetos vinculados en Dolibarr (el presupuesto de un pedido, sus facturas, sus envíos...), su tercero y su proyecto; en un tercero o un proyecto, sus fichas que tienen un hilo. Solo se muestran los hilos con mensajes cuya ficha puede abrir. Un clic abre el hilo en el panel, **Volver a** regresa al hilo de la ficha. Panel ancho: la lista aparece a la izquierda.
 
 ## Cuando llega un mensaje
 

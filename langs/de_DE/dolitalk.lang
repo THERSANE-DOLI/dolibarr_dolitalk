@@ -356,3 +356,11 @@ DoliTalkSetupJitsiSecretHelp = Signiert die Token, wird nie an Browser gesendet.
 DoliTalkSetupSecretKept = Gesetzt (verborgen)
 DoliTalkCallAudioMine = Sie haben einen Sprachanruf gestartet
 DoliTalkCallVideoMine = Sie haben einen Videoanruf gestartet
+
+# Threads of the linked objects
+DoliTalkRelated = Verknüpfte Verläufe
+DoliTalkRelatedHelp = Verläufe der mit dieser verknüpften Karten (Geschäftspartner, Projekt, Angebote, Aufträge, Rechnungen...), nur die, die Sie öffnen dürfen.
+DoliTalkRelatedThisCard = Diese Karte
+DoliTalkRelatedLinked = Verknüpfte Karte
+DoliTalkRelatedBack = Zurück zu %s
+DoliTalkRelatedCount = Verknüpfte Verläufe (%s)

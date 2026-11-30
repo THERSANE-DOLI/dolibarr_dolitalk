@@ -1,5 +1,14 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.12
+
+- FIX : Tools of an own message cut by the edge of a narrow panel: above the bubble when there is no room beside - 0.12.1
+
+- NEW : Linked threads (lot T5): the threads of the cards around a card, opened without leaving the panel - 0.12.0
+  - Objects linked in Dolibarr, third party and project; on a third party or a project, its cards with a thread
+  - Button « Linked threads (n) » under the header, list on the left in a wide panel, « Back to » the card thread
+  - Only threads with messages whose card the user may open, each one checked with the rights of the card
+
 ## 0.11
 
 - NEW : Calls by a video service plugged in, Jitsi Meet first (lot T8) - 0.11.0 (reactivate the module: new table)
@@ -33,7 +42,7 @@
 ## 0.7
 
 - NEW : Search, notifications, retention (lot T5) - 0.7.0 (reactivate the module: planned job)
-  - Search in his direct messages, groups and followed threads, results highlighted, a click opens the message
+  - Search in one's own direct messages, groups and followed threads, results highlighted, a click opens the message
   - Notifications of the browser when Dolibarr is not in front, asked by each user (silent, none while busy)
   - Messages kept 1 year in conversations and groups, without limit in card threads by default (two settings)
 

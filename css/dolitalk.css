@@ -653,6 +653,18 @@
 	right: calc(100% + 4px);
 	transform: translateY(-50%);
 }
+/* No room beside the bubble (see placeTools()): above it on its left corner, over its border only (never over the
+   text), the time on the right stays free */
+.dolitalk-mine .dolitalk-tools-above > .dolitalk-tools {
+	top: auto;
+	bottom: calc(100% - 4px);
+	right: auto;
+	left: 6px;
+	transform: none;
+}
+.dolitalk-mine .dolitalk-tools-above > .dolitalk-tools::after {
+	display: none;
+}
 /* Invisible bridge over the gap: the pointer going from the bubble to the bar keeps the hover */
 .dolitalk-mine .dolitalk-tools::after {
 	content: "";
@@ -2418,4 +2430,24 @@ body.dolitalk-shortpage {
 	.dolitalk-callring {
 		animation: none;
 	}
+}
+
+/* ---------- Threads of the linked objects ---------- */
+
+.dolitalk-relatedbar {
+	display: flex;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--dolitalk-soft);
+}
+.dolitalk-relatedbar[hidden] {
+	display: none;
+}
+.dolitalk-relatedbar .dolitalk-btn {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dolitalk-relatedhelp {
+	margin: 10px 10px 4px;
 }

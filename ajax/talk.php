@@ -33,6 +33,7 @@
  * POST action=post&<target>&text=[&reply=]&token=      write (first message to a colleague: makes the conversation); files
  *                                                      in files[] (multipart), text optional then
  * POST action=call&c=&video=0|1&token=                  start a call (direct conversation or group, lot T8): the message
+ * GET  action=related&<thread>                         threads of the objects linked to this card (each one checked)
  * GET  action=calljoin&c=&call=                        address of the room for this user (signed token of the service)
  * POST action=react&<target>&msg=&r=&token=            his reaction to a message (r: like, love, laugh, wow, sad, thanks, '')
  * GET  action=file&<target>&file=[&thumb=1]            a file of the conversation (images shown, other files downloaded)
@@ -662,6 +663,14 @@ switch ($action) {
 		}
 		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
 		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'refs' => (object) $msg->refs($user, $list['messages']), 'lastRead' => $mid, 'following' => $element !== ''));
+		// no break
+	case 'related':
+		// Threads around this card (linked objects, third party, project): the key of the card was checked above
+		if ($element === '') {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		require_once __DIR__.'/../class/dolitalkrelated.class.php';
+		dolitalkReply(array('related' => (new DoliTalkRelated($db))->threads($user, $element, GETPOSTINT('id'))));
 		// no break
 	case 'call':
 	case 'calljoin':

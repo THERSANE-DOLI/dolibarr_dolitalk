@@ -24,6 +24,7 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 - Auf eine Nachricht **reagieren** (Maus darüber, Gesicht): 👍 ❤️ 😂 😮 😢 🙏, eine Reaktion pro Person; dieselbe noch einmal entfernt sie. Die Maus über einer Reaktion zeigt, wer sie gegeben hat.
 - **Dateien anhängen**: Büroklammer, Ziehen und Ablegen auf die Unterhaltung oder ein Bildschirmfoto einfügen (Strg + V). Bilder erscheinen als Vorschau, andere Dateien werden heruntergeladen. Höchstgröße und Prüfungen (Virenscanner, ausführbare Dateien): die der Einrichtung von Dolibarr; höchstens 10 Dateien pro Nachricht. Wird die Nachricht gelöscht, werden ihre Dateien gelöscht.
 - Die **Verläufe von Karten**, in denen Sie geschrieben haben oder erwähnt wurden, erscheinen unter Unterhaltungen; ein Klick öffnet die Karte mit ihrem Verlauf. Die Glocke im Kopf des Verlaufs beendet oder erneuert das Folgen.
+- **Verknüpfte Verläufe**: auf einer Karte listet die Schaltfläche **Verknüpfte Verläufe (n)** unter dem Kopf die Verläufe der Karten um sie herum: die in Dolibarr verknüpften Objekte (das Angebot eines Auftrags, seine Rechnungen, seine Lieferungen...), ihren Partner und ihr Projekt; auf einem Partner oder einem Projekt dessen Karten mit einem Verlauf. Nur Verläufe mit Nachrichten, deren Karte Sie öffnen dürfen, werden gezeigt. Ein Klick öffnet den Verlauf im Fenster, **Zurück zu** führt zum Verlauf der Karte zurück. Breites Fenster: die Liste erscheint links.
 
 ## Wenn eine Nachricht ankommt
 
