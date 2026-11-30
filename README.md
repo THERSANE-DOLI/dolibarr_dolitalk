@@ -53,3 +53,7 @@ A call opens a room at a video service, never carried by DoliTalk. Jitsi Meet is
 service by the hook `dolitalkCallProviders` (context `dolitalk`): it puts in `$this->results['providers']` objects of
 a class extending `DoliTalkCallProvider` (`code()`, `label()`, `ready()`, `newRoom()`, `joinUrl($room, $user, $video,
 $until)`); the administrator then chooses it in the setup of DoliTalk.
+
+The hook also runs for a trusted device (a phone paired by QR code): the user is set, but there is no session of
+Dolibarr (no `$_SESSION`, no CSRF token). A provider reads only what it needs for the room, from the given `$user`,
+and never prints anything: it is the only code of another module that runs in the calls of a device.

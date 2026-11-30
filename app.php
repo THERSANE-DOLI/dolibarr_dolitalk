@@ -72,7 +72,8 @@ function dolitalkAppShortPage($title, $html, $js = '', array $data = array())
 {
 	global $db;
 
-	top_htmlhead('<meta name="robots" content="noindex,nofollow">', $title);
+	// No session here (pairing, device refused): no code of the other modules
+	dolitalkClosedHead($title);
 	$attrs = '';
 	foreach ($data as $k => $v) {
 		$attrs .= ' data-'.$k.'="'.dol_escape_htmltag($v).'"';
@@ -128,14 +129,19 @@ $head = '<link rel="manifest" href="'.$base.'manifest.json">'."\n"
 	.'<link rel="apple-touch-icon" href="'.$base.'img/app-180.png">'."\n"
 	.'<link rel="icon" type="image/png" sizes="192x192" href="'.$base.'img/app-192.png">'."\n";
 
-// Dolibarr prints its own manifest and icon first, and the browser takes the first manifest: the application would be
-// installed as « Dolibarr ». They are taken out of this page only (no hook for it in Dolibarr 18).
-ob_start();
-top_htmlhead($head, 'DoliTalk');
-$htmlhead = (string) ob_get_clean();
-$htmlhead = (string) preg_replace('#<link rel="manifest" href="[^"]*/theme/[^"]*manifest\.json\.php"\s*/?>\s*#', '', $htmlhead);
-$htmlhead = (string) preg_replace('#<link rel="shortcut icon"[^>]*>\s*#', '', $htmlhead);
-print $htmlhead;
+if ($dolitalkDevice) {
+	// A trusted device: a head of its own, no code of the other modules runs with its user (audit RLTM-008)
+	dolitalkClosedHead('DoliTalk', $head);
+} else {
+	// Dolibarr prints its own manifest and icon first, and the browser takes the first manifest: the application would
+	// be installed as « Dolibarr ». They are taken out of this page only (no hook for it in Dolibarr 18).
+	ob_start();
+	top_htmlhead($head, 'DoliTalk');
+	$htmlhead = (string) ob_get_clean();
+	$htmlhead = (string) preg_replace('#<link rel="manifest" href="[^"]*/theme/[^"]*manifest\.json\.php"\s*/?>\s*#', '', $htmlhead);
+	$htmlhead = (string) preg_replace('#<link rel="shortcut icon"[^>]*>\s*#', '', $htmlhead);
+	print $htmlhead;
+}
 
 print '<body class="dolitalk-apppage">'."\n";
 print '<noscript>'.$langs->trans('DoliTalkAppNoScript').'</noscript>'."\n";

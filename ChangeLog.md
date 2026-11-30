@@ -2,6 +2,7 @@
 
 ## 0.12
 
+- FIX : Pages of a phone (application, pairing) with a head of their own: no code of the other modules runs in them (audit RLTM-008) - 0.12.5
 - FIX : Phones refused when the module Real time is turned off, no path of its own to it (audit RLTM-003) - 0.12.4
 - FIX : Phone accepted on the computer by the number it shows, picked among 3, or « Not my phone » (audit RLTM-002) - 0.12.3
 - FIX : Own reaction shown with a blue background instead of an outline - 0.12.2

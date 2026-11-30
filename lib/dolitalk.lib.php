@@ -107,6 +107,55 @@ function dolitalkDeviceLogin()
 }
 
 /**
+ * Head of a page without any session of Dolibarr (trusted device, pairing): written here instead of top_htmlhead(), so
+ * that no code of another module runs in it with the user of the device (hooks setHtmlTitle / addHtmlHeader, scripts
+ * and styles of all the pages): the device opens DoliTalk only, whatever the other modules do (audit RLTM-008).
+ * Only the theme, Font Awesome, the JS context of Dolibarr (core from Dolibarr 24, files of backportdolcontext
+ * before), the style of DoliTalk, and $head.
+ *
+ * @param string $title Title of the page
+ * @param string $head  More lines of the head (built by DoliTalk, values escaped)
+ * @return void
+ */
+function dolitalkClosedHead($title, $head = '')
+{
+	global $conf, $langs;
+
+	$ext = 'version='.urlencode(DOL_VERSION);
+	$css = !empty($conf->css) ? $conf->css : '/theme/eldy/style.css.php';
+	print "<!DOCTYPE html>\n";
+	print '<html lang="'.dol_escape_htmltag(substr((string) $langs->defaultlang, 0, 2)).'">'."\n<head>\n";
+	print '<meta charset="utf-8">'."\n";
+	print '<meta name="viewport" content="width=device-width, initial-scale=1.0">'."\n";
+	print '<meta name="robots" content="noindex,nofollow">'."\n";
+	print '<title>'.dol_escape_htmltag($title).'</title>'."\n";
+	print '<link rel="stylesheet" type="text/css" href="'.DOL_URL_ROOT.'/theme/common/fontawesome-5/css/all.min.css?'.$ext.'">'."\n";
+	print '<link rel="stylesheet" type="text/css" href="'.DOL_URL_ROOT.'/theme/common/fontawesome-5/css/v4-shims.min.css?'.$ext.'">'."\n";
+	print '<link rel="stylesheet" type="text/css" href="'.dol_buildpath($css, 1).'?lang='.urlencode((string) $langs->defaultlang).'&amp;theme='.urlencode((string) $conf->theme).'&amp;entity='.((int) $conf->entity).'">'."\n";
+	$talkCss = dol_buildpath('/dolitalk/css/dolitalk.css', 0);
+	print '<link rel="stylesheet" type="text/css" href="'.dol_buildpath('/dolitalk/css/dolitalk.css', 1).'?v='.((int) @filemtime($talkCss)).'">'."\n";
+	// JS context of Dolibarr, as top_htmlhead() of Dolibarr 24 (or the hook of backportdolcontext) gives it
+	if ((int) DOL_VERSION >= 24) {
+		$ctxDir = DOL_DOCUMENT_ROOT.'/public/includes/dolibarr-js-context';
+		$ctxUrl = DOL_URL_ROOT.'/public/includes/dolibarr-js-context';
+		$langsUrl = DOL_URL_ROOT.'/public/langs/langs-tool-interface.php';
+	} else {
+		$ctxDir = dol_buildpath('/backportdolcontext/backport/includes/dolibarr-js-context', 0);
+		$ctxUrl = dol_buildpath('/backportdolcontext/backport/includes/dolibarr-js-context', 1);
+		$langsUrl = dol_buildpath('/backportdolcontext/backport/langs/langs-tool-interface.php', 1);
+	}
+	if (is_dir($ctxDir)) {
+		foreach (array('dolibarr-context.umd.js', 'dolibarr-tool.seteventmessage.js', 'dolibarr-tool.langs.js') as $f) {
+			print '<script nonce="'.getNonce().'" src="'.$ctxUrl.'/'.$f.'?v='.((int) @filemtime($ctxDir.'/'.$f)).'"></script>'."\n";
+		}
+		$vars = array('DOL_VERSION' => DOL_VERSION, 'DOL_URL_ROOT' => DOL_URL_ROOT, 'MAIN_LANG_DEFAULT' => $langs->getDefaultLang(), 'DOL_LANG_INTERFACE_URL' => $langsUrl);
+		print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n";
+	}
+	print $head;
+	print "</head>\n";
+}
+
+/**
  * @return bool The trusted devices can be paired for DoliTalk (brick there and on, QR code allowed)
  */
 function dolitalkDevicesOn()
