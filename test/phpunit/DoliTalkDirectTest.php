@@ -190,14 +190,14 @@ class DoliTalkDirectTest extends DoliTalkTestCase
 		$this->assertNull(DoliTalkPrefs::check('bubble', '{"v":"middle","h":"left","x":1,"y":1}'));
 		$this->assertSame('', DoliTalkPrefs::check('bubble', ''));
 		$this->assertSame('{"v":"top","h":"right","x":5000,"y":0,"fold":1}', DoliTalkPrefs::check('bubble', '{"v":"top","h":"right","x":99999,"y":-5,"fold":"yes","extra":"<b>"}'));
-		$this->assertSame('{"on":1,"direct":100,"group":50,"mention":80}', DoliTalkPrefs::check('sounds', '{"on":true,"direct":250}'));
+		$this->assertSame('{"on":1,"notify":0,"direct":100,"group":50,"mention":80}', DoliTalkPrefs::check('sounds', '{"on":true,"direct":250}'));
 		$u = $this->m['ma'];
 		$this->assertGreaterThan(0, DoliTalkPrefs::save($this->db, $u, 'bubble', DoliTalkPrefs::check('bubble', '{"v":"top","h":"right","x":30,"y":40}')));
 		// Personal parameters loaded as for the logged-in user
 		$u = new User($this->db);
 		$u->fetch((int) $this->m['ma']->id, '', '', 1);
 		$this->assertSame(array('v' => 'top', 'h' => 'right', 'x' => 30, 'y' => 40, 'fold' => 0), DoliTalkPrefs::read($u)['bubble']);
-		$this->assertSame(array('on' => 1, 'direct' => 70, 'group' => 50, 'mention' => 80), DoliTalkPrefs::read($u)['sounds']);
+		$this->assertSame(array('on' => 1, 'notify' => 0, 'direct' => 70, 'group' => 50, 'mention' => 80), DoliTalkPrefs::read($u)['sounds']);
 		// Moving forbidden by the administrator: his place, folding kept
 		dolibarr_set_const($this->db, 'TALK_BUBBLE_MOVE', '0', 'chaine', 0, '', 0);
 		$conf->global->TALK_BUBBLE_MOVE = '0';

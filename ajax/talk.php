@@ -44,6 +44,7 @@
  * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
+ * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
  * GET  action=usergroups                               groups of users a group may follow (right Create groups)
  * GET  action=groupinfo&c=                             name, link, members of a group (member, or right Manage all)
  * GET  action=groupsall                                every group of the entity (right Manage all the groups)
@@ -119,6 +120,7 @@ require_once __DIR__.'/../class/dolitalkmessage.class.php';
 require_once __DIR__.'/../class/dolitalkprefs.class.php';
 require_once __DIR__.'/../class/dolitalkpresence.class.php';
 require_once __DIR__.'/../class/dolitalkgroup.class.php';
+require_once __DIR__.'/../class/dolitalksearch.class.php';
 
 /**
  * @param array<string,mixed> $data Answer
@@ -224,6 +226,19 @@ if ($action === 'presence') {
 	dolitalkReply(array('presence' => (object) dolitalkPresenceOf(explode(',', (string) GETPOST('ids', 'alphanohtml')))));
 }
 
+if ($action === 'search') {
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$found = (new DoliTalkSearch($db))->search($user, (string) GETPOST('q', 'alphanohtml'));
+	$ids = array();
+	foreach ($found as $f) {
+		$ids[] = $f['u'];
+		$ids[] = $f['with'];
+		$ids = array_merge($ids, DoliTalkMessage::mentionIds($f['text']));
+	}
+	dolitalkReply(array('results' => $found, 'people' => (object) DoliTalkMessage::people($db, array_filter($ids))));
+}
 if ($action === 'summary') {
 	if (!$canMessaging) {
 		dolitalkReply(array('error' => 'forbidden'), 403);

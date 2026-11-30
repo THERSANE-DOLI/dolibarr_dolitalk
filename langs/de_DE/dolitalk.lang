@@ -234,3 +234,26 @@ DoliTalkErrorTooMany = Höchstens %s Dateien pro Nachricht.
 DoliTalkErrorUploadOff = Das Senden von Dateien ist in der Einrichtung von Dolibarr ausgeschaltet.
 DoliTalkErrorUpload = Die Datei konnte nicht empfangen werden (von Dolibarr oder seinem Virenscanner abgelehnt). Nichts wurde gesendet.
 DoliTalkDropHere = Dateien zum Anhängen hier ablegen
+
+# Search, notifications, retention (lot T5)
+DoliTalkSearchMessages = In meinen Unterhaltungen suchen
+DoliTalkSearching = Suche...
+DoliTalkNoResult = Nichts gefunden für « %s ».
+DoliTalkNotifications = Benachrichtigungen
+DoliTalkNotificationsOn = Eine Browser-Benachrichtigung zeigen, wenn Dolibarr nicht im Vordergrund ist
+DoliTalkNotificationsHelp = Der Browser fragt einmal nach Ihrer Zustimmung. Nichts wird angezeigt, solange Sie beschäftigt oder im Urlaub sind.
+DoliTalkNotificationsDenied = Der Browser lehnt Benachrichtigungen für diese Seite ab: erlauben Sie sie in den Website-Einstellungen (Schloss in der Adressleiste).
+DoliTalkNotificationsUnsupported = Dieser Browser zeigt keine Benachrichtigungen.
+DoliTalkMentionedIn = Sie wurden erwähnt: %s
+DoliTalkKeepForever = Ohne Begrenzung
+DoliTalkKeepDays90 = 3 Monate
+DoliTalkKeepDays180 = 6 Monate
+DoliTalkKeepDays365 = 1 Jahr
+DoliTalkKeepDays730 = 2 Jahre
+DoliTalkKeepDays1825 = 5 Jahre
+DoliTalkSetupRetention = Nachrichten der Unterhaltungen und Gruppen aufbewahren
+DoliTalkSetupRetentionHelp = Ältere Nachrichten und ihre Dateien werden jede Nacht gelöscht. Standard: 1 Jahr. Eine geleerte Unterhaltung behält ihre Mitglieder.
+DoliTalkSetupRetentionThreads = Nachrichten der Kartenverläufe aufbewahren
+DoliTalkSetupRetentionThreadsHelp = Standardmäßig ohne Begrenzung: sie erzählen die Geschichte des Objekts.
+DoliTalkCronRetention = DoliTalk: zu lange aufbewahrte Nachrichten löschen
+DoliTalkCronRetentionHelp = In der Einrichtung von DoliTalk eingestellte Dauern (Unterhaltungen und Gruppen, Kartenverläufe).

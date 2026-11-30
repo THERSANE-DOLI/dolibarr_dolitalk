@@ -30,6 +30,8 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 - **Pannello chiuso**: il ritratto del collega appare sopra la bolla, con il numero dei suoi messaggi. Al passaggio i ritratti si aprono a ventaglio e mostrano i nomi; un clic apre la conversazione. Per chiudere un ritratto senza leggere, resta un secondo sopra (o premi Maiusc) e clicca sulla croce: la conversazione resta non letta. I ritratti restano da una pagina all'altra.
 - **Suono**: un suono avvisa di un messaggio che non vedi arrivare. Suona una sola volta, nella scheda che stai guardando (altrimenti l'ultima usata), anche con più schede di Dolibarr aperte. Il browser riproduce un suono solo dopo un primo clic nella pagina.
 
+**Cercare**: il campo in alto in Conversazioni cerca nei messaggi diretti, nei gruppi e nei fili delle schede che segue (almeno due lettere, un nome trova anche le sue menzioni). Un clic apre la conversazione sul messaggio trovato.
+
 ## Gruppi
 
 Con il permesso **Creare gruppi**, il pulsante **Nuovo gruppo** della scheda Conversazioni crea una conversazione a più persone: le dia un nome, poi
@@ -46,6 +48,7 @@ Ognuno può **lasciare** un gruppo. Questa scelta viene mantenuta: un gruppo che
 La rotella del pannello apre le tue impostazioni:
 
 - **Suoni**: disattivarli, regolare il volume di ciascuno dei tre suoni: messaggio diretto, gruppo e filo della scheda, menzione di lei (pulsante Ascolta).
+- **Notifiche**: una notifica del browser quando Dolibarr non è in primo piano (il browser chiede il consenso una volta). Nessuna con lo stato Occupato o In ferie.
 - **Bolla**: spostarla, ridurla sul bordo, rimetterla al suo posto. Ridotta, diventa una linguetta sul bordo dello schermo: un clic apre la messaggistica, trascinala lungo il bordo per posizionarla, e « Apri la bolla » (clic destro) la rende di nuovo rotonda.
 
 Tieni premuto il tasto **Esc**: la bolla e la messaggistica scompaiono per vedere la pagina, e tornano al rilascio (nulla viene chiuso).
@@ -75,6 +78,7 @@ Se un altro modulo mette una bolla nello stesso angolo, le due si allineano una 
 - **Messaggi che un utente può inviare al minuto**: protezione contro un invio a ciclo (20 per impostazione predefinita).
 - **Distanza della bolla** dal bordo sinistro e dal fondo dello schermo (20 px per impostazione predefinita).
 - **Mostra la presenza dei colleghi**: No perché nessuno veda lo stato degli altri.
+- **Conservare i messaggi delle conversazioni e dei gruppi** (1 anno per impostazione predefinita) e **dei fili delle schede** (senza limite per impostazione predefinita): ogni notte un lavoro pianificato elimina i messaggi più vecchi e i loro file; una conversazione svuotata mantiene i suoi membri.
 - **Gli utenti possono spostare la bolla**: No per imporre il suo posto (ognuno può comunque ridurla).
 
 ## Permessi

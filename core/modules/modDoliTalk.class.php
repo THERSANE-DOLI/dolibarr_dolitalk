@@ -51,7 +51,7 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '0.6.1';
+		$this->version = '0.7.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-comments_fas_#2a9d8f';
@@ -96,6 +96,21 @@ class modDoliTalk extends DolibarrModules
 				'comment' => 'DoliTalkCronSyncGroupsHelp',
 				'frequency' => 1,
 				'unitfrequency' => 3600,
+				'status' => 1,
+				'test' => 'isModEnabled("dolitalk")',
+				'priority' => 50,
+			),
+			// How long messages are kept (lot T5): every night
+			1 => array(
+				'label' => 'DoliTalkCronRetention',
+				'jobtype' => 'method',
+				'class' => '/dolitalk/class/dolitalkretention.class.php',
+				'objectname' => 'DoliTalkRetention',
+				'method' => 'purge',
+				'parameters' => '',
+				'comment' => 'DoliTalkCronRetentionHelp',
+				'frequency' => 1,
+				'unitfrequency' => 86400,
 				'status' => 1,
 				'test' => 'isModEnabled("dolitalk")',
 				'priority' => 50,

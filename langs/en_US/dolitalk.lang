@@ -234,3 +234,26 @@ DoliTalkErrorTooMany = %s files at most per message.
 DoliTalkErrorUploadOff = Sending files is turned off in the setup of Dolibarr.
 DoliTalkErrorUpload = The file could not be received (refused by Dolibarr or by its antivirus). Nothing was sent.
 DoliTalkDropHere = Drop the files to join them
+
+# Search, notifications, retention (lot T5)
+DoliTalkSearchMessages = Search in my conversations
+DoliTalkSearching = Searching...
+DoliTalkNoResult = Nothing found for « %s ».
+DoliTalkNotifications = Notifications
+DoliTalkNotificationsOn = Show a notification of the browser when Dolibarr is not in front
+DoliTalkNotificationsHelp = The browser asks once for your permission. Nothing is shown while you are busy or on leave.
+DoliTalkNotificationsDenied = The browser refuses notifications for this site: allow them in the settings of the site (padlock of the address bar).
+DoliTalkNotificationsUnsupported = This browser does not show notifications.
+DoliTalkMentionedIn = You are mentioned: %s
+DoliTalkKeepForever = Without limit
+DoliTalkKeepDays90 = 3 months
+DoliTalkKeepDays180 = 6 months
+DoliTalkKeepDays365 = 1 year
+DoliTalkKeepDays730 = 2 years
+DoliTalkKeepDays1825 = 5 years
+DoliTalkSetupRetention = Keep the messages of the conversations and groups
+DoliTalkSetupRetentionHelp = Older messages and their files are removed every night. 1 year by default. A conversation emptied keeps its members.
+DoliTalkSetupRetentionThreads = Keep the messages of the threads of the cards
+DoliTalkSetupRetentionThreadsHelp = Without limit by default: they tell the story of the object.
+DoliTalkCronRetention = DoliTalk: remove the messages kept too long
+DoliTalkCronRetentionHelp = Durations set in the setup of DoliTalk (conversations and groups, threads of the cards).

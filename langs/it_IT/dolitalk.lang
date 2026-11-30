@@ -234,3 +234,26 @@ DoliTalkErrorTooMany = Al massimo %s file per messaggio.
 DoliTalkErrorUploadOff = L'invio di file è disattivato nella configurazione di Dolibarr.
 DoliTalkErrorUpload = Il file non ha potuto essere ricevuto (rifiutato da Dolibarr o dal suo antivirus). Nulla è stato inviato.
 DoliTalkDropHere = Rilasci i file per allegarli
+
+# Search, notifications, retention (lot T5)
+DoliTalkSearchMessages = Cercare nelle mie conversazioni
+DoliTalkSearching = Ricerca...
+DoliTalkNoResult = Nessun risultato per « %s ».
+DoliTalkNotifications = Notifiche
+DoliTalkNotificationsOn = Mostrare una notifica del browser quando Dolibarr non è in primo piano
+DoliTalkNotificationsHelp = Il browser chiede una volta il suo consenso. Nulla appare con lo stato Occupato o In ferie.
+DoliTalkNotificationsDenied = Il browser rifiuta le notifiche per questo sito: le autorizzi nelle impostazioni del sito (lucchetto della barra degli indirizzi).
+DoliTalkNotificationsUnsupported = Questo browser non mostra notifiche.
+DoliTalkMentionedIn = Una menzione per lei: %s
+DoliTalkKeepForever = Senza limite
+DoliTalkKeepDays90 = 3 mesi
+DoliTalkKeepDays180 = 6 mesi
+DoliTalkKeepDays365 = 1 anno
+DoliTalkKeepDays730 = 2 anni
+DoliTalkKeepDays1825 = 5 anni
+DoliTalkSetupRetention = Conservare i messaggi delle conversazioni e dei gruppi
+DoliTalkSetupRetentionHelp = I messaggi più vecchi e i loro file sono eliminati ogni notte. 1 anno per impostazione predefinita. Una conversazione svuotata mantiene i suoi membri.
+DoliTalkSetupRetentionThreads = Conservare i messaggi dei fili delle schede
+DoliTalkSetupRetentionThreadsHelp = Senza limite per impostazione predefinita: raccontano la storia dell'oggetto.
+DoliTalkCronRetention = DoliTalk: eliminare i messaggi conservati troppo a lungo
+DoliTalkCronRetentionHelp = Durate impostate nella configurazione di DoliTalk (conversazioni e gruppi, fili delle schede).

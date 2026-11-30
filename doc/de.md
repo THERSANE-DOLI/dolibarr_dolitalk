@@ -30,6 +30,8 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 - **Fenster geschlossen**: Das Porträt Ihres Kollegen erscheint über der Blase, mit der Zahl seiner Nachrichten. Beim Überfahren fächern sich die Porträts auf und zeigen die Namen; ein Klick öffnet die Unterhaltung. Um ein Porträt ohne Lesen zu schließen, bleiben Sie eine Sekunde darauf (oder drücken Sie Umschalt) und klicken auf das Kreuz: Die Unterhaltung bleibt ungelesen. Die Porträts bleiben von Seite zu Seite.
 - **Ton**: Ein Ton meldet eine Nachricht, die Sie nicht ankommen sehen. Er erklingt nur einmal, im Tab, den Sie ansehen (sonst im zuletzt benutzten), auch mit mehreren offenen Dolibarr-Tabs. Der Browser spielt einen Ton erst nach einem ersten Klick in der Seite.
 
+**Suchen**: das Feld oben in Unterhaltungen durchsucht Ihre Direktnachrichten, Ihre Gruppen und die Kartenverläufe, denen Sie folgen (mindestens zwei Buchstaben, ein Name findet auch seine Erwähnungen). Ein Klick öffnet die Unterhaltung bei der gefundenen Nachricht.
+
 ## Gruppen
 
 Mit dem Recht **Gruppen erstellen** legt die Schaltfläche **Neue Gruppe** im Reiter Unterhaltungen eine Unterhaltung mit mehreren Personen an: Geben Sie ihr einen Namen, dann
@@ -46,6 +48,7 @@ Jeder kann eine Gruppe **verlassen**. Diese Wahl bleibt bestehen: eine Gruppe, d
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:
 
 - **Töne**: ausschalten, Lautstärke jedes der drei Töne einstellen: Direktnachricht, Gruppe und Kartenverlauf, Erwähnung von Ihnen (Schaltfläche Anhören).
+- **Benachrichtigungen**: eine Browser-Benachrichtigung, wenn Dolibarr nicht im Vordergrund ist (der Browser fragt einmal nach Ihrer Zustimmung). Keine mit dem Status Beschäftigt oder Im Urlaub.
 - **Blase**: verschieben, am Rand einklappen, an ihren Platz zurücksetzen. Eingeklappt wird sie zu einer Lasche am Bildschirmrand: Ein Klick öffnet den Nachrichtendienst, am Rand entlang ziehen, um sie zu platzieren, « Blase ausklappen » (Rechtsklick) macht sie wieder rund.
 
 Halten Sie die **Esc**-Taste gedrückt: Blase und Nachrichtendienst blenden sich aus, um die Seite zu sehen, und kehren beim Loslassen zurück (nichts wird geschlossen).
@@ -75,6 +78,7 @@ Setzt ein anderes Modul eine Blase in dieselbe Ecke, reihen sich beide nebeneina
 - **Nachrichten pro Minute und Benutzer**: Schutz vor Endlosversand (Standard 20).
 - **Abstand der Blase** zum linken Rand und zum unteren Bildschirmrand (Standard 20 px).
 - **Anwesenheit der Kollegen anzeigen**: Nein, damit niemand den Status der anderen sieht.
+- **Nachrichten der Unterhaltungen und Gruppen aufbewahren** (standardmäßig 1 Jahr) und **der Kartenverläufe** (standardmäßig ohne Begrenzung): jede Nacht löscht ein geplanter Auftrag ältere Nachrichten und ihre Dateien; eine geleerte Unterhaltung behält ihre Mitglieder.
 - **Benutzer dürfen die Blase verschieben**: Nein, um ihren Platz vorzugeben (einklappen kann sie jeder weiterhin).
 
 ## Rechte

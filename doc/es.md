@@ -30,6 +30,8 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 - **Panel cerrado**: el retrato de su compañero aparece encima de la burbuja, con su número de mensajes. Al pasar el ratón los retratos se abren en abanico y muestran los nombres; un clic abre la conversación. Para cerrar un retrato sin leer, quédese un segundo encima (o pulse Mayús) y haga clic en la cruz: la conversación sigue sin leer. Los retratos se mantienen de una página a otra.
 - **Sonido**: un sonido avisa de un mensaje que no ve llegar. Suena una sola vez, en la pestaña que mira (si no, la última usada), incluso con varias pestañas de Dolibarr abiertas. El navegador solo reproduce un sonido después de un primer clic en la página.
 
+**Buscar**: el campo de arriba de Conversaciones busca en sus mensajes directos, sus grupos y los hilos de fichas que sigue (al menos dos letras, un nombre también encuentra sus menciones). Un clic abre la conversación en el mensaje encontrado.
+
 ## Grupos
 
 Con el permiso **Crear grupos**, el botón **Nuevo grupo** de la pestaña Conversaciones crea una conversación con varias personas: dele un nombre y luego
@@ -46,6 +48,7 @@ Cada uno puede **salir** de un grupo. Esta elección se conserva: un grupo que s
 La rueda dentada del panel abre sus ajustes:
 
 - **Sonidos**: desactivarlos, ajustar el volumen de cada uno de los tres sonidos: mensaje directo, grupo e hilo de ficha, mención de usted (botón Escuchar).
+- **Notificaciones**: una notificación del navegador cuando Dolibarr no está en primer plano (el navegador pide su permiso una vez). Ninguna con el estado Ocupado o De vacaciones.
 - **Burbuja**: moverla, plegarla en el borde, devolverla a su lugar. Plegada, se convierte en una pestaña en el borde de la pantalla: un clic abre la mensajería, arrástrela a lo largo del borde para colocarla, y « Desplegar la burbuja » (clic derecho) la vuelve redonda.
 
 Mantenga pulsada la tecla **Esc**: la burbuja y la mensajería se desvanecen para ver la página, y vuelven al soltarla (nada se cierra).
@@ -75,6 +78,7 @@ Si otro módulo pone una burbuja en la misma esquina, ambas se colocan una al la
 - **Mensajes que un usuario puede enviar por minuto**: protección contra un envío en bucle (20 por defecto).
 - **Distancia de la burbuja** al borde izquierdo y a la parte inferior de la pantalla (20 px por defecto).
 - **Mostrar la presencia de los compañeros**: No para que nadie vea el estado de los demás.
+- **Conservar los mensajes de las conversaciones y grupos** (1 año por defecto) y **de los hilos de las fichas** (sin límite por defecto): cada noche una tarea programada elimina los mensajes más antiguos y sus archivos; una conversación vaciada conserva sus miembros.
 - **Los usuarios pueden mover la burbuja**: No para imponer su lugar (cada uno puede seguir plegándola).
 
 ## Permisos

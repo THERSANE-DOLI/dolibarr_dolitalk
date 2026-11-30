@@ -234,3 +234,26 @@ DoliTalkErrorTooMany = %s archivos como máximo por mensaje.
 DoliTalkErrorUploadOff = El envío de archivos está desactivado en la configuración de Dolibarr.
 DoliTalkErrorUpload = No se ha podido recibir el archivo (rechazado por Dolibarr o por su antivirus). No se ha enviado nada.
 DoliTalkDropHere = Suelte los archivos para adjuntarlos
+
+# Search, notifications, retention (lot T5)
+DoliTalkSearchMessages = Buscar en mis conversaciones
+DoliTalkSearching = Buscando...
+DoliTalkNoResult = Nada encontrado para « %s ».
+DoliTalkNotifications = Notificaciones
+DoliTalkNotificationsOn = Mostrar una notificación del navegador cuando Dolibarr no está en primer plano
+DoliTalkNotificationsHelp = El navegador le pide una vez su permiso. No se muestra nada cuando está ocupado o de vacaciones.
+DoliTalkNotificationsDenied = El navegador rechaza las notificaciones para este sitio: autorícelas en los ajustes del sitio (candado de la barra de direcciones).
+DoliTalkNotificationsUnsupported = Este navegador no muestra notificaciones.
+DoliTalkMentionedIn = Le han mencionado: %s
+DoliTalkKeepForever = Sin límite
+DoliTalkKeepDays90 = 3 meses
+DoliTalkKeepDays180 = 6 meses
+DoliTalkKeepDays365 = 1 año
+DoliTalkKeepDays730 = 2 años
+DoliTalkKeepDays1825 = 5 años
+DoliTalkSetupRetention = Conservar los mensajes de las conversaciones y grupos
+DoliTalkSetupRetentionHelp = Los mensajes más antiguos y sus archivos se eliminan cada noche. 1 año por defecto. Una conversación vaciada conserva sus miembros.
+DoliTalkSetupRetentionThreads = Conservar los mensajes de los hilos de las fichas
+DoliTalkSetupRetentionThreadsHelp = Sin límite por defecto: cuentan la historia del objeto.
+DoliTalkCronRetention = DoliTalk: eliminar los mensajes conservados demasiado tiempo
+DoliTalkCronRetentionHelp = Duraciones ajustadas en la configuración de DoliTalk (conversaciones y grupos, hilos de las fichas).

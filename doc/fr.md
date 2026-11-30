@@ -30,6 +30,8 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 - **Panneau fermé** : le portrait de votre collègue apparaît au-dessus de la bulle, avec son nombre de messages. Au survol, les portraits s'écartent et montrent les noms ; un clic ouvre la discussion. Pour fermer un portrait sans lire, restez une seconde dessus (ou appuyez sur Maj) et cliquez sur la croix : la discussion reste non lue. Les portraits restent d'une page à l'autre.
 - **Son** : un son prévient d'un message que vous ne voyez pas arriver. Il ne sonne qu'une fois, dans l'onglet que vous regardez (sinon le dernier utilisé), même avec plusieurs onglets Dolibarr ouverts. Le navigateur ne joue un son qu'après un premier clic dans la page.
 
+**Rechercher** : le champ en haut de Discussions cherche dans vos messages directs, vos groupes et les fils de fiches que vous suivez (deux lettres au moins, un nom trouve aussi ses mentions). Un clic ouvre la discussion sur le message trouvé.
+
 ## Groupes
 
 Avec le droit **Créer des groupes**, le bouton **Nouveau groupe** de l'onglet Discussions crée une discussion à plusieurs : donnez-lui un nom, puis
@@ -46,6 +48,7 @@ Chacun peut **quitter** un groupe. Ce choix est retenu : un groupe qui suit un g
 La roue dentée du panneau ouvre vos réglages :
 
 - **Sons** : les couper, et régler le volume de chacun des trois sons : message direct, groupe et fil de fiche, mention de vous (bouton Écouter).
+- **Notifications** : une notification du navigateur quand Dolibarr n'est pas au premier plan (le navigateur demande votre accord une fois). Rien avec le statut Occupé ou En congé.
 - **Bulle** : la déplacer, la replier sur le bord, la remettre à sa place. Repliée, elle devient une languette au bord de l'écran : un clic ouvre la messagerie, on la fait glisser le long du bord pour la placer, et « Déplier la bulle » (clic droit) la remet en rond.
 
 Maintenez la touche **Échap** : la bulle et la messagerie s'effacent le temps de voir la page, et reviennent au relâchement (rien n'est fermé).
@@ -75,6 +78,7 @@ Si un autre module pose une bulle dans le même coin, les deux se rangent côte 
 - **Messages qu'un utilisateur peut envoyer par minute** : protection contre un envoi en boucle (20 par défaut).
 - **Distance de la bulle** au bord gauche et au bas de l'écran (20 px par défaut).
 - **Afficher la présence des collègues** : Non pour que personne ne voie le statut des autres.
+- **Conserver les messages des discussions et des groupes** (1 an par défaut) et **des fils des fiches** (sans limite par défaut) : chaque nuit, une tâche planifiée supprime les messages plus anciens et leurs fichiers ; une discussion vidée garde ses membres.
 - **Les utilisateurs peuvent déplacer la bulle** : Non pour imposer sa place (chacun peut toujours la replier).
 
 ## Droits

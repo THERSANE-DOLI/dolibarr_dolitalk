@@ -149,6 +149,11 @@ class DoliTalkAttachTest extends DoliTalkTestCase
 		$msg = new DoliTalkMessage($this->db);
 		$thread = $this->thread();
 		$a = $this->users['a'];
+		$root = DoliTalkFile::root();
+		if (is_dir($root) && !is_writable($root)) {
+			// Made by the web server: the command line user may not write in it (test instance only)
+			$this->markTestSkipped('Directory of the documents of DoliTalk not writable from the command line');
+		}
 		$mid = $msg->post($a, $thread, 'Plan attached');
 		// A file as store() leaves it (the move of an upload is not possible from the command line)
 		$dir = DoliTalkFile::dir((int) $thread->rowid, $mid);

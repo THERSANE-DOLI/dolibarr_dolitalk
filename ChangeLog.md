@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.7
+
+- NEW : Search, notifications, retention (lot T5) - 0.7.0 (reactivate the module: planned job)
+  - Search in his direct messages, groups and followed threads, results highlighted, a click opens the message
+  - Notifications of the browser when Dolibarr is not in front, asked by each user (silent, none while busy)
+  - Messages kept 1 year in conversations and groups, without limit in card threads by default (two settings)
+
 ## 0.6
 
 - FIX : Quotes without the coloured border, a faint quote mark behind instead - 0.6.1

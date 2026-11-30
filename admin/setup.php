@@ -67,6 +67,7 @@ require_once __DIR__.'/../lib/dolitalk.lib.php';
 require_once __DIR__.'/../class/dolitalkaccess.class.php';
 require_once __DIR__.'/../class/dolitalkprefs.class.php';
 require_once __DIR__.'/../class/dolitalkpresence.class.php';
+require_once __DIR__.'/../class/dolitalkretention.class.php';
 require_once __DIR__.'/../core/modules/modDoliTalk.class.php';
 
 $langs->loadLangs(array('admin', 'dolitalk@dolitalk'));
@@ -97,6 +98,19 @@ $item = $formSetup->newItem('TALK_PRESENCE')->setAsSelect(array('1' => $langs->t
 $item->nameText = $langs->trans('DoliTalkSetupPresence');
 $item->helpText = $langs->trans('DoliTalkSetupPresenceHelp');
 $item->defaultFieldValue = '1';
+// How long messages are kept: two durations (lot T5)
+$keep = array();
+foreach (DoliTalkRetention::CHOICES as $days) {
+	$keep[(string) $days] = $days ? $langs->trans('DoliTalkKeepDays'.$days) : $langs->trans('DoliTalkKeepForever');
+}
+$item = $formSetup->newItem('TALK_RETENTION_DAYS')->setAsSelect($keep);
+$item->nameText = $langs->trans('DoliTalkSetupRetention');
+$item->helpText = $langs->trans('DoliTalkSetupRetentionHelp');
+$item->defaultFieldValue = '365';
+$item = $formSetup->newItem('TALK_RETENTION_THREADS_DAYS')->setAsSelect($keep);
+$item->nameText = $langs->trans('DoliTalkSetupRetentionThreads');
+$item->helpText = $langs->trans('DoliTalkSetupRetentionThreadsHelp');
+$item->defaultFieldValue = '0';
 $item = $formSetup->newItem('TALK_BUBBLE_X');
 $item->nameText = $langs->trans('DoliTalkSetupBubbleX');
 $item->helpText = $langs->trans('DoliTalkSetupBubbleXHelp');
@@ -129,6 +143,10 @@ if ($action == 'update') {
 	}
 	dolibarr_set_const($db, 'TALK_BUBBLE_MOVE', GETPOSTINT('TALK_BUBBLE_MOVE') ? '1' : '0', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_PRESENCE', GETPOSTINT('TALK_PRESENCE') ? '1' : '0', 'chaine', 0, '', 0);
+	foreach (array('TALK_RETENTION_DAYS', 'TALK_RETENTION_THREADS_DAYS') as $k) {
+		$days = GETPOSTINT($k);
+		dolibarr_set_const($db, $k, (string) (in_array($days, DoliTalkRetention::CHOICES, true) ? $days : 0), 'chaine', 0, '', 0);
+	}
 }
 // On by default: shown as such until the administrator changes it
 $formSetup->items['TALK_THREADS']->fieldValue = DoliTalkAccess::threadsOn() ? '1' : '0';
@@ -138,6 +156,8 @@ $formSetup->items['TALK_BUBBLE_X']->fieldValue = (string) $place['x'];
 $formSetup->items['TALK_BUBBLE_Y']->fieldValue = (string) $place['y'];
 $formSetup->items['TALK_BUBBLE_MOVE']->fieldValue = DoliTalkPrefs::canMove() ? '1' : '0';
 $formSetup->items['TALK_PRESENCE']->fieldValue = DoliTalkPresence::shown() ? '1' : '0';
+$formSetup->items['TALK_RETENTION_DAYS']->fieldValue = (string) DoliTalkRetention::days(false);
+$formSetup->items['TALK_RETENTION_THREADS_DAYS']->fieldValue = (string) DoliTalkRetention::days(true);
 
 
 /*

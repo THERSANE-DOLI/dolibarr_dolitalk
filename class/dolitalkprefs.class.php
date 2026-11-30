@@ -103,7 +103,8 @@ class DoliTalkPrefs
 			}
 			$out = array('v' => $v['v'], 'h' => $v['h'], 'x' => min(5000, max(0, (int) ($v['x'] ?? 0))), 'y' => min(5000, max(0, (int) ($v['y'] ?? 0))), 'fold' => empty($v['fold']) ? 0 : 1);
 		} else {
-			$out = array('on' => empty($v['on']) ? 0 : 1);
+			// notify: notifications of the browser, asked by the user himself (off by default, lot T5)
+			$out = array('on' => empty($v['on']) ? 0 : 1, 'notify' => empty($v['notify']) ? 0 : 1);
 			foreach (self::SOUNDS as $sound => $default) {
 				$out[$sound] = min(100, max(0, isset($v[$sound]) ? (int) $v[$sound] : $default));
 			}
@@ -148,7 +149,7 @@ class DoliTalkPrefs
 				$bubble = self::adminPlace() + array('fold' => $bubble['fold']);
 			}
 		}
-		$sounds = array('on' => 1) + self::SOUNDS;
+		$sounds = array('on' => 1, 'notify' => 0) + self::SOUNDS;
 		$raw = isset($user->conf->TALK_SOUNDS) ? (string) $user->conf->TALK_SOUNDS : '';
 		if ($raw !== '') {
 			$clean = self::check('sounds', $raw);

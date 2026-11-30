@@ -234,3 +234,26 @@ DoliTalkErrorTooMany = %s fichiers au plus par message.
 DoliTalkErrorUploadOff = L'envoi de fichiers est désactivé dans la configuration de Dolibarr.
 DoliTalkErrorUpload = Le fichier n'a pas pu être reçu (refusé par Dolibarr ou par son antivirus). Rien n'a été envoyé.
 DoliTalkDropHere = Déposez les fichiers pour les joindre
+
+# Search, notifications, retention (lot T5)
+DoliTalkSearchMessages = Rechercher dans mes discussions
+DoliTalkSearching = Recherche...
+DoliTalkNoResult = Rien trouvé pour « %s ».
+DoliTalkNotifications = Notifications
+DoliTalkNotificationsOn = Afficher une notification du navigateur quand Dolibarr n'est pas au premier plan
+DoliTalkNotificationsHelp = Le navigateur vous demande une fois votre accord. Rien ne s'affiche avec le statut Occupé ou En congé.
+DoliTalkNotificationsDenied = Le navigateur refuse les notifications pour ce site : autorisez-les dans les paramètres du site (cadenas de la barre d'adresse).
+DoliTalkNotificationsUnsupported = Ce navigateur n'affiche pas de notifications.
+DoliTalkMentionedIn = On vous mentionne : %s
+DoliTalkKeepForever = Sans limite
+DoliTalkKeepDays90 = 3 mois
+DoliTalkKeepDays180 = 6 mois
+DoliTalkKeepDays365 = 1 an
+DoliTalkKeepDays730 = 2 ans
+DoliTalkKeepDays1825 = 5 ans
+DoliTalkSetupRetention = Conserver les messages des discussions et des groupes
+DoliTalkSetupRetentionHelp = Les messages plus anciens et leurs fichiers sont supprimés chaque nuit. 1 an par défaut. Une discussion vidée garde ses membres.
+DoliTalkSetupRetentionThreads = Conserver les messages des fils des fiches
+DoliTalkSetupRetentionThreadsHelp = Sans limite par défaut : ils racontent l'histoire de l'objet.
+DoliTalkCronRetention = DoliTalk : supprimer les messages conservés trop longtemps
+DoliTalkCronRetentionHelp = Durées réglées dans la configuration de DoliTalk (discussions et groupes, fils des fiches).

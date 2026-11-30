@@ -97,7 +97,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, direct: 70, group: 50, mention: 80 }, ctxJson('prefs.sounds') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80 }, ctxJson('prefs.sounds') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -114,6 +114,9 @@
 		// Screen of a group: its id, what the server said, where « Back » goes (talks, groupsall, conv)
 		group: { id: 0, info: null, back: 'talks', conv: null },
 		oldTalksOpen: false,
+		// Search in his conversations (lot T5): text typed, results
+		talkSearch: '',
+		hits: null,
 	};
 	let ui = null;
 	// « @ » in the field of the conversation (made with the panel)
@@ -761,6 +764,35 @@
 		rung.add(m);
 		tell('rung', { m });
 		ring(c, kind === 'direct' || kind === 'mention' ? kind : 'group');
+		systemNotice(c, kind);
+	}
+	/**
+	 * Notification of the browser (asked by the user in his settings): only when he does not look at Dolibarr, shown
+	 * by the one tab chosen for the sound, silent (the sound comes from DoliTalk). A click brings him to it.
+	 */
+	function systemNotice(c, kind) {
+		if (!S.prefs.sounds.notify || !('Notification' in window) || Notification.permission !== 'granted' || (!document.hidden && document.hasFocus())) {
+			return;
+		}
+		const entry = summaryEntry(c);
+		const conv = convById(c);
+		const name = entry ? (entry.type === 'direct' ? person(entry.with).name : entry.label) : (conv ? titleOf(conv) : 'DoliTalk');
+		let body = '';
+		if (entry && entry.last) {
+			const who = entry.type !== 'direct' && entry.last.u ? person(entry.last.u).name + ' : ' : '';
+			body = who + (entry.last.text ? plainText(entry.last.text) : (entry.last.files ? t('DoliTalkFilesCount', entry.last.files) : ''));
+		}
+		try {
+			const n = new Notification(kind === 'mention' ? t('DoliTalkMentionedIn', name) : name, { body: body.slice(0, 180), tag: 'dolitalk-' + c, silent: true });
+			n.onclick = () => {
+				window.focus();
+				n.close();
+				removeHead(c);
+				openEntry(c);
+			};
+		} catch (e) {
+			// Notifications refused by this browser
+		}
 	}
 
 	// ---------- Status and presence (§5.6 of the analysis) ----------
@@ -2726,8 +2758,113 @@
 			side.appendChild(el('div', 'dolitalk-rows'));
 			renderPeople();
 		} else {
+			// Search in his conversations: the field stays while the list is drawn again under it
+			const field = el('input', 'dolitalk-search dolitalk-talksearch');
+			field.type = 'search';
+			field.placeholder = t('DoliTalkSearchMessages');
+			field.setAttribute('aria-label', t('DoliTalkSearchMessages'));
+			field.value = S.talkSearch;
+			let timer = 0;
+			field.addEventListener('input', () => {
+				clearTimeout(timer);
+				timer = setTimeout(() => searchTalks(field.value), 300);
+			});
+			field.addEventListener('keyup', (e) => {
+				// A brief Escape empties the search first, then closes the panel
+				if (e.key === 'Escape' && S.escShort && field.value) {
+					e.stopPropagation();
+					field.value = '';
+					searchTalks('');
+				}
+			});
+			side.appendChild(field);
 			side.appendChild(el('div', 'dolitalk-rows'));
 			renderTalks();
+		}
+	}
+	async function searchTalks(text) {
+		const q = String(text || '').trim();
+		S.talkSearch = q;
+		if (q.length < 2) {
+			S.hits = null;
+			renderTalks();
+			return;
+		}
+		try {
+			const r = await call('search', { q });
+			if (S.talkSearch !== q) {
+				return;
+			}
+			Object.assign(S.people, r.people || {});
+			S.hits = r.results || [];
+		} catch (e) {
+			fail(e);
+			S.hits = [];
+		}
+		renderTalks();
+	}
+	/** Text with what was searched stressed (built node by node) */
+	function marked(text, q) {
+		const frag = document.createDocumentFragment();
+		const low = text.toLowerCase();
+		const needle = q.toLowerCase();
+		let at = 0;
+		let i;
+		while (needle && (i = low.indexOf(needle, at)) >= 0) {
+			frag.appendChild(document.createTextNode(text.slice(at, i)));
+			frag.appendChild(el('mark', 'dolitalk-mark', text.slice(i, i + needle.length)));
+			at = i + needle.length;
+		}
+		frag.appendChild(document.createTextNode(text.slice(at)));
+		return frag;
+	}
+	function renderHits(box) {
+		if (!S.hits) {
+			box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkSearching')));
+			return;
+		}
+		if (!S.hits.length) {
+			box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoResult', S.talkSearch)));
+			return;
+		}
+		S.hits.forEach((h, i) => {
+			const b = rowButton('dolitalk-hit', { 'data-hit': String(i) });
+			b.appendChild(h.type === 'direct' ? photoWithDot(person(h.with).photo, h.with) : groupPhoto(h.type === 'object' ? 'fa-file-alt' : 'fa-users'));
+			const mid = el('span', 'dolitalk-rowmain');
+			const top = el('span', 'dolitalk-rowtop');
+			top.appendChild(el('span', 'dolitalk-rowname', h.type === 'direct' ? person(h.with).name : h.label));
+			top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(h.at)));
+			mid.appendChild(top);
+			const txt = el('span', 'dolitalk-hittext');
+			txt.appendChild(document.createTextNode((h.u === me ? t('DoliTalkYou') : person(h.u).name.split(' ')[0]) + ' : '));
+			txt.appendChild(marked(plainText(h.text), S.talkSearch));
+			mid.appendChild(txt);
+			b.appendChild(mid);
+			box.appendChild(b);
+		});
+	}
+	/** A result: its conversation opened on the message (the thread of a card: its card) */
+	async function openHit(h) {
+		if (h.type === 'object') {
+			if (S.card && S.card.id === h.c) {
+				await toggle(true);
+				selectTab('card');
+			} else if (h.url) {
+				window.location.href = h.url + '#dolitalk';
+			}
+			return;
+		}
+		const conv = convFor(h.c, 0);
+		await openConv(conv);
+		// Older messages loaded until the one found is there
+		let pages = 0;
+		while (S.conv === conv && !conv.messages.has(h.m) && conv.more && pages < 20) {
+			await loadOlder(conv).catch(() => {});
+			pages++;
+		}
+		if (S.conv === conv) {
+			renderMessages(false);
+			showMessage(h.m);
 		}
 	}
 	function rowButton(cls, attrs) {
@@ -2742,6 +2879,10 @@
 			return;
 		}
 		box.textContent = '';
+		if (S.talkSearch.length >= 2) {
+			renderHits(box);
+			return;
+		}
 		// Groups: make one, or see all of them (right « Manage all the groups »)
 		if (can.groupsCreate || can.groupsManage) {
 			const bar = el('div', 'dolitalk-talksbar');
@@ -2894,6 +3035,13 @@
 		if (!b) {
 			return;
 		}
+		if (b.hasAttribute('data-hit')) {
+			const h = (S.hits || [])[parseInt(b.getAttribute('data-hit'), 10)];
+			if (h) {
+				openHit(h);
+			}
+			return;
+		}
 		const g = parseInt(b.getAttribute('data-group'), 10) || 0;
 		if (g) {
 			openGroup(g, S.tab === 'groupsall' ? 'groupsall' : 'talks');
@@ -2956,6 +3104,32 @@
 			});
 			saveSounds();
 		});
+		// Notifications of the browser: off until the user asks for them (the browser asks him too)
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkNotifications')));
+		if (!('Notification' in window)) {
+			side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkNotificationsUnsupported')));
+		} else {
+			const nrow = el('label', 'dolitalk-setrow');
+			const nbox = el('input');
+			nbox.type = 'checkbox';
+			nbox.checked = !!p.notify && Notification.permission === 'granted';
+			nrow.appendChild(nbox);
+			nrow.appendChild(el('span', '', t('DoliTalkNotificationsOn')));
+			side.appendChild(nrow);
+			const nhelp = el('p', 'dolitalk-sethelp opacitymedium', t(Notification.permission === 'denied' ? 'DoliTalkNotificationsDenied' : 'DoliTalkNotificationsHelp'));
+			side.appendChild(nhelp);
+			nbox.addEventListener('change', async () => {
+				if (nbox.checked && Notification.permission !== 'granted') {
+					const answer = await Notification.requestPermission().catch(() => 'denied');
+					if (answer !== 'granted') {
+						nbox.checked = false;
+						nhelp.textContent = t('DoliTalkNotificationsDenied');
+					}
+				}
+				p.notify = nbox.checked ? 1 : 0;
+				saveSounds();
+			});
+		}
 		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkBubble')));
 		const acts = el('div', 'dolitalk-setacts');
 		const place = currentPlace();

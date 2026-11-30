@@ -2197,3 +2197,25 @@ a.dolitalk-filecard:hover {
 		animation: none;
 	}
 }
+
+/* ---------- Search in his conversations (lot T5) ---------- */
+
+.dolitalk-side .dolitalk-talksearch {
+	flex: 0 0 auto;
+	margin: 8px 10px 4px;
+}
+.dolitalk-hittext {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	font-size: 0.9em;
+	opacity: 0.85;
+}
+.dolitalk-mark {
+	padding: 0 1px;
+	border-radius: 3px;
+	background: color-mix(in srgb, #e0a800 35%, transparent);
+	color: inherit;
+	font-weight: 600;
+}

@@ -30,6 +30,8 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 - **Panel closed**: the portrait of your colleague appears above the bubble, with their number of messages. On hover the portraits spread out and show the names; a click opens the conversation. To close a portrait without reading, stay a second on it (or press Shift) and click the cross: the conversation stays unread. The portraits stay from one page to the next.
 - **Sound**: a sound tells of a message you do not see arrive. It plays only once, in the tab you look at (else the last one used), even with several Dolibarr tabs open. The browser plays a sound only after a first click in the page.
 
+**Search**: the field at the top of Conversations searches your direct messages, your groups and the threads of cards you follow (two letters at least, a name also finds its mentions). A click opens the conversation on the message found.
+
 ## Groups
 
 With the right **Create groups**, the button **New group** of the tab Conversations makes a conversation with several people: give it a name, then
@@ -46,6 +48,7 @@ Everyone can **leave** a group. This choice is kept: a group following a group o
 The cog of the panel opens your settings:
 
 - **Sounds**: turn them off, set the volume of each of the three sounds: direct message, group and card thread, mention of you (Listen button).
+- **Notifications**: a notification of the browser when Dolibarr is not in front (the browser asks for your permission once). None with the status Busy or On leave.
 - **Bubble**: move it, fold it on the edge, put it back at its place. Folded, it becomes a tab at the edge of the screen: a click opens the messaging, drag it along the edge to place it, and « Unfold the bubble » (right click) makes it round again.
 
 Hold the **Escape** key: the bubble and the messaging fade away to see the page, and come back when released (nothing is closed).
@@ -75,6 +78,7 @@ If another module puts a bubble in the same corner, both line up side by side, a
 - **Messages a user may send per minute**: protection against sending in a loop (20 by default).
 - **Distance of the bubble** to the left edge and to the bottom of the screen (20 px by default).
 - **Show the presence of the colleagues**: No so that nobody sees the status of the others.
+- **Keep the messages of the conversations and groups** (1 year by default) and **of the threads of the cards** (without limit by default): every night a planned job removes older messages and their files; an emptied conversation keeps its members.
 - **Users may move the bubble**: No to impose its place (everyone can still fold it).
 
 ## Rights
