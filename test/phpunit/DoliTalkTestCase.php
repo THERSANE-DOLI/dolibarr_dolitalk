@@ -109,6 +109,8 @@ abstract class DoliTalkTestCase extends TestCase
 		$this->db->query("DELETE FROM ".$p."user WHERE login LIKE 'dttest%'");
 		$this->db->query("DELETE FROM ".$p."talk_conversation WHERE type = 'object' AND elementtype = 'societe' AND fk_element IN (SELECT rowid FROM ".$p."societe WHERE nom LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."societe WHERE nom LIKE 'dttest%'");
+		// Objects found by their reference (lot T4a)
+		$this->db->query("DELETE FROM ".$p."product WHERE ref LIKE 'DTTEST%'");
 	}
 
 	/**

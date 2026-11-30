@@ -18,6 +18,10 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 - Jeder kann seine eigenen Nachrichten ändern oder löschen (Maus über die Nachricht). Eine gelöschte Nachricht hinterlässt den Vermerk « Nachricht gelöscht ».
 - Mit dem Modul **Echtzeit** im Modus Sofort wird « X schreibt… » angezeigt, während Ihr Kollege tippt.
 - Die Glocke im Kopf schaltet eine Unterhaltung **stumm**: kein Ton und kein Porträt, ihre Nachrichten werden grau gezählt.
+- Auf eine Nachricht **antworten** (Maus über die Nachricht, Pfeil): sie wird über Ihrer Antwort zitiert; ein Klick auf das Zitat führt zur Nachricht zurück.
+- Einen Kollegen **erwähnen**: tippen Sie **@** und den Anfang seines Namens und wählen Sie ihn aus (Pfeile und Eingabe, oder Klick). Er hört den Ton « Erwähnung », auch wenn die Unterhaltung stumm ist. Im Verlauf einer Karte werden nur Kollegen angeboten, die diese Karte öffnen dürfen; ein erwähnter Kollege folgt danach dem Verlauf.
+- Eine **Referenz** nach **#** (#PR2611-0042, #CO2611-0001, eine Produktreferenz…) wird zu einem Link auf ihre Karte für alle, die sie öffnen dürfen; für die anderen bleibt sie Text.
+- Die **Verläufe von Karten**, in denen Sie geschrieben haben oder erwähnt wurden, erscheinen unter Unterhaltungen; ein Klick öffnet die Karte mit ihrem Verlauf. Die Glocke im Kopf des Verlaufs beendet oder erneuert das Folgen.
 
 ## Wenn eine Nachricht ankommt
 
@@ -39,7 +43,7 @@ Jeder kann eine Gruppe **verlassen**. Diese Wahl bleibt bestehen: eine Gruppe, d
 
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:
 
-- **Töne**: ausschalten, Lautstärke für Direktnachrichten und für Verläufe von Karten einstellen (Schaltfläche Anhören).
+- **Töne**: ausschalten, Lautstärke jedes der drei Töne einstellen: Direktnachricht, Gruppe und Kartenverlauf, Erwähnung von Ihnen (Schaltfläche Anhören).
 - **Blase**: verschieben, am Rand einklappen, an ihren Platz zurücksetzen. Eingeklappt wird sie zu einer Lasche am Bildschirmrand: Ein Klick öffnet den Nachrichtendienst, am Rand entlang ziehen, um sie zu platzieren, « Blase ausklappen » (Rechtsklick) macht sie wieder rund.
 
 Halten Sie die **Esc**-Taste gedrückt: Blase und Nachrichtendienst blenden sich aus, um die Seite zu sehen, und kehren beim Loslassen zurück (nichts wird geschlossen).

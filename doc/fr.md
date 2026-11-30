@@ -18,6 +18,10 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 - Chacun peut modifier ou supprimer ses propres messages (survol du message). Un message supprimé laisse la mention « Message supprimé ».
 - Avec le module **Temps réel** en mode Instantané, « X écrit… » s'affiche pendant que votre collègue tape.
 - La cloche de l'en-tête met une discussion **en sourdine** : ni son ni portrait pour elle, ses messages restent comptés en gris.
+- **Répondre** à un message (survol du message, flèche) : il s'affiche cité au-dessus de votre réponse ; un clic sur la citation remonte au message.
+- **Mentionner** un collègue : tapez **@** puis le début de son nom et choisissez-le (flèches et Entrée, ou clic). Il entend le son « Mention » même si la discussion est en sourdine. Sur le fil d'une fiche, seuls les collègues qui peuvent ouvrir cette fiche sont proposés ; un collègue mentionné suit ensuite le fil.
+- Une **référence** précédée de **#** (#PR2611-0042, #CO2611-0001, une référence de produit…) devient un lien vers sa fiche pour ceux qui ont le droit de l'ouvrir ; pour les autres, elle reste du texte.
+- Les **fils des fiches** où vous avez écrit ou été mentionné apparaissent dans Discussions ; un clic ouvre la fiche avec son fil. La cloche de l'en-tête du fil arrête ou reprend ce suivi.
 
 ## Quand un message arrive
 
@@ -39,7 +43,7 @@ Chacun peut **quitter** un groupe. Ce choix est retenu : un groupe qui suit un g
 
 La roue dentée du panneau ouvre vos réglages :
 
-- **Sons** : les couper, et régler le volume du son des messages directs et de celui des fils de fiches (bouton Écouter).
+- **Sons** : les couper, et régler le volume de chacun des trois sons : message direct, groupe et fil de fiche, mention de vous (bouton Écouter).
 - **Bulle** : la déplacer, la replier sur le bord, la remettre à sa place. Repliée, elle devient une languette au bord de l'écran : un clic ouvre la messagerie, on la fait glisser le long du bord pour la placer, et « Déplier la bulle » (clic droit) la remet en rond.
 
 Maintenez la touche **Échap** : la bulle et la messagerie s'effacent le temps de voir la page, et reviennent au relâchement (rien n'est fermé).

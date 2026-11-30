@@ -30,6 +30,14 @@ require_once __DIR__.'/../lib/dolitalk.lib.php';
  *
  * Events of the real time service (code « talk », numbers only, the text never goes through it): msg, edit, del,
  * read, mute, to the personal topics of the members of the conversation; typing, short-lived, by the push service only.
+ *
+ * Inside the text (lot T4a):
+ * - a mention is stored as « @{id of the user} » and shown with his name. Only users who may read the conversation
+ *   can be mentioned (rights checked for the user mentioned, not for the author): its members for a direct
+ *   conversation or a group; for the thread of a card, users with the right of the threads who may read the object.
+ *   A user mentioned in a thread follows it (it shows in his list « Conversations »);
+ * - « #reference » of an object stays as typed: DoliTalkRefs tells each reader whether he may open its card;
+ * - a reply points to the message it answers (fk_reply_to), shown quoted above it.
  */
 class DoliTalkMessage
 {
@@ -39,10 +47,22 @@ class DoliTalkMessage
 	/** Messages given back by one call at most */
 	const PAGE = 50;
 
+	/** A mention in a text */
+	const MENTION_RE = '/@\{(\d{1,10})\}/';
+
+	/** Mentions in one message at most */
+	const MAX_MENTIONS = 20;
+
+	/** Length of the quote of the message answered */
+	const QUOTE_LENGTH = 140;
+
+	/** @var int[] Users who may not be mentioned, after a refusal (error 'mention') */
+	public $denied = array();
+
 	/** @var DoliDB */
 	protected $db;
 
-	/** @var string Error code: empty, too_long, rate, not_found, not_yours, sql */
+	/** @var string Error code: empty, too_long, rate, not_found, not_yours, mention, reply, sql */
 	public $error = '';
 
 	/**
@@ -79,13 +99,15 @@ class DoliTalkMessage
 	 * Write a message
 	 *
 	 * @param User   $user           Author
-	 * @param object $conversation   Row of the conversation (rowid, type)
+	 * @param object $conversation   Row of the conversation (rowid, type, elementtype, fk_element)
 	 * @param string $text           Text
+	 * @param int    $replyTo        Message of the same conversation it answers (0: none)
 	 * @return int                   Id of the message, < 0 on error ($this->error)
 	 */
-	public function post(User $user, $conversation, $text)
+	public function post(User $user, $conversation, $text, $replyTo = 0)
 	{
 		$this->error = '';
+		$this->denied = array();
 		$text = self::clean($text);
 		if ($text === '') {
 			$this->error = 'empty';
@@ -93,6 +115,15 @@ class DoliTalkMessage
 		}
 		if (dol_strlen($text) > self::MAX_LENGTH) {
 			$this->error = 'too_long';
+			return -1;
+		}
+		$mentioned = $this->checkMentions($user, $conversation, $text);
+		if ($mentioned === null) {
+			return -1;
+		}
+		$replyTo = (int) $replyTo;
+		if ($replyTo > 0 && !$this->fetchOne((int) $conversation->rowid, $replyTo)) {
+			$this->error = 'reply';
 			return -1;
 		}
 		$p = $this->db->prefix();
@@ -103,7 +134,7 @@ class DoliTalkMessage
 		}
 		$cid = (int) $conversation->rowid;
 		$this->db->begin();
-		$sql = "INSERT INTO ".$p."talk_message (fk_conversation, fk_user, body, datec) VALUES (".$cid.", ".((int) $user->id).", '".$this->db->escape($text)."', '".$this->db->idate(dol_now())."')";
+		$sql = "INSERT INTO ".$p."talk_message (fk_conversation, fk_user, body, fk_reply_to, datec) VALUES (".$cid.", ".((int) $user->id).", '".$this->db->escape($text)."', ".($replyTo > 0 ? $replyTo : "NULL").", '".$this->db->idate(dol_now())."')";
 		if (!$this->db->query($sql)) {
 			$this->error = 'sql';
 			dol_syslog(__METHOD__.' '.$this->db->lasterror(), LOG_ERR);
@@ -115,9 +146,18 @@ class DoliTalkMessage
 		$conv = new DoliTalkConversation($this->db);
 		// The author is a member from his first message, and has read what he wrote
 		$conv->markRead($cid, (int) $user->id, $mid);
+		if ($conversation->type === 'object') {
+			// Thread of a card: its author and the users mentioned follow it (list « Conversations », events)
+			$this->follow($cid, array_merge(array((int) $user->id), $mentioned));
+		}
 		$this->db->commit();
 
-		$this->ring($conversation, 'msg', array('c' => $cid, 'm' => $mid, 'u' => (int) $user->id), $user);
+		$data = array('c' => $cid, 'm' => $mid, 'u' => (int) $user->id);
+		if ($mentioned) {
+			// Who is mentioned: his sound and his head even in a muted or not followed conversation
+			$data['mn'] = $mentioned;
+		}
+		$this->ring($conversation, 'msg', $data, $user);
 
 		return $mid;
 	}
@@ -131,7 +171,7 @@ class DoliTalkMessage
 	 */
 	public function fetchOne($conversationId, $messageId)
 	{
-		$row = $this->db->getRow("SELECT rowid, fk_conversation, fk_user, body, datec, date_edit, date_delete FROM ".$this->db->prefix()."talk_message WHERE rowid = ".((int) $messageId)." AND fk_conversation = ".((int) $conversationId));
+		$row = $this->db->getRow("SELECT rowid, fk_conversation, fk_user, body, fk_reply_to, datec, date_edit, date_delete FROM ".$this->db->prefix()."talk_message WHERE rowid = ".((int) $messageId)." AND fk_conversation = ".((int) $conversationId));
 
 		return is_object($row) ? $row : null;
 	}
@@ -165,6 +205,14 @@ class DoliTalkMessage
 		if (dol_strlen($text) > self::MAX_LENGTH) {
 			$this->error = 'too_long';
 			return -1;
+		}
+		$this->denied = array();
+		$mentioned = $this->checkMentions($user, $conversation, $text);
+		if ($mentioned === null) {
+			return -1;
+		}
+		if ($mentioned && $conversation->type === 'object') {
+			$this->follow((int) $conversation->rowid, $mentioned);
 		}
 		if (!$this->db->query("UPDATE ".$this->db->prefix()."talk_message SET body = '".$this->db->escape($text)."', date_edit = '".$this->db->idate(dol_now())."' WHERE rowid = ".((int) $m->rowid))) {
 			$this->error = 'sql';
@@ -225,7 +273,7 @@ class DoliTalkMessage
 		} elseif ((int) $before > 0) {
 			$where .= " AND rowid < ".((int) $before);
 		}
-		$rows = $this->db->getRows("SELECT rowid, fk_user, body, datec, date_edit, date_delete FROM ".$this->db->prefix()."talk_message WHERE ".$where
+		$rows = $this->db->getRows("SELECT rowid, fk_user, body, fk_reply_to, datec, date_edit, date_delete FROM ".$this->db->prefix()."talk_message WHERE ".$where
 			." ORDER BY ".$order." LIMIT ".(self::PAGE + 1));
 		$rows = is_array($rows) ? $rows : array();
 		$more = count($rows) > self::PAGE;
@@ -233,10 +281,30 @@ class DoliTalkMessage
 		if ($order === 'rowid DESC') {
 			$rows = array_reverse($rows);
 		}
+		// Messages answered: a short quote (the whole text is in the conversation)
+		$quoted = array();
+		$ids = array();
+		foreach ($rows as $r) {
+			if ((int) $r->fk_reply_to > 0) {
+				$ids[] = (int) $r->fk_reply_to;
+			}
+		}
+		if ($ids) {
+			$qrows = $this->db->getRows("SELECT rowid, fk_user, body, date_delete FROM ".$this->db->prefix()."talk_message WHERE fk_conversation = ".((int) $conversationId)." AND rowid IN (".implode(',', array_unique($ids)).") LIMIT ".(self::PAGE + 1));
+			foreach (is_array($qrows) ? $qrows : array() as $q) {
+				$gone = $q->date_delete !== null;
+				$quoted[(int) $q->rowid] = array(
+					'id' => (int) $q->rowid,
+					'u' => (int) $q->fk_user,
+					'text' => $gone ? null : dol_trunc(preg_replace('/\s+/u', ' ', (string) $q->body), self::QUOTE_LENGTH, 'right', 'UTF-8', 1),
+					'deleted' => $gone,
+				);
+			}
+		}
 		$out = array();
 		foreach ($rows as $r) {
 			$deleted = $r->date_delete !== null;
-			$out[] = array(
+			$item = array(
 				'id' => (int) $r->rowid,
 				'u' => (int) $r->fk_user,
 				'at' => (int) $this->db->jdate($r->datec),
@@ -244,6 +312,11 @@ class DoliTalkMessage
 				'edited' => !$deleted && $r->date_edit !== null,
 				'deleted' => $deleted,
 			);
+			if (!$deleted && (int) $r->fk_reply_to > 0) {
+				// The message answered may have been removed since: its place stays
+				$item['reply'] = isset($quoted[(int) $r->fk_reply_to]) ? $quoted[(int) $r->fk_reply_to] : array('id' => (int) $r->fk_reply_to, 'u' => 0, 'text' => null, 'deleted' => true);
+			}
+			$out[] = $item;
 		}
 
 		return array('messages' => $out, 'more' => $more);
@@ -253,16 +326,164 @@ class DoliTalkMessage
 	 * Names and photos of the authors of some messages
 	 *
 	 * @param array<int,array<string,mixed>> $messages Messages of listing()
-	 * @return array<int,array{name:string,photo:string}>
+	 * @return array<int,array{name:string,photo:string}> Also the users mentioned and the authors quoted
 	 */
 	public function authors(array $messages)
 	{
 		$ids = array();
 		foreach ($messages as $m) {
 			$ids[] = (int) $m['u'];
+			// Names of the users mentioned and of the authors quoted
+			$ids = array_merge($ids, self::mentionIds((string) $m['text']));
+			if (!empty($m['reply'])) {
+				$ids[] = (int) $m['reply']['u'];
+				$ids = array_merge($ids, self::mentionIds((string) $m['reply']['text']));
+			}
 		}
 
-		return self::people($this->db, $ids);
+		return self::people($this->db, array_filter($ids));
+	}
+
+	/**
+	 * What a reader gets for the references of objects written in some messages (see DoliTalkRefs)
+	 *
+	 * @param User                           $user     Reader
+	 * @param array<int,array<string,mixed>> $messages Messages of listing()
+	 * @return array<string,array{e:string,url?:string}>
+	 */
+	public function refs(User $user, array $messages)
+	{
+		require_once __DIR__.'/dolitalkrefs.class.php';
+		$refs = array();
+		foreach ($messages as $m) {
+			$refs = array_merge($refs, DoliTalkRefs::find((string) $m['text']));
+		}
+
+		return (new DoliTalkRefs($this->db))->resolve($user, $refs);
+	}
+
+	// ---------- Mentions ----------
+
+	/**
+	 * @param string $text Text of a message
+	 * @return int[]       Users mentioned in it
+	 */
+	public static function mentionIds($text)
+	{
+		if (!is_string($text) || strpos($text, '@{') === false || !preg_match_all(self::MENTION_RE, $text, $m)) {
+			return array();
+		}
+
+		return array_values(array_unique(array_map('intval', $m[1])));
+	}
+
+	/**
+	 * The users mentioned in a text may all read the conversation (else nothing is written: the author is told who)
+	 *
+	 * @param User   $author       Author
+	 * @param object $conversation Row of the conversation
+	 * @param string $text         Text
+	 * @return int[]|null          Users mentioned (the author left out), null when refused ($this->denied)
+	 */
+	protected function checkMentions(User $author, $conversation, $text)
+	{
+		$ids = array_values(array_diff(self::mentionIds($text), array((int) $author->id)));
+		if (!$ids) {
+			return array();
+		}
+		if (count($ids) > self::MAX_MENTIONS) {
+			$this->error = 'mention';
+			$this->denied = array_slice($ids, self::MAX_MENTIONS);
+			return null;
+		}
+		$allowed = $this->mentionable($conversation, $ids);
+		$this->denied = array_values(array_diff($ids, $allowed));
+		if ($this->denied) {
+			$this->error = 'mention';
+			return null;
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Among some users, those who may be mentioned in a conversation (rights of each of them)
+	 *
+	 * @param object $conversation Row of the conversation (rowid, type, elementtype, fk_element)
+	 * @param int[]  $ids          Users
+	 * @return int[]
+	 */
+	public function mentionable($conversation, array $ids)
+	{
+		if ($conversation->type !== 'object') {
+			// Direct conversation, group: its members who may still use the messaging
+			$conv = new DoliTalkConversation($this->db);
+			return array_values(array_intersect($ids, $conv->receivers((int) $conversation->rowid, (string) $conversation->type)));
+		}
+		$out = array();
+		foreach (DoliTalkAccess::allowedUsers($this->db, $ids, 'threads') as $uid) {
+			$u = new User($this->db);
+			if ($u->fetch($uid) <= 0) {
+				continue;
+			}
+			$u->getrights();
+			// The object, as his own card would check it
+			if (DoliTalkAccess::canReadObject($u, (string) $conversation->elementtype, (int) $conversation->fk_element)) {
+				$out[] = $uid;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Users offered after « @ » in a conversation
+	 *
+	 * @param User   $user         User who writes
+	 * @param object $conversation Row of the conversation, or of the thread to come (type, elementtype, fk_element)
+	 * @param string $search       Start of a name
+	 * @param int    $limit        Users at most
+	 * @return int[]
+	 */
+	public function mentionCandidates(User $user, $conversation, $search, $limit = 8)
+	{
+		$p = $this->db->prefix();
+		$where = "u.rowid <> ".((int) $user->id);
+		foreach (preg_split('/\s+/', trim((string) $search)) as $word) {
+			if ($word === '') {
+				continue;
+			}
+			$w = $this->db->escape($this->db->escapeforlike($word));
+			$where .= " AND (u.firstname LIKE '".$w."%' OR u.lastname LIKE '".$w."%' OR u.login LIKE '".$w."%')";
+		}
+		if ($conversation->type !== 'object') {
+			$where .= " AND u.rowid IN (SELECT m.fk_user FROM ".$p."talk_member as m WHERE m.fk_conversation = ".((int) $conversation->rowid)." AND m.date_left IS NULL)";
+		}
+		// A few more than asked: some may not read the object
+		$rows = $this->db->getRows("SELECT u.rowid FROM ".$p."user as u WHERE ".$where." AND u.statut = 1 ORDER BY u.firstname, u.lastname LIMIT ".(max(1, (int) $limit) * 4));
+		$ids = array();
+		foreach (is_array($rows) ? $rows : array() as $r) {
+			$ids[] = (int) $r->rowid;
+		}
+
+		return array_slice($this->mentionable($conversation, $ids), 0, max(1, (int) $limit));
+	}
+
+	/**
+	 * Users follow the thread of a card: it shows in their list « Conversations » and they receive its events
+	 *
+	 * @param int   $conversationId Thread
+	 * @param int[] $ids            Users
+	 * @return void
+	 */
+	public function follow($conversationId, array $ids)
+	{
+		$conv = new DoliTalkConversation($this->db);
+		foreach (array_unique(array_map('intval', $ids)) as $uid) {
+			if ($uid > 0 && $conv->ensureMember((int) $conversationId, $uid) > 0) {
+				$this->db->query("UPDATE ".$this->db->prefix()."talk_member SET following = 1 WHERE fk_conversation = ".((int) $conversationId)." AND fk_user = ".$uid);
+			}
+		}
 	}
 
 	/** Colours of the initials: white text readable on each (contrast 4.5:1 at least) */

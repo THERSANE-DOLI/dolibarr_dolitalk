@@ -18,6 +18,10 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 - Cada uno puede modificar o eliminar sus propios mensajes (pasando sobre el mensaje). Un mensaje eliminado deja la mención « Mensaje eliminado ».
 - Con el módulo **Tiempo real** en modo Instantáneo, « X está escribiendo… » aparece mientras su compañero escribe.
 - La campana del encabezado **silencia** una conversación: ni sonido ni retrato, sus mensajes siguen contados en gris.
+- **Responder** a un mensaje (pasando sobre el mensaje, flecha): se cita encima de su respuesta; un clic en la cita vuelve al mensaje.
+- **Mencionar** a un compañero: escriba **@** y el principio de su nombre y elíjalo (flechas e Intro, o clic). Oye el sonido « Mención » aunque la conversación esté silenciada. En el hilo de una ficha solo se proponen los compañeros que pueden abrir esa ficha; un compañero mencionado sigue después el hilo.
+- Una **referencia** precedida de **#** (#PR2611-0042, #CO2611-0001, una referencia de producto…) se vuelve un enlace a su ficha para quien puede abrirla; para los demás sigue siendo texto.
+- Los **hilos de fichas** en los que ha escrito o ha sido mencionado aparecen en Conversaciones; un clic abre la ficha con su hilo. La campana del encabezado del hilo detiene o reanuda el seguimiento.
 
 ## Cuando llega un mensaje
 
@@ -39,7 +43,7 @@ Cada uno puede **salir** de un grupo. Esta elección se conserva: un grupo que s
 
 La rueda dentada del panel abre sus ajustes:
 
-- **Sonidos**: desactivarlos, ajustar el volumen de los mensajes directos y el de los hilos de fichas (botón Escuchar).
+- **Sonidos**: desactivarlos, ajustar el volumen de cada uno de los tres sonidos: mensaje directo, grupo e hilo de ficha, mención de usted (botón Escuchar).
 - **Burbuja**: moverla, plegarla en el borde, devolverla a su lugar. Plegada, se convierte en una pestaña en el borde de la pantalla: un clic abre la mensajería, arrástrela a lo largo del borde para colocarla, y « Desplegar la burbuja » (clic derecho) la vuelve redonda.
 
 Mantenga pulsada la tecla **Esc**: la burbuja y la mensajería se desvanecen para ver la página, y vuelven al soltarla (nada se cierra).

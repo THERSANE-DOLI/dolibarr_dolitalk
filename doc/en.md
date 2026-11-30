@@ -18,6 +18,10 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 - Everyone can change or remove their own messages (hover the message). A removed message leaves the mention « Message removed ».
 - With the module **Real time** in mode Instant, « X is writing… » is shown while your colleague types.
 - The bell of the header **mutes** a conversation: no sound and no portrait for it, its messages stay counted in grey.
+- **Reply** to a message (hover the message, arrow): it is quoted above your answer; a click on the quote goes back to the message.
+- **Mention** a colleague: type **@** then the start of their name and choose them (arrows and Enter, or click). They hear the sound « Mention » even when the conversation is muted. On the thread of a card, only the colleagues who may open this card are offered; a colleague mentioned then follows the thread.
+- A **reference** after **#** (#PR2611-0042, #CO2611-0001, a reference of a product…) becomes a link to its card for those allowed to open it; for the others it stays text.
+- The **threads of cards** where you wrote or were mentioned show in Conversations; a click opens the card with its thread. The bell of the header of the thread stops or resumes following it.
 
 ## When a message arrives
 
@@ -39,7 +43,7 @@ Everyone can **leave** a group. This choice is kept: a group following a group o
 
 The cog of the panel opens your settings:
 
-- **Sounds**: turn them off, set the volume of the sound of direct messages and of the one of card threads (Listen button).
+- **Sounds**: turn them off, set the volume of each of the three sounds: direct message, group and card thread, mention of you (Listen button).
 - **Bubble**: move it, fold it on the edge, put it back at its place. Folded, it becomes a tab at the edge of the screen: a click opens the messaging, drag it along the edge to place it, and « Unfold the bubble » (right click) makes it round again.
 
 Hold the **Escape** key: the bubble and the messaging fade away to see the page, and come back when released (nothing is closed).

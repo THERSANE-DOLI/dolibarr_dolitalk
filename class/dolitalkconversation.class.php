@@ -206,7 +206,8 @@ class DoliTalkConversation
 
 	/**
 	 * The conversations of the tab « Conversations »: direct conversations of the user with at least one message, his
-	 * groups (archived or left by himself included), the last message, the unread count
+	 * groups (archived or left by himself included), the threads of cards he follows and may still read, the last
+	 * message, the unread count
 	 *
 	 * @param User $user  User
 	 * @param int  $limit Conversations at most
@@ -220,16 +221,32 @@ class DoliTalkConversation
 		$me = (int) $user->id;
 		// Groups are listed from their creation (even without a message), archived ones and the ones he left by himself
 		// too (read only, « Join » for the latter)
-		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
+		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.fk_element, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
 			." (SELECT COUNT(x.rowid) FROM ".$p."talk_message as x WHERE x.fk_conversation = c.rowid AND x.rowid > m.fk_last_read AND x.fk_user <> ".$me." AND x.date_delete IS NULL) AS unread"
 			." FROM ".$p."talk_member as m INNER JOIN ".$p."talk_conversation as c ON c.rowid = m.fk_conversation"
 			." LEFT JOIN ".$p."talk_message as lm ON lm.rowid = c.fk_last_message"
 			." WHERE m.fk_user = ".$me." AND c.entity = ".((int) $conf->entity)
-			." AND ((c.type = 'direct' AND m.date_left IS NULL AND c.fk_last_message > 0) OR (c.type = 'group' AND (m.date_left IS NULL OR m.left_reason = 'self')))"
+			." AND ((c.type = 'direct' AND m.date_left IS NULL AND c.fk_last_message > 0) OR (c.type = 'group' AND (m.date_left IS NULL OR m.left_reason = 'self'))"
+			// Threads of cards he follows (he wrote in them or was mentioned): their card is opened from the list
+			." OR (c.type = 'object' AND m.following = 1 AND m.date_left IS NULL AND c.fk_last_message > 0))"
 			." ORDER BY COALESCE(lm.datec, c.datec) DESC LIMIT ".max(1, min(500, (int) $limit)));
 		$out = array();
 		$others = array();
+		$threads = DoliTalkAccess::can($user, 'threads');
+		$refs = null;
 		foreach (is_array($rows) ? $rows : array() as $r) {
+			$card = null;
+			if ($r->type === 'object') {
+				// The right to read the object is checked again: a thread he may no longer read is left out
+				if (!$threads || !DoliTalkAccess::canReadObject($user, (string) $r->elementtype, (int) $r->fk_element)) {
+					continue;
+				}
+				if ($refs === null) {
+					require_once __DIR__.'/dolitalkrefs.class.php';
+					$refs = new DoliTalkRefs($this->db);
+				}
+				$card = $refs->card((string) $r->elementtype, (int) $r->fk_element);
+			}
 			$with = self::otherOf($r, $me);
 			if ($with) {
 				$others[] = $with;
@@ -240,7 +257,9 @@ class DoliTalkConversation
 			$out[] = array(
 				'id' => (int) $r->rowid,
 				'type' => (string) $r->type,
-				'label' => (string) $r->label,
+				'label' => $card ? $card['label'] : (string) $r->label,
+				// Thread of a card: the card where it is read (its key is given there)
+				'url' => $card ? $card['url'] : '',
 				'with' => $with,
 				// Nothing new is counted in a group he left
 				'unread' => $left ? 0 : (int) $r->unread,
@@ -279,6 +298,23 @@ class DoliTalkConversation
 	public function setMuted($conversationId, $userId, $muted)
 	{
 		return (bool) $this->db->query("UPDATE ".$this->db->prefix()."talk_member SET muted = ".($muted ? 1 : 0)." WHERE fk_conversation = ".((int) $conversationId)." AND fk_user = ".((int) $userId)." AND date_left IS NULL");
+	}
+
+	/**
+	 * Follow the thread of a card (in the list « Conversations ») or not
+	 *
+	 * @param int  $conversationId Thread
+	 * @param int  $userId         User
+	 * @param bool $on             Followed
+	 * @return bool
+	 */
+	public function setFollowing($conversationId, $userId, $on)
+	{
+		if ($this->ensureMember($conversationId, $userId) < 0) {
+			return false;
+		}
+
+		return (bool) $this->db->query("UPDATE ".$this->db->prefix()."talk_member SET following = ".($on ? 1 : 0)." WHERE fk_conversation = ".((int) $conversationId)." AND fk_user = ".((int) $userId));
 	}
 
 	// ---------- Members ----------

@@ -30,10 +30,12 @@
  * GET  action=summary                                  conversations of the tab « Conversations », unread counts
  * GET  action=colleagues&search=                       directory of the tab « Colleagues »
  * GET  action=open|list&<target>[&before=|after=|msg=] messages
- * POST action=post&<target>&text=&token=               write (first message to a colleague: makes the conversation)
+ * POST action=post&<target>&text=[&reply=]&token=      write (first message to a colleague: makes the conversation)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
  * POST action=read&<target>&msg=&token=                read up to this message
  * POST action=mute&c=&on=&token=                       mute a conversation or not
+ * POST action=follow&<thread>&on=&token=               follow the thread of a card (list « Conversations ») or not
+ * GET  action=mentionable&<target>&search=             users who may be mentioned there
  * POST action=typing&<target>&token=                   « is writing » (mode « Instant » of the real time service)
  * POST action=prefs&name=bubble|sounds|panel&value=&token= preferences of the user (JSON)
  * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
@@ -146,7 +148,7 @@ if ($action === 'token') {
 	dolitalkReply(array('token' => currentToken()));
 }
 
-$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
+$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
@@ -383,11 +385,54 @@ function dolitalkCanReach($conversation)
 	return !$other || (bool) DoliTalkAccess::allowedUsers($db, array($other), 'messaging');
 }
 
+/**
+ * Answer of a refused message: who may not be mentioned (names given back), or the error
+ *
+ * @param DoliTalkMessage $msg Message object after the refusal
+ * @return never
+ */
+function dolitalkRefused($msg)
+{
+	global $db;
+
+	if ($msg->error === 'mention') {
+		dolitalkReply(array('error' => 'mention', 'denied' => $msg->denied, 'people' => (object) DoliTalkMessage::people($db, $msg->denied)), 400);
+	}
+	dolitalkReply(array('error' => $msg->error), $msg->error === 'rate' ? 429 : ($msg->error === 'not_found' ? 404 : ($msg->error === 'not_yours' ? 403 : 400)));
+}
+
 switch ($action) {
+	case 'mentionable':
+		// The thread of a card not written yet: the object itself tells who may read it
+		$where = $conversation ?: (object) array('rowid' => 0, 'type' => $element !== '' ? 'object' : 'direct', 'elementtype' => $element, 'fk_element' => GETPOSTINT('id'));
+		$ids = $msg->mentionCandidates($user, $where, (string) GETPOST('search', 'alphanohtml'));
+		$people = DoliTalkMessage::people($db, $ids);
+		$out = array();
+		foreach ($ids as $id) {
+			$out[] = array('id' => $id, 'name' => $people[$id]['name'], 'photo' => $people[$id]['photo']);
+		}
+		dolitalkReply(array('people' => $out));
+		// no break
+	case 'follow':
+		if ($element === '') {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		if ($isNew) {
+			if ($conv->threadFor($user, $element, GETPOSTINT('id')) < 0) {
+				dolitalkReply(array('error' => 'sql'), 500);
+			}
+			$conversation = $conv->findThread($element, GETPOSTINT('id'));
+		}
+		$on = GETPOSTINT('on') > 0;
+		if (!$conversation || !$conv->setFollowing((int) $conversation->rowid, (int) $user->id, $on)) {
+			dolitalkReply(array('error' => 'sql'), 500);
+		}
+		dolitalkReply(array('following' => $on, 'conversation' => (int) $conversation->rowid));
+		// no break
 	case 'open':
 	case 'list':
 		if ($isNew) {
-			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'gone' => false, 'archived' => false));
+			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'refs' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'following' => false, 'gone' => false, 'archived' => false));
 		}
 		$cidNow = (int) $conversation->rowid;
 		$list = $msg->listing($cidNow, GETPOSTINT('before'), GETPOSTINT('after'), GETPOSTINT('msg'));
@@ -397,11 +442,15 @@ switch ($action) {
 			'messages' => $list['messages'],
 			'more' => $list['more'],
 			'authors' => (object) $msg->authors($list['messages']),
+			// References of objects written in them: address of the card when the reader may open it
+			'refs' => (object) $msg->refs($user, $list['messages']),
 			'lastRead' => $member ? (int) $member->fk_last_read : 0,
 			'unread' => $conv->unreadCount($cidNow, (int) $user->id),
 			// A member receives the events of the conversation; the others (thread of a card) poll its unread count
 			'member' => $member && $member->date_left === null,
 			'muted' => $member && (int) $member->muted > 0,
+			// Thread of a card: shown in his list « Conversations »
+			'following' => $member && $member->date_left === null && (int) $member->following > 0,
 			// The colleague lost his access: read only
 			'gone' => !dolitalkCanReach($conversation),
 			// Archived group: read only
@@ -428,12 +477,12 @@ switch ($action) {
 		if (!$conversation) {
 			dolitalkReply(array('error' => 'sql'), 500);
 		}
-		$mid = $msg->post($user, $conversation, GETPOST('text', 'none'));
+		$mid = $msg->post($user, $conversation, GETPOST('text', 'none'), GETPOSTINT('reply'));
 		if ($mid < 0) {
-			dolitalkReply(array('error' => $msg->error), $msg->error === 'rate' ? 429 : 400);
+			dolitalkRefused($msg);
 		}
 		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
-		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'lastRead' => $mid));
+		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'refs' => (object) $msg->refs($user, $list['messages']), 'lastRead' => $mid, 'following' => $element !== ''));
 		// no break
 	case 'change':
 	case 'erase':
@@ -446,10 +495,10 @@ switch ($action) {
 		$mid = GETPOSTINT('msg');
 		$r = $action === 'change' ? $msg->change($user, $conversation, $mid, GETPOST('text', 'none')) : $msg->erase($user, $conversation, $mid);
 		if ($r < 0) {
-			dolitalkReply(array('error' => $msg->error), $msg->error === 'not_found' ? 404 : ($msg->error === 'not_yours' ? 403 : 400));
+			dolitalkRefused($msg);
 		}
 		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
-		dolitalkReply(array('messages' => $list['messages']));
+		dolitalkReply(array('messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'refs' => (object) $msg->refs($user, $list['messages'])));
 		// no break
 	case 'read':
 		if ($isNew) {

@@ -35,7 +35,8 @@
 class DoliTalkPrefs
 {
 	/** Sounds and their volume by default */
-	const SOUNDS = array('direct' => 70, 'group' => 50);
+	// mention: « @you » in a group or a thread, in place of the sound of the group (lot T4a)
+	const SOUNDS = array('direct' => 70, 'group' => 50, 'mention' => 80);
 
 	/** Names of the preferences => user parameter */
 	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL');

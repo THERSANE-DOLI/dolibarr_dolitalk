@@ -73,7 +73,7 @@ DoliTalkMoreHeads = %s weitere Unterhaltungen
 DoliTalkSounds = Töne
 DoliTalkSoundsOn = Bei einer neuen Nachricht einen Ton abspielen
 DoliTalkSoundDirect = Direktnachricht
-DoliTalkSoundGroup = Verlauf einer Karte
+DoliTalkSoundGroup = Gruppe und Kartenverlauf
 DoliTalkListen = Anhören
 DoliTalkBubble = Blase
 DoliTalkMove = Blase verschieben
@@ -201,3 +201,14 @@ DoliTalkErrorNoMember = Niemand hinzuzufügen: die gewählten Kollegen können d
 DoliTalkErrorLastAdmin = Eine Gruppe behält mindestens einen Administrator: ernennen Sie zuerst einen anderen.
 DoliTalkCronSyncGroups = DoliTalk: Gruppen, die einer Benutzergruppe folgen
 DoliTalkCronSyncGroupsHelp = Holt nach, was der Trigger nicht sieht: Recht auf die Nachrichtenfunktion erteilt oder entzogen, Benutzer wieder aktiviert, Änderungen bei ausgeschaltetem Modul.
+
+# Replies, mentions, references (lot T4a)
+DoliTalkSoundMention = Erwähnung von Ihnen (@)
+DoliTalkMentionDenied = Nicht gesendet: %s kann diese Unterhaltung nicht lesen. Entfernen Sie die Erwähnung oder schreiben Sie direkt.
+DoliTalkReply = Antworten
+DoliTalkReplyingTo = Antwort auf
+DoliTalkCancelReply = Nicht auf diese Nachricht antworten
+DoliTalkShowQuoted = Beantwortete Nachricht anzeigen
+DoliTalkQuotedNotLoaded = Diese Nachricht steht weiter oben: laden Sie die älteren Nachrichten, um sie zu sehen.
+DoliTalkFollow = Diesem Verlauf in Unterhaltungen folgen
+DoliTalkUnfollow = Diesem Verlauf nicht mehr folgen (er verlässt Unterhaltungen)

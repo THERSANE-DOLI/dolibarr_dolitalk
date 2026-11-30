@@ -73,7 +73,7 @@ DoliTalkMoreHeads = %s other conversations
 DoliTalkSounds = Sounds
 DoliTalkSoundsOn = Play a sound when a message arrives
 DoliTalkSoundDirect = Direct message
-DoliTalkSoundGroup = Thread of a card
+DoliTalkSoundGroup = Group and card thread
 DoliTalkListen = Listen
 DoliTalkBubble = Bubble
 DoliTalkMove = Move the bubble
@@ -201,3 +201,14 @@ DoliTalkErrorNoMember = Nobody to add: the colleagues chosen cannot use the mess
 DoliTalkErrorLastAdmin = A group keeps at least one administrator: name another one first.
 DoliTalkCronSyncGroups = DoliTalk: groups following a group of users
 DoliTalkCronSyncGroupsHelp = Catches up the changes the trigger does not see: right to use the messaging given or taken, user enabled again, changes made while the module was off.
+
+# Replies, mentions, references (lot T4a)
+DoliTalkSoundMention = Mention of you (@)
+DoliTalkMentionDenied = Not sent: %s cannot read this conversation. Remove the mention or write to them directly.
+DoliTalkReply = Reply
+DoliTalkReplyingTo = In reply to
+DoliTalkCancelReply = Do not reply to this message
+DoliTalkShowQuoted = Show the message answered
+DoliTalkQuotedNotLoaded = This message is further up: load the older messages to see it.
+DoliTalkFollow = Follow this thread in Conversations
+DoliTalkUnfollow = Stop following this thread (it leaves Conversations)

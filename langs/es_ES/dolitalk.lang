@@ -73,7 +73,7 @@ DoliTalkMoreHeads = %s conversaciones más
 DoliTalkSounds = Sonidos
 DoliTalkSoundsOn = Reproducir un sonido al llegar un mensaje
 DoliTalkSoundDirect = Mensaje directo
-DoliTalkSoundGroup = Hilo de una ficha
+DoliTalkSoundGroup = Grupo e hilo de ficha
 DoliTalkListen = Escuchar
 DoliTalkBubble = Burbuja
 DoliTalkMove = Mover la burbuja
@@ -201,3 +201,14 @@ DoliTalkErrorNoMember = Nadie que añadir: los compañeros elegidos no pueden us
 DoliTalkErrorLastAdmin = Un grupo conserva al menos un administrador: nombre otro primero.
 DoliTalkCronSyncGroups = DoliTalk: grupos que siguen un grupo de usuarios
 DoliTalkCronSyncGroupsHelp = Recupera lo que el disparador no ve: derecho a la mensajería dado o quitado, usuario reactivado, cambios hechos con el módulo apagado.
+
+# Replies, mentions, references (lot T4a)
+DoliTalkSoundMention = Mención de usted (@)
+DoliTalkMentionDenied = No enviado: %s no puede leer esta conversación. Quite la mención o escriba directamente.
+DoliTalkReply = Responder
+DoliTalkReplyingTo = En respuesta a
+DoliTalkCancelReply = No responder a este mensaje
+DoliTalkShowQuoted = Ver el mensaje al que responde
+DoliTalkQuotedNotLoaded = Este mensaje está más arriba: cargue los mensajes anteriores para verlo.
+DoliTalkFollow = Seguir este hilo en Conversaciones
+DoliTalkUnfollow = Dejar de seguir este hilo (sale de Conversaciones)

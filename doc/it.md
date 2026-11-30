@@ -18,6 +18,10 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 - Ognuno può modificare o eliminare i propri messaggi (passando sul messaggio). Un messaggio eliminato lascia la dicitura « Messaggio eliminato ».
 - Con il modulo **Tempo reale** in modalità Istantanea, « X sta scrivendo… » appare mentre il collega digita.
 - La campanella dell'intestazione **silenzia** una conversazione: né suono né ritratto, i suoi messaggi restano contati in grigio.
+- **Rispondere** a un messaggio (passando sul messaggio, freccia): viene citato sopra la risposta; un clic sulla citazione riporta al messaggio.
+- **Menzionare** un collega: digiti **@** e l'inizio del suo nome e lo scelga (frecce e Invio, o clic). Sente il suono « Menzione » anche se la conversazione è silenziata. Nel filo di una scheda sono proposti solo i colleghi che possono aprire questa scheda; un collega menzionato segue poi il filo.
+- Un **riferimento** preceduto da **#** (#PR2611-0042, #CO2611-0001, un riferimento di prodotto…) diventa un link alla sua scheda per chi può aprirla; per gli altri resta testo.
+- I **fili delle schede** in cui ha scritto o è stato menzionato compaiono in Conversazioni; un clic apre la scheda con il suo filo. La campanella dell'intestazione del filo interrompe o riprende il seguito.
 
 ## Quando arriva un messaggio
 
@@ -39,7 +43,7 @@ Ognuno può **lasciare** un gruppo. Questa scelta viene mantenuta: un gruppo che
 
 La rotella del pannello apre le tue impostazioni:
 
-- **Suoni**: disattivarli, regolare il volume dei messaggi diretti e quello dei fili delle schede (pulsante Ascolta).
+- **Suoni**: disattivarli, regolare il volume di ciascuno dei tre suoni: messaggio diretto, gruppo e filo della scheda, menzione di lei (pulsante Ascolta).
 - **Bolla**: spostarla, ridurla sul bordo, rimetterla al suo posto. Ridotta, diventa una linguetta sul bordo dello schermo: un clic apre la messaggistica, trascinala lungo il bordo per posizionarla, e « Apri la bolla » (clic destro) la rende di nuovo rotonda.
 
 Tieni premuto il tasto **Esc**: la bolla e la messaggistica scompaiono per vedere la pagina, e tornano al rilascio (nulla viene chiuso).

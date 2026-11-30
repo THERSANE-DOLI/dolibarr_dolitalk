@@ -92,7 +92,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, direct: 70, group: 50 }, ctxJson('prefs.sounds') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, direct: 70, group: 50, mention: 80 }, ctxJson('prefs.sounds') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -111,6 +111,8 @@
 		oldTalksOpen: false,
 	};
 	let ui = null;
+	// « @ » in the field of the conversation (made with the panel)
+	let mentions = null;
 
 	// ---------- Texts ----------
 
@@ -188,6 +190,7 @@
 			const err = new Error(r.error || ('status ' + resp.status));
 			err.code = r.error || '';
 			err.status = resp.status;
+			err.data = r;
 			throw err;
 		}
 		return r;
@@ -198,6 +201,15 @@
 	}
 	function fail(err) {
 		const code = err && err.code ? err.code : '';
+		if (code === 'mention') {
+			// Who may not be mentioned here: named, the message is kept in the field
+			const ppl = (err.data && err.data.people) || {};
+			const names = ((err.data && err.data.denied) || []).map(id => (ppl[id] || person(id)).name).join(', ');
+			if (Dolibarr.tools.setEventMessage) {
+				Dolibarr.tools.setEventMessage(t('DoliTalkMentionDenied', names), 'warnings');
+			}
+			return;
+		}
 		const msg = code === 'expired' ? t('DoliTalkErrorExpired') : code === 'rate' ? t('DoliTalkErrorRate') : code === 'too_long' ? t('DoliTalkErrorTooLong')
 			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'gone' ? t('DoliTalkGone')
 				: code === 'archived' ? t('DoliTalkGroupArchivedNote') : code === 'label' ? t('DoliTalkErrorGroupName')
@@ -219,6 +231,8 @@
 		return Object.assign({
 			kind: 'direct', id: 0, with: 0, messages: new Map(), authors: {}, lastId: 0, firstId: 0, more: false,
 			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false, archived: false,
+			// References of objects (ref => {e, url}), message answered by the next one sent, thread followed
+			refs: {}, replyTo: 0, following: false,
 		}, o);
 	}
 	/** Parameters telling the server which conversation: never trusted, checked again there */
@@ -258,6 +272,7 @@
 			conv.id = id || conv.id;
 		}
 		Object.assign(conv.authors, r.authors || {});
+		Object.assign(conv.refs, r.refs || {});
 		(r.messages || []).forEach(m => {
 			conv.messages.set(m.id, m);
 			conv.lastId = Math.max(conv.lastId, m.id);
@@ -269,7 +284,7 @@
 		if (typeof r.unread === 'number') {
 			conv.unread = r.unread;
 		}
-		['member', 'muted', 'gone', 'archived'].forEach(k => {
+		['member', 'muted', 'gone', 'archived', 'following'].forEach(k => {
 			if (typeof r[k] === 'boolean') {
 				conv[k] = r[k];
 			}
@@ -480,8 +495,10 @@
 				conv.loaded = false;
 			}
 			hideTyping(c, author);
-			if (kind === 'direct' || kind === 'group') {
-				soon(author !== me ? [c, kind, m] : null);
+			// « @you »: its own sound, even in a muted conversation or a thread not open here
+			const mentioned = Array.isArray(e.data.mn) && e.data.mn.map(x => parseInt(x, 10)).includes(me);
+			if (kind === 'direct' || kind === 'group' || summaryEntry(c) || mentioned) {
+				soon(author !== me ? [c, mentioned ? 'mention' : kind, m] : null);
 			} else {
 				if (author !== me) {
 					notify(c, kind, m);
@@ -677,12 +694,14 @@
 	function notify(c, kind, m) {
 		const entry = summaryEntry(c);
 		const conv = convById(c);
-		if ((entry && entry.muted) || (conv && conv.muted)) {
+		// A mention passes the mute (it is meant for him)
+		if (kind !== 'mention' && ((entry && entry.muted) || (conv && conv.muted))) {
 			return;
 		}
 		const conversationShown = conv && looking(conv);
-		// Busy or on leave (Q27): the head comes without animation, no sound
-		if (!conversationShown && !S.open && kind !== 'object' && window.innerWidth > SMALL) {
+		// Busy or on leave (Q27): the head comes without animation, no sound. Threads of cards: heads for the followed
+		// ones (listed) only
+		if (!conversationShown && !S.open && (kind !== 'object' || entry) && window.innerWidth > SMALL) {
 			addHead(c, chosen() === tabId && !quiet());
 		}
 		if (conversationShown || quiet() || rung.has(m) || chosen() !== tabId) {
@@ -690,7 +709,7 @@
 		}
 		rung.add(m);
 		tell('rung', { m });
-		ring(c, kind === 'direct' ? 'direct' : 'group');
+		ring(c, kind === 'direct' || kind === 'mention' ? kind : 'group');
 	}
 
 	// ---------- Status and presence (§5.6 of the analysis) ----------
@@ -1618,6 +1637,8 @@
 		direct: [[880, 0.11, 'sine'], [1318.5, 0.2, 'sine']],
 		// One soft note: a group or a thread
 		group: [[659.25, 0.18, 'triangle']],
+		// Three quick notes: someone names you
+		mention: [[987.77, 0.08, 'sine'], [1174.66, 0.08, 'sine'], [1567.98, 0.18, 'sine']],
 	};
 	let audio = null;
 	const lastRing = new Map();
@@ -2141,30 +2162,56 @@
 		}
 		return ph;
 	}
-	/** Text with its http(s) links clickable, built node by node (never HTML) */
-	function richText(text) {
+	/** A mention, a reference of an object or a link: in this order of the regular expression */
+	const TOKENS = /(\bhttps?:\/\/[^\s<>"']+)|@\{(\d{1,10})\}|(?<![\p{L}\p{N}_&#/])#([\p{L}\p{N}][\p{L}\p{N}_\-/.]{0,62}[\p{L}\p{N}])/gu;
+	/**
+	 * Text of a message, built node by node (never HTML): http(s) links clickable, mentions « @{id} » shown with the
+	 * name (stressed when it is him), « #reference » linked to its card when the server said the reader may open it
+	 */
+	function richText(text, refs) {
 		const frag = document.createDocumentFragment();
-		const re = /\bhttps?:\/\/[^\s<>"']+/g;
+		const re = new RegExp(TOKENS.source, 'gu');
 		let last = 0;
 		let m;
 		while ((m = re.exec(text)) !== null) {
-			let link = m[0];
-			// Punctuation at the end of a sentence is not part of the link
-			const trail = link.match(/[.,;:!?)\]]+$/);
-			if (trail) {
-				link = link.slice(0, -trail[0].length);
-			}
+			let end = m.index + m[0].length;
 			frag.appendChild(document.createTextNode(text.slice(last, m.index)));
-			const a = el('a', '', link);
-			a.href = link;
-			a.target = '_blank';
-			a.rel = 'noopener noreferrer nofollow';
-			frag.appendChild(a);
-			last = m.index + link.length;
-			re.lastIndex = last;
+			if (m[1]) {
+				let link = m[1];
+				// Punctuation at the end of a sentence is not part of the link
+				const trail = link.match(/[.,;:!?)\]]+$/);
+				if (trail) {
+					link = link.slice(0, -trail[0].length);
+					end = m.index + link.length;
+				}
+				const a = el('a', '', link);
+				a.href = link;
+				a.target = '_blank';
+				a.rel = 'noopener noreferrer nofollow';
+				frag.appendChild(a);
+			} else if (m[2]) {
+				const id = parseInt(m[2], 10);
+				const sp = el('span', 'dolitalk-mention' + (id === me ? ' dolitalk-mention-me' : ''), '@' + person(id).name);
+				frag.appendChild(sp);
+			} else {
+				const ref = (refs || {})[m[3]];
+				if (ref && ref.url) {
+					const a = el('a', 'dolitalk-ref', '#' + m[3]);
+					a.href = ref.url;
+					frag.appendChild(a);
+				} else {
+					frag.appendChild(document.createTextNode('#' + m[3]));
+				}
+			}
+			last = end;
+			re.lastIndex = end;
 		}
 		frag.appendChild(document.createTextNode(text.slice(last)));
 		return frag;
+	}
+	/** Text of a message in one line (previews, quotes): mentions with the name */
+	function plainText(text) {
+		return String(text || '').replace(/@\{(\d{1,10})\}/g, (x, id) => '@' + person(parseInt(id, 10)).name);
 	}
 	function when(ts) {
 		const d = new Date(ts * 1000);
@@ -2269,6 +2316,10 @@
 		view.appendChild(typing);
 		view.appendChild(gone);
 		view.appendChild(notice);
+		// The message answered, above the field
+		const replyBar = el('div', 'dolitalk-replybar');
+		replyBar.hidden = true;
+		view.appendChild(replyBar);
 		view.appendChild(form);
 		body.appendChild(side);
 		body.appendChild(view);
@@ -2368,8 +2419,8 @@
 			submit();
 		});
 		input.addEventListener('keydown', (e) => {
-			// Enter sends, Shift + Enter goes to the next line
-			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+			// Enter sends (or picks the colleague offered after « @ »), Shift + Enter goes to the next line
+			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !mentions.open()) {
 				e.preventDefault();
 				submit();
 			}
@@ -2377,6 +2428,15 @@
 		// Escape closes on its release when pressed briefly: held, it only hides the bubbles for a moment
 		input.addEventListener('keyup', (e) => {
 			if (e.key === 'Escape' && S.escShort) {
+				// A brief Escape closes the list of « @ » first, then gives up the reply, then closes the panel
+				if (mentions.wasOpen()) {
+					return;
+				}
+				if (S.conv && S.conv.replyTo) {
+					S.conv.replyTo = 0;
+					renderReplyBar();
+					return;
+				}
 				toggle(false);
 			}
 		});
@@ -2428,7 +2488,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, replyBar, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -2616,10 +2676,26 @@
 			box.appendChild(more);
 		}
 	}
+	/**
+	 * Open a conversation of the list. The thread of a card is read on its card (where its key is given): the card is
+	 * opened, with the panel on it (#dolitalk), unless it is the card of this page.
+	 */
+	function openEntry(id) {
+		const c = summaryEntry(id);
+		if (c && c.type === 'object') {
+			if (S.card && S.card.id === id) {
+				toggle(true).then(() => selectTab('card'));
+			} else if (c.url) {
+				window.location.href = c.url + '#dolitalk';
+			}
+			return;
+		}
+		openConv(convFor(id, 0));
+	}
 	/** Round picture of a group */
-	function groupPhoto() {
+	function groupPhoto(ic) {
 		const ph = el('span', 'dolitalk-photo dolitalk-photo-icon');
-		ph.appendChild(icon('fa-users'));
+		ph.appendChild(icon(ic || 'fa-users'));
 		return ph;
 	}
 	/** A row of the list « Conversations » */
@@ -2628,10 +2704,10 @@
 		// A group left: its screen (« Join »), never its messages
 		const attrs = c.left ? { 'data-group': String(c.id) } : { 'data-conv': String(c.id) };
 		const b = rowButton((c.unread > 0 ? ' dolitalk-unread' : '') + (S.conv && S.conv.id === c.id ? ' dolitalk-row-on' : '') + (c.gone || c.left ? ' dolitalk-row-gone' : ''), attrs);
-		b.appendChild(c.type === 'direct' ? photoWithDot(who.photo, c.with) : groupPhoto());
+		b.appendChild(c.type === 'direct' ? photoWithDot(who.photo, c.with) : groupPhoto(c.type === 'object' ? 'fa-file-alt' : 'fa-users'));
 		const mid = el('span', 'dolitalk-rowmain');
 		const top = el('span', 'dolitalk-rowtop');
-		top.appendChild(el('span', 'dolitalk-rowname', c.type === 'group' ? c.label : who.name));
+		top.appendChild(el('span', 'dolitalk-rowname', c.type !== 'direct' ? c.label : who.name));
 		top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(c.last.at)));
 		const preview = el('span', 'dolitalk-rowtext opacitymedium');
 		if (c.left) {
@@ -2641,8 +2717,8 @@
 		} else if (c.last.deleted) {
 			preview.textContent = t('DoliTalkRemoved');
 		} else {
-			const author = c.last.u === me ? t('DoliTalkYou') : (c.type === 'group' ? person(c.last.u).name.split(' ')[0] : '');
-			preview.textContent = (author ? author + ' : ' : '') + c.last.text;
+			const author = c.last.u === me ? t('DoliTalkYou') : (c.type !== 'direct' ? person(c.last.u).name.split(' ')[0] : '');
+			preview.textContent = (author ? author + ' : ' : '') + plainText(c.last.text);
 		}
 		mid.appendChild(top);
 		mid.appendChild(preview);
@@ -2716,7 +2792,11 @@
 		}
 		const c = parseInt(b.getAttribute('data-conv'), 10) || 0;
 		const w = parseInt(b.getAttribute('data-with'), 10) || 0;
-		openConv(convFor(c, c ? 0 : w));
+		if (c) {
+			openEntry(c);
+		} else {
+			openConv(convFor(0, w));
+		}
 	}
 
 	// ---------- Settings of the user ----------
@@ -2733,7 +2813,7 @@
 		on.appendChild(el('span', '', t('DoliTalkSoundsOn')));
 		side.appendChild(on);
 		const sliders = [];
-		[['direct', 'DoliTalkSoundDirect'], ['group', 'DoliTalkSoundGroup']].forEach(([sound, key]) => {
+		[['direct', 'DoliTalkSoundDirect'], ['group', 'DoliTalkSoundGroup'], ['mention', 'DoliTalkSoundMention']].forEach(([sound, key]) => {
 			const row = el('div', 'dolitalk-setrow');
 			const id = 'dolitalk-vol-' + sound;
 			const label = el('label', 'dolitalk-setlabel', t(key));
@@ -2862,8 +2942,16 @@
 		ui.input.placeholder = inConv ? (conv.kind === 'object' ? t('DoliTalkWriteOn', titleOf(conv)) : t('DoliTalkWriteTo', titleOf(conv))) : t('DoliTalkWrite');
 		ui.input.setAttribute('aria-label', ui.input.placeholder);
 		const canMute = inConv && conv.kind !== 'object' && conv.id > 0;
-		ui.mute.hidden = !canMute;
-		if (canMute) {
+		// Thread of a card: the same bell follows it (list « Conversations ») or not
+		const canFollow = inConv && conv.kind === 'object' && can.messaging;
+		ui.mute.hidden = !canMute && !canFollow;
+		if (canFollow) {
+			const ic = ui.mute.querySelector('.fas');
+			ic.className = 'fas ' + (conv.following ? 'fa-bell' : 'fa-bell-slash');
+			ui.mute.title = t(conv.following ? 'DoliTalkUnfollow' : 'DoliTalkFollow');
+			ui.mute.setAttribute('aria-label', ui.mute.title);
+			ui.mute.setAttribute('aria-pressed', conv.following ? 'true' : 'false');
+		} else if (canMute) {
 			const ic = ui.mute.querySelector('.fas');
 			ic.className = 'fas ' + (conv.muted ? 'fa-bell-slash' : 'fa-bell');
 			ui.mute.title = t(conv.muted ? 'DoliTalkUnmute' : 'DoliTalkMute');
@@ -3372,6 +3460,7 @@
 		ui.gone.textContent = archived ? t('DoliTalkGroupArchivedNote') : t('DoliTalkGone');
 		ui.gone.hidden = !gone && !archived;
 		ui.form.hidden = gone || archived;
+		renderReplyBar();
 		renderNotice();
 	}
 	function renderCounts() {
@@ -3466,24 +3555,31 @@
 			if (m.deleted) {
 				bubble.textContent = t('DoliTalkRemoved');
 			} else {
-				bubble.appendChild(richText(m.text || ''));
+				if (m.reply) {
+					bubble.appendChild(quoteOf(conv, m.reply, true));
+				}
+				bubble.appendChild(richText(m.text || '', conv.refs));
 				if (m.edited) {
 					bubble.appendChild(el('span', 'dolitalk-edited opacitymedium', ' ' + t('DoliTalkEdited')));
 				}
 			}
 			row.appendChild(bubble);
-			if (mine && !m.deleted && !conv.archived) {
+			if (!m.deleted && !conv.archived && !conv.gone) {
 				// Small floating bar on the top corner of the bubble: on hover or focus with a mouse, from the « ⋯ »
-				// button on a touch screen. Buttons « low emphasis » of Dolibarr, outlined icons.
+				// button on a touch screen. Buttons « low emphasis » of Dolibarr, outlined icons. Reply on every
+				// message, change and remove on his own ones.
 				bubble.classList.add('dolitalk-hastools');
 				const more = toolButton('dolitalk-more', 'fas fa-ellipsis-h', t('DoliTalkMessageActions'), 'more');
 				more.setAttribute('aria-expanded', 'false');
 				const tools = el('span', 'dolitalk-tools');
 				tools.setAttribute('role', 'group');
 				tools.setAttribute('aria-label', t('DoliTalkMessageActions'));
-				tools.appendChild(toolButton('', 'far fa-edit', t('DoliTalkChange'), 'change'));
-				tools.appendChild(el('span', 'dolitalk-toolsep'));
-				tools.appendChild(toolButton('dolitalk-tool-danger', 'far fa-trash-alt', t('DoliTalkErase'), 'erase'));
+				tools.appendChild(toolButton('', 'fas fa-reply', t('DoliTalkReply'), 'reply'));
+				if (mine) {
+					tools.appendChild(toolButton('', 'far fa-edit', t('DoliTalkChange'), 'change'));
+					tools.appendChild(el('span', 'dolitalk-toolsep'));
+					tools.appendChild(toolButton('dolitalk-tool-danger', 'far fa-trash-alt', t('DoliTalkErase'), 'erase'));
+				}
 				bubble.appendChild(more);
 				bubble.appendChild(tools);
 			}
@@ -3499,6 +3595,18 @@
 	}
 	async function toggleMute() {
 		const conv = S.conv;
+		if (conv && conv.kind === 'object') {
+			try {
+				const r = await call('follow', Object.assign(target(conv), { on: conv.following ? 0 : 1 }), true);
+				conv.following = !!r.following;
+				conv.id = parseInt(r.conversation, 10) || conv.id;
+				renderHeader();
+				refreshSummary(false).catch(() => {});
+			} catch (e) {
+				fail(e);
+			}
+			return;
+		}
 		if (!conv || !conv.id) {
 			return;
 		}
@@ -3525,14 +3633,21 @@
 	}
 	async function submit() {
 		const conv = S.conv;
-		const text = ui.input.value.trim();
+		const text = mentions.encode(ui.input.value.trim());
 		if (!conv || !text || ui.send.disabled) {
 			return;
 		}
 		ui.send.disabled = true;
 		try {
-			const r = await call('post', Object.assign(target(conv), { text }), true);
+			const params = Object.assign(target(conv), { text });
+			if (conv.replyTo) {
+				params.reply = conv.replyTo;
+			}
+			const r = await call('post', params, true);
 			ui.input.value = '';
+			mentions.reset();
+			conv.replyTo = 0;
+			renderReplyBar();
 			grow(ui.input);
 			take(conv, r);
 			conv.loaded = true;
@@ -3543,7 +3658,8 @@
 				renderHeader();
 				scheduleView();
 			}
-			if (conv.kind !== 'object') {
+			// A thread written in is followed: it joins the list « Conversations »
+			if (conv.kind !== 'object' || !summaryEntry(conv.id)) {
 				refreshSummary(false).catch(() => {});
 			}
 		} catch (e) {
@@ -3589,7 +3705,11 @@
 		if (!id) {
 			return;
 		}
-		if (act === 'change') {
+		if (act === 'reply') {
+			startReply(conv, id);
+		} else if (act === 'quote') {
+			showMessage(parseInt(btn.getAttribute('data-quote'), 10) || 0);
+		} else if (act === 'change') {
 			startChange(row, id);
 		} else if (act === 'erase') {
 			ask(t('DoliTalkConfirmErase'), t('DoliTalkErase')).then(async (yes) => {
@@ -3614,15 +3734,20 @@
 			return;
 		}
 		const area = el('textarea', 'dolitalk-change');
-		area.value = m.text || '';
+		// Mentions shown with their names, encoded again when sent
+		// One list of « @ » for the box being changed: the one of a box closed before goes
+		ui.panel.querySelectorAll('.dolitalk-mentions-edit').forEach(x => x.remove());
+		const picks = mentionPicker(area, 'dolitalk-mentions-edit');
+		area.value = picks.decode(m.text || '');
 		area.maxLength = parseInt(ctx('maxLength', 4000), 10) || 4000;
 		area.setAttribute('aria-label', t('DoliTalkChange'));
 		bubble.replaceWith(area);
 		grow(area);
 		area.focus();
 		area.addEventListener('keyup', (e) => {
-			// Brief Escape: the change is given up; held, the change stays while the bubbles are hidden
-			if (e.key === 'Escape' && S.escShort) {
+			// Brief Escape: the change is given up (after closing the list of « @ »); held, the change stays while the
+			// bubbles are hidden
+			if (e.key === 'Escape' && S.escShort && !picks.wasOpen()) {
 				e.stopPropagation();
 				renderMessages(false);
 			}
@@ -3631,8 +3756,11 @@
 			if (e.key === 'Escape') {
 				e.preventDefault();
 			} else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+				if (picks.open()) {
+					return;
+				}
 				e.preventDefault();
-				const text = area.value.trim();
+				const text = picks.encode(area.value.trim());
 				if (!text || text === m.text) {
 					renderMessages(false);
 					return;
@@ -3647,6 +3775,208 @@
 			}
 		});
 		area.addEventListener('input', () => grow(area));
+	}
+
+	// ---------- Replies and mentions (lot T4a) ----------
+
+	/** Quote of the message answered: its author and the start of its text; a click shows the message */
+	function quoteOf(conv, q, clickable) {
+		const b = el(clickable ? 'button' : 'div', 'dolitalk-quote');
+		if (clickable) {
+			b.type = 'button';
+			b.setAttribute('data-act', 'quote');
+			b.setAttribute('data-quote', String(q.id));
+			b.title = t('DoliTalkShowQuoted');
+		}
+		const who = q.u ? (q.u === me ? t('DoliTalkMe') : (conv.authors[q.u] || person(q.u)).name) : '';
+		if (who) {
+			b.appendChild(el('strong', 'dolitalk-quote-who', who));
+		}
+		b.appendChild(el('span', 'dolitalk-quote-text', q.deleted ? t('DoliTalkRemoved') : plainText(q.text)));
+		return b;
+	}
+	function startReply(conv, id) {
+		conv.replyTo = id;
+		renderReplyBar();
+		ui.input.focus();
+	}
+	/** Above the field: the message answered, with a cross to give up */
+	function renderReplyBar() {
+		const bar = ui.replyBar;
+		const conv = S.conv;
+		const m = conv && conv.replyTo ? conv.messages.get(conv.replyTo) : null;
+		bar.textContent = '';
+		bar.hidden = !m || ui.form.hidden;
+		if (bar.hidden) {
+			return;
+		}
+		bar.appendChild(icon('fa-reply'));
+		const q = quoteOf(conv, { id: m.id, u: m.u, text: m.text, deleted: m.deleted }, false);
+		q.prepend(el('span', 'dolitalk-quote-label', t('DoliTalkReplyingTo')));
+		bar.appendChild(q);
+		const x = iconButton('dolitalk-hbtn dolitalk-replyx', 'fa-times', t('DoliTalkCancelReply'));
+		x.addEventListener('click', () => {
+			conv.replyTo = 0;
+			renderReplyBar();
+			ui.input.focus();
+		});
+		bar.appendChild(x);
+	}
+	/** Show a message of the conversation (from a quote): scrolled to and lit a moment */
+	function showMessage(id) {
+		const row = ui.list.querySelector('.dolitalk-msg[data-id="' + id + '"]');
+		if (!row) {
+			if (Dolibarr.tools.setEventMessage) {
+				Dolibarr.tools.setEventMessage(t('DoliTalkQuotedNotLoaded'), 'warnings');
+			}
+			return;
+		}
+		row.scrollIntoView({ block: 'center', behavior: motion() ? 'smooth' : 'auto' });
+		row.classList.remove('dolitalk-flash');
+		void row.offsetWidth;
+		row.classList.add('dolitalk-flash');
+	}
+
+	/**
+	 * « @ » in a field: the colleagues who may be mentioned in the open conversation (asked to the server, which checks
+	 * the rights of each one), chosen with the arrows and Enter or Tab, or a click. The field shows « @Name »; the
+	 * message holds « @{id} » (encode), and a text read back shows the names again (decode).
+	 */
+	function mentionPicker(area, cls) {
+		const picked = new Map();
+		const box = el('div', 'dolitalk-mentions' + (cls ? ' ' + cls : ''));
+		box.setAttribute('role', 'listbox');
+		box.hidden = true;
+		ui.panel.appendChild(box);
+		let found = [];
+		let index = 0;
+		let start = -1;
+		let timer = 0;
+		let seq = 0;
+		let escaped = false;
+		const hide = () => {
+			box.hidden = true;
+			found = [];
+			start = -1;
+			area.removeAttribute('aria-activedescendant');
+		};
+		const place = () => {
+			const pr = ui.panel.getBoundingClientRect();
+			const ar = area.getBoundingClientRect();
+			box.style.left = Math.max(6, ar.left - pr.left) + 'px';
+			box.style.bottom = Math.max(6, pr.bottom - ar.top + 4) + 'px';
+			box.style.width = Math.min(280, Math.max(200, ar.width)) + 'px';
+		};
+		const draw = () => {
+			box.textContent = '';
+			if (!found.length) {
+				hide();
+				return;
+			}
+			found.forEach((p, i) => {
+				const o = el('div', 'dolitalk-mentionopt' + (i === index ? ' dolitalk-mentionopt-on' : ''));
+				o.id = 'dolitalk-mention-' + i;
+				o.setAttribute('role', 'option');
+				o.setAttribute('aria-selected', i === index ? 'true' : 'false');
+				o.appendChild(photoWithDot(p.photo, p.id));
+				o.appendChild(el('span', '', p.name));
+				// mousedown: the field keeps the focus
+				o.addEventListener('mousedown', (e) => {
+					e.preventDefault();
+					choose(i);
+				});
+				box.appendChild(o);
+			});
+			box.hidden = false;
+			area.setAttribute('aria-activedescendant', 'dolitalk-mention-' + index);
+			place();
+		};
+		const choose = (i) => {
+			const p = found[i];
+			if (!p || start < 0) {
+				return;
+			}
+			const caret = area.selectionStart;
+			const before = area.value.slice(0, start) + '@' + p.name + ' ';
+			area.value = before + area.value.slice(caret);
+			area.setSelectionRange(before.length, before.length);
+			picked.set(p.name, p.id);
+			S.people[p.id] = { name: p.name, photo: p.photo };
+			hide();
+			area.dispatchEvent(new Event('input'));
+		};
+		const search = () => {
+			const caret = area.selectionStart;
+			const m = area.value.slice(0, caret).match(/(?:^|\s)@([^\s@{}]{0,30})$/u);
+			if (!m || !S.conv) {
+				hide();
+				return;
+			}
+			start = caret - m[1].length - 1;
+			const q = m[1];
+			const mine = ++seq;
+			clearTimeout(timer);
+			timer = setTimeout(async () => {
+				try {
+					const r = await call('mentionable', Object.assign(target(S.conv), { search: q }));
+					if (mine !== seq) {
+						return;
+					}
+					found = r.people || [];
+					index = 0;
+					draw();
+				} catch (e) {
+					hide();
+				}
+			}, 150);
+		};
+		area.addEventListener('input', search);
+		area.addEventListener('click', search);
+		area.addEventListener('blur', () => setTimeout(hide, 150));
+		area.addEventListener('keydown', (e) => {
+			if (box.hidden) {
+				return;
+			}
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				e.preventDefault();
+				index = (index + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length;
+				draw();
+			} else if (e.key === 'Enter' || e.key === 'Tab') {
+				e.preventDefault();
+				// Only the choice: the field does not send (or save) on this Enter
+				e.stopImmediatePropagation();
+				choose(index);
+			} else if (e.key === 'Escape') {
+				escaped = true;
+				hide();
+			}
+		});
+		const quote = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		return {
+			open: () => !box.hidden,
+			/** Escape just closed the list (read once by the release of the key) */
+			wasOpen: () => {
+				const was = escaped;
+				escaped = false;
+				return was;
+			},
+			encode: (text) => {
+				// Longest names first: « @Anne Marie » before « @Anne »
+				Array.from(picked.keys()).sort((a, b) => b.length - a.length).forEach(name => {
+					text = text.replace(new RegExp('@' + quote(name) + '(?![\\p{L}\\p{N}])', 'gu'), '@{' + picked.get(name) + '}');
+				});
+				return text;
+			},
+			decode: (text) => String(text || '').replace(/@\{(\d{1,10})\}/g, (x, id) => {
+				const name = person(parseInt(id, 10)).name;
+				picked.set(name, parseInt(id, 10));
+				return '@' + name;
+			}),
+			reset: () => {
+				picked.clear();
+				hide();
+			},
+		};
 	}
 
 	// ---------- « Is writing » ----------
@@ -3712,7 +4042,7 @@
 			b.style.setProperty('--i', String(i));
 			b.style.zIndex = String(HEADS_MAX + 2 - i);
 			b.appendChild(c && c.type === 'direct' ? photoWithDot(who.photo, c.with) : photo(who.photo));
-			b.appendChild(el('span', 'dolitalk-headname', c && c.type === 'group' ? c.label : who.name));
+			b.appendChild(el('span', 'dolitalk-headname', c && c.type !== 'direct' ? c.label : who.name));
 			if (c && c.unread > 0) {
 				b.appendChild(el('span', 'dolitalk-badge', c.unread > 99 ? '99+' : String(c.unread)));
 			}
@@ -3750,7 +4080,7 @@
 			removeHead(c);
 			S.tab = 'talks';
 			S.listTab = 'talks';
-			openConv(convFor(c, 0));
+			openEntry(c);
 		};
 		// Like the memos of QuickMemo: the cross after 800 ms on the head, at once with Shift
 		b.addEventListener('mouseenter', (e) => {
@@ -3816,6 +4146,7 @@
 		}
 		await loadLangs();
 		ui = build();
+		mentions = mentionPicker(ui.input);
 		bindMove();
 		bindTabSlide();
 		bindMenu();
@@ -3843,6 +4174,11 @@
 		renderHeads(false);
 		scheduleSummary();
 		scheduleCard();
+		// Opened from the list « Conversations » (thread of a card): the panel opens on it
+		if (S.card && window.location.hash === '#dolitalk') {
+			history.replaceState(null, '', window.location.pathname + window.location.search);
+			toggle(true).then(() => selectTab('card'));
+		}
 	}
 
 	/**

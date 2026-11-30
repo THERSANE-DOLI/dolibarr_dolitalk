@@ -1808,3 +1808,136 @@
 	background: var(--dolitalk-soft);
 	color: var(--dolitalk-accent);
 }
+
+/* ---------- Replies, mentions, references (lot T4a) ---------- */
+
+.dolitalk-mention {
+	padding: 0 3px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--dolitalk-accent) 12%, transparent);
+	color: var(--dolitalk-accent);
+	font-weight: 600;
+}
+.dolitalk-mention-me {
+	background: color-mix(in srgb, #e0a800 28%, transparent);
+	color: inherit;
+}
+.dolitalk-ref {
+	font-weight: 600;
+	text-decoration: underline;
+	text-decoration-style: dotted;
+}
+/* Quote of the message answered, at the top of a bubble or above the field */
+.dolitalk-quote {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	width: 100%;
+	box-sizing: border-box;
+	margin: 0 0 5px;
+	padding: 4px 8px;
+	border: 0;
+	border-left: 3px solid var(--dolitalk-accent);
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--dolitalk-text) 7%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 0.88em;
+	text-align: left;
+}
+button.dolitalk-quote {
+	cursor: pointer;
+}
+button.dolitalk-quote:hover {
+	background: color-mix(in srgb, var(--dolitalk-text) 12%, transparent);
+}
+.dolitalk-quote-who {
+	color: var(--dolitalk-accent);
+}
+.dolitalk-quote-label {
+	opacity: 0.7;
+	font-size: 0.92em;
+}
+.dolitalk-quote-text {
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	opacity: 0.85;
+}
+.dolitalk-replybar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px 0;
+}
+.dolitalk-replybar[hidden] {
+	display: none;
+}
+.dolitalk-replybar > .fas {
+	color: var(--dolitalk-accent);
+}
+.dolitalk-replybar .dolitalk-quote {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+.dolitalk-root .dolitalk-replybar .dolitalk-replyx {
+	color: var(--dolitalk-text);
+	background: transparent;
+}
+/* A message shown from a quote */
+.dolitalk-flash .dolitalk-text {
+	animation: dolitalk-flash 1.4s ease-out;
+}
+@keyframes dolitalk-flash {
+	0%, 40% {
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-accent) 45%, transparent);
+	}
+	100% {
+		box-shadow: 0 0 0 3px transparent;
+	}
+}
+/* Colleagues offered after « @ » */
+.dolitalk-mentions {
+	position: absolute;
+	z-index: 5;
+	max-height: 240px;
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 10px;
+	background: var(--dolitalk-bg);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.dolitalk-mentions[hidden] {
+	display: none;
+}
+.dolitalk-mentionopt {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 8px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+.dolitalk-mentionopt-on, .dolitalk-mentionopt:hover {
+	background: var(--dolitalk-soft);
+}
+.dolitalk-mentionopt .dolitalk-photo, .dolitalk-mentionopt .dolitalk-photo img, .dolitalk-mentionopt .dolitalk-photo .dolitalk-avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 26px;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	overflow: hidden;
+	font-size: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-flash .dolitalk-text {
+		animation: none;
+		outline: 3px solid color-mix(in srgb, var(--dolitalk-accent) 45%, transparent);
+	}
+}

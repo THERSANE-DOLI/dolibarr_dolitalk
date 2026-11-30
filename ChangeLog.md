@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.5
+
+- NEW : Replies, mentions, references of objects (lot T4a) - 0.5.0
+  - Reply to a message (quoted above, a click goes back to it), mention a colleague with @ (own sound, only colleagues who may read)
+  - #reference of a proposal, order, invoice, product... linked to its card for those allowed to open it
+  - Threads of cards written in or mentioned in: listed in Conversations, followed or not by the bell
+
 ## 0.4
 
 - NEW : Groups (lot T3) - 0.4.0 (reactivate the module: new column)
