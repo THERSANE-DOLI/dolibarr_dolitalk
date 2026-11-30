@@ -30,7 +30,10 @@
  * GET  action=summary                                  conversations of the tab « Conversations », unread counts
  * GET  action=colleagues&search=                       directory of the tab « Colleagues »
  * GET  action=open|list&<target>[&before=|after=|msg=] messages
- * POST action=post&<target>&text=[&reply=]&token=      write (first message to a colleague: makes the conversation)
+ * POST action=post&<target>&text=[&reply=]&token=      write (first message to a colleague: makes the conversation); files
+ *                                                      in files[] (multipart), text optional then
+ * POST action=react&<target>&msg=&r=&token=            his reaction to a message (r: like, love, laugh, wow, sad, thanks, '')
+ * GET  action=file&<target>&file=[&thumb=1]            a file of the conversation (images shown, other files downloaded)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
  * POST action=read&<target>&msg=&token=                read up to this message
  * POST action=mute&c=&on=&token=                       mute a conversation or not
@@ -148,7 +151,7 @@ if ($action === 'token') {
 	dolitalkReply(array('token' => currentToken()));
 }
 
-$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
+$write = in_array($action, array('post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
@@ -458,6 +461,12 @@ switch ($action) {
 		));
 		// no break
 	case 'post':
+		// Files checked before anything is written (size and number: setup of Dolibarr)
+		$fileStore = new DoliTalkFile($db);
+		$received = $fileStore->received(isset($_FILES['files']) ? $_FILES['files'] : null);
+		if ($received === null) {
+			dolitalkReply(array('error' => $fileStore->error, 'maxKb' => DoliTalkFile::maxKb(), 'maxFiles' => DoliTalkFile::MAX_FILES), $fileStore->error === 'too_big' ? 413 : 400);
+		}
 		if ($element !== '') {
 			if ($conv->threadFor($user, $element, GETPOSTINT('id')) < 0) {
 				dolitalkReply(array('error' => 'sql'), 500);
@@ -477,13 +486,43 @@ switch ($action) {
 		if (!$conversation) {
 			dolitalkReply(array('error' => 'sql'), 500);
 		}
-		$mid = $msg->post($user, $conversation, GETPOST('text', 'none'), GETPOSTINT('reply'));
+		$mid = $msg->post($user, $conversation, GETPOST('text', 'none'), GETPOSTINT('reply'), $received);
 		if ($mid < 0) {
 			dolitalkRefused($msg);
 		}
 		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
 		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'refs' => (object) $msg->refs($user, $list['messages']), 'lastRead' => $mid, 'following' => $element !== ''));
 		// no break
+	case 'react':
+		if ($isNew) {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		$reaction = new DoliTalkReaction($db);
+		$mid = GETPOSTINT('msg');
+		if ($reaction->react($user, $conversation, $mid, (string) GETPOST('r', 'aZ09')) < 0) {
+			dolitalkReply(array('error' => $reaction->error), $reaction->error === 'not_found' ? 404 : ($reaction->error === 'archived' ? 403 : 400));
+		}
+		$msg->ring($conversation, 'react', array('c' => (int) $conversation->rowid, 'm' => $mid, 'u' => (int) $user->id), $user);
+		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
+		dolitalkReply(array('messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages'])));
+		// no break
+	case 'file':
+		$file = $isNew ? null : (new DoliTalkFile($db))->fetchFile((int) $conversation->rowid, GETPOSTINT('file'));
+		$thumb = GETPOSTINT('thumb') > 0 && $file && (int) $file->is_image && is_file($file->thumb);
+		$path = $file ? ($thumb ? $file->thumb : $file->path) : '';
+		if (!$file || !is_file($path)) {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		$inline = (int) $file->is_image && in_array((string) $file->mimetype, DoliTalkFile::INLINE_TYPES, true);
+		$db->close();
+		header('Content-Type: '.($inline ? $file->mimetype : 'application/octet-stream'));
+		// Only images are shown; every other file is downloaded, and nothing sent here may run as a page
+		header('Content-Disposition: '.($inline ? 'inline' : 'attachment').'; filename="'.str_replace(array('"', "\r", "\n"), '', dol_sanitizeFileName($file->filename)).'"; filename*=UTF-8\'\''.rawurlencode($file->filename));
+		header("Content-Security-Policy: default-src 'none'; sandbox");
+		header('Cache-Control: private, max-age=86400');
+		header('Content-Length: '.((int) filesize($path)));
+		readfile($path);
+		exit;
 	case 'change':
 	case 'erase':
 		if ($isNew) {

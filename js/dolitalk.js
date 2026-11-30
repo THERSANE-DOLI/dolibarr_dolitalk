@@ -71,6 +71,11 @@
 	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
 	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
 	const store = 'dolitalk-' + entity + '-' + me;
+	// The six reactions (lot T4b): code stored by the server => emoji drawn by the browser
+	const REACTIONS = { like: '\u{1F44D}', love: '\u2764\uFE0F', laugh: '\u{1F602}', wow: '\u{1F62E}', sad: '\u{1F622}', thanks: '\u{1F64F}' };
+	// Files joined to a message: limits of the setup of Dolibarr
+	const UPLOAD_MAX_KB = parseInt(ctx('uploadMaxKb', 0), 10) || 0;
+	const MAX_FILES = parseInt(ctx('maxFiles', 10), 10) || 10;
 	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups
 	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall'];
 
@@ -195,6 +200,37 @@
 		}
 		return r;
 	}
+	/** A write with files (multipart): same answers and same renewal of the token as call() */
+	async function callForm(action, params, files, retried = false) {
+		const data = new FormData();
+		data.append('action', action);
+		Object.keys(params).forEach(k => data.append(k, params[k]));
+		data.append('token', S.token);
+		files.forEach(f => data.append('files[]', f, f.name));
+		const resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body: data, headers: realtimeHeaders() });
+		let r = {};
+		try {
+			r = await resp.json();
+		} catch (e) {
+			// A body larger than post_max_size of PHP: no answer of the module
+			r = { error: resp.status === 413 ? 'too_big' : 'network' };
+		}
+		if (resp.status === 403 && r.error === 'bad_token' && !retried) {
+			const tk = await fetch(url + '?action=token', { credentials: 'same-origin', cache: 'no-store' }).then(x => x.json()).catch(() => ({}));
+			if (tk.token) {
+				S.token = tk.token;
+				return callForm(action, params, files, true);
+			}
+		}
+		if (!resp.ok) {
+			const err = new Error(r.error || ('status ' + resp.status));
+			err.code = r.error || '';
+			err.status = resp.status;
+			err.data = r;
+			throw err;
+		}
+		return r;
+	}
 	function realtimeHeaders() {
 		const RT = Dolibarr.tools.realtime;
 		return RT && RT.headers ? RT.headers() : {};
@@ -214,6 +250,8 @@
 			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'gone' ? t('DoliTalkGone')
 				: code === 'archived' ? t('DoliTalkGroupArchivedNote') : code === 'label' ? t('DoliTalkErrorGroupName')
 				: code === 'no_member' ? t('DoliTalkErrorNoMember') : code === 'last_admin' ? t('DoliTalkErrorLastAdmin')
+				: code === 'too_big' ? t('DoliTalkErrorTooBig', sizeText(UPLOAD_MAX_KB * 1024)) : code === 'too_many' ? t('DoliTalkErrorTooMany', MAX_FILES)
+				: code === 'upload_off' ? t('DoliTalkErrorUploadOff') : /^Error/.test(code) || code === 'upload' ? t('DoliTalkErrorUpload')
 				: code === 'object' || code === 'forbidden' ? t('DoliTalkErrorForbidden') : t('DoliTalkErrorNetwork');
 		if (code === 'session_expired') {
 			// Nothing more can work on this page
@@ -233,6 +271,8 @@
 			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false, archived: false,
 			// References of objects (ref => {e, url}), message answered by the next one sent, thread followed
 			refs: {}, replyTo: 0, following: false,
+			// Files chosen and not sent yet
+			pending: [],
 		}, o);
 	}
 	/** Parameters telling the server which conversation: never trusted, checked again there */
@@ -524,6 +564,17 @@
 			}
 		};
 		RT.on('talk', 'edit', changed);
+		// A reaction: the message is read again, no sound
+		RT.on('talk', 'react', async (e) => {
+			const conv = convById(parseInt(e.data.c, 10) || 0);
+			const mid = parseInt(e.data.m, 10) || 0;
+			if (conv && conv.messages.has(mid) && parseInt(e.data.u, 10) !== me) {
+				await reloadOne(conv, mid).catch(() => {});
+				if (S.conv === conv) {
+					renderMessages(false);
+				}
+			}
+		});
 		RT.on('talk', 'del', changed);
 		RT.on('talk', 'read', (e) => {
 			// Read in another tab or on another device of this user: counts and heads follow
@@ -2310,6 +2361,21 @@
 		input.setAttribute('aria-label', t('DoliTalkWrite'));
 		const send = iconButton('dolitalk-send', 'fa-paper-plane', t('DoliTalkSend'));
 		send.type = 'submit';
+		// Files: the clip, a drop on the conversation, or a paste (a screenshot)
+		const attach = iconButton('dolitalk-attach', 'fa-paperclip', t('DoliTalkAttach'));
+		attach.hidden = UPLOAD_MAX_KB <= 0;
+		const picker = el('input');
+		picker.type = 'file';
+		picker.multiple = true;
+		picker.hidden = true;
+		picker.tabIndex = -1;
+		attach.addEventListener('click', () => picker.click());
+		picker.addEventListener('change', () => {
+			addFiles(Array.from(picker.files || []));
+			picker.value = '';
+		});
+		form.appendChild(attach);
+		form.appendChild(picker);
 		form.appendChild(input);
 		form.appendChild(send);
 		view.appendChild(list);
@@ -2320,6 +2386,48 @@
 		const replyBar = el('div', 'dolitalk-replybar');
 		replyBar.hidden = true;
 		view.appendChild(replyBar);
+		// Files chosen, not sent yet
+		const tray = el('div', 'dolitalk-tray');
+		tray.hidden = true;
+		view.appendChild(tray);
+		if (UPLOAD_MAX_KB > 0) {
+			view.setAttribute('data-drop', t('DoliTalkDropHere'));
+			let depth = 0;
+			const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+			view.addEventListener('dragenter', (e) => {
+				if (hasFiles(e) && !form.hidden) {
+					depth++;
+					view.classList.add('dolitalk-dropping');
+				}
+			});
+			view.addEventListener('dragleave', () => {
+				depth = Math.max(0, depth - 1);
+				if (!depth) {
+					view.classList.remove('dolitalk-dropping');
+				}
+			});
+			view.addEventListener('dragover', (e) => {
+				if (hasFiles(e) && !form.hidden) {
+					e.preventDefault();
+					e.dataTransfer.dropEffect = 'copy';
+				}
+			});
+			view.addEventListener('drop', (e) => {
+				depth = 0;
+				view.classList.remove('dolitalk-dropping');
+				if (hasFiles(e) && !form.hidden) {
+					e.preventDefault();
+					addFiles(Array.from(e.dataTransfer.files || []));
+				}
+			});
+			input.addEventListener('paste', (e) => {
+				const files = Array.from((e.clipboardData && e.clipboardData.files) || []);
+				if (files.length) {
+					e.preventDefault();
+					addFiles(files);
+				}
+			});
+		}
 		view.appendChild(form);
 		body.appendChild(side);
 		body.appendChild(view);
@@ -2488,7 +2596,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, replyBar, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -2718,7 +2826,8 @@
 			preview.textContent = t('DoliTalkRemoved');
 		} else {
 			const author = c.last.u === me ? t('DoliTalkYou') : (c.type !== 'direct' ? person(c.last.u).name.split(' ')[0] : '');
-			preview.textContent = (author ? author + ' : ' : '') + plainText(c.last.text);
+			const what = c.last.text ? plainText(c.last.text) : (c.last.files ? '\u{1F4CE} ' + t('DoliTalkFilesCount', c.last.files) : '');
+			preview.textContent = (author ? author + ' : ' : '') + what;
 		}
 		mid.appendChild(top);
 		mid.appendChild(preview);
@@ -3461,6 +3570,7 @@
 		ui.gone.hidden = !gone && !archived;
 		ui.form.hidden = gone || archived;
 		renderReplyBar();
+		renderTray();
 		renderNotice();
 	}
 	function renderCounts() {
@@ -3558,7 +3668,12 @@
 				if (m.reply) {
 					bubble.appendChild(quoteOf(conv, m.reply, true));
 				}
-				bubble.appendChild(richText(m.text || '', conv.refs));
+				if (m.files && m.files.length) {
+					bubble.appendChild(filesOf(conv, m.files));
+				}
+				if (m.text) {
+					bubble.appendChild(richText(m.text, conv.refs));
+				}
 				if (m.edited) {
 					bubble.appendChild(el('span', 'dolitalk-edited opacitymedium', ' ' + t('DoliTalkEdited')));
 				}
@@ -3574,6 +3689,7 @@
 				const tools = el('span', 'dolitalk-tools');
 				tools.setAttribute('role', 'group');
 				tools.setAttribute('aria-label', t('DoliTalkMessageActions'));
+				tools.appendChild(toolButton('', 'far fa-smile', t('DoliTalkReact'), 'react'));
 				tools.appendChild(toolButton('', 'fas fa-reply', t('DoliTalkReply'), 'reply'));
 				if (mine) {
 					tools.appendChild(toolButton('', 'far fa-edit', t('DoliTalkChange'), 'change'));
@@ -3582,6 +3698,9 @@
 				}
 				bubble.appendChild(more);
 				bubble.appendChild(tools);
+			}
+			if (!m.deleted && m.reactions && Object.keys(m.reactions).length) {
+				row.appendChild(reactionsOf(conv, m));
 			}
 			list.appendChild(row);
 			prevUser = m.u;
@@ -3634,16 +3753,20 @@
 	async function submit() {
 		const conv = S.conv;
 		const text = mentions.encode(ui.input.value.trim());
-		if (!conv || !text || ui.send.disabled) {
+		const files = conv ? conv.pending.slice() : [];
+		if (!conv || (!text && !files.length) || ui.send.disabled) {
 			return;
 		}
 		ui.send.disabled = true;
+		ui.tray.classList.toggle('dolitalk-sending', files.length > 0);
 		try {
 			const params = Object.assign(target(conv), { text });
 			if (conv.replyTo) {
 				params.reply = conv.replyTo;
 			}
-			const r = await call('post', params, true);
+			const r = files.length ? await callForm('post', params, files) : await call('post', params, true);
+			conv.pending = [];
+			renderTray();
 			ui.input.value = '';
 			mentions.reset();
 			conv.replyTo = 0;
@@ -3670,6 +3793,7 @@
 			fail(e);
 		} finally {
 			ui.send.disabled = false;
+			ui.tray.classList.remove('dolitalk-sending');
 			ui.input.focus();
 		}
 	}
@@ -3705,7 +3829,15 @@
 		if (!id) {
 			return;
 		}
-		if (act === 'reply') {
+		if (act === 'react') {
+			openReactPick(row, id);
+		} else if (act === 'reactpick' || act === 'reacttoggle') {
+			const code = btn.getAttribute('data-r');
+			const m = conv.messages.get(id);
+			const mine = m && m.reactions ? Object.keys(m.reactions).find(k => m.reactions[k].includes(me)) : '';
+			closeReactPick();
+			react(conv, id, mine === code ? '' : code);
+		} else if (act === 'reply') {
 			startReply(conv, id);
 		} else if (act === 'quote') {
 			showMessage(parseInt(btn.getAttribute('data-quote'), 10) || 0);
@@ -3792,7 +3924,8 @@
 		if (who) {
 			b.appendChild(el('strong', 'dolitalk-quote-who', who));
 		}
-		b.appendChild(el('span', 'dolitalk-quote-text', q.deleted ? t('DoliTalkRemoved') : plainText(q.text)));
+		const qt = q.deleted ? t('DoliTalkRemoved') : (q.text ? plainText(q.text) : (q.files ? '\u{1F4CE} ' + t('DoliTalkFilesCount', q.files) : ''));
+		b.appendChild(el('span', 'dolitalk-quote-text', qt));
 		return b;
 	}
 	function startReply(conv, id) {
@@ -3811,7 +3944,7 @@
 			return;
 		}
 		bar.appendChild(icon('fa-reply'));
-		const q = quoteOf(conv, { id: m.id, u: m.u, text: m.text, deleted: m.deleted }, false);
+		const q = quoteOf(conv, { id: m.id, u: m.u, text: m.text, deleted: m.deleted, files: (m.files || []).length }, false);
 		q.prepend(el('span', 'dolitalk-quote-label', t('DoliTalkReplyingTo')));
 		bar.appendChild(q);
 		const x = iconButton('dolitalk-hbtn dolitalk-replyx', 'fa-times', t('DoliTalkCancelReply'));
@@ -3977,6 +4110,250 @@
 				hide();
 			},
 		};
+	}
+
+	// ---------- Reactions and files (lot T4b) ----------
+
+	function sizeText(bytes) {
+		const b = parseInt(bytes, 10) || 0;
+		if (b < 1024) {
+			return t('DoliTalkSizeB', b);
+		}
+		if (b < 1024 * 1024) {
+			return t('DoliTalkSizeKb', Math.round(b / 1024));
+		}
+		return t('DoliTalkSizeMb', (b / 1024 / 1024).toLocaleString([], { maximumFractionDigits: b < 10 * 1024 * 1024 ? 1 : 0 }));
+	}
+	/** Address of a file of the conversation: the server checks the conversation again before sending it */
+	function fileUrl(conv, f, thumb) {
+		const q = new URLSearchParams(Object.assign({ action: 'file' }, target(conv), { file: f.id }));
+		if (thumb) {
+			q.append('thumb', '1');
+		}
+		return url + '?' + q.toString();
+	}
+	function fileIcon(f) {
+		const n = String(f.name || '').toLowerCase();
+		if (/\.pdf$/.test(n)) {
+			return 'fa-file-pdf';
+		}
+		if (/\.(docx?|odt|rtf)$/.test(n)) {
+			return 'fa-file-word';
+		}
+		if (/\.(xlsx?|ods|csv)$/.test(n)) {
+			return 'fa-file-excel';
+		}
+		if (/\.(zip|rar|7z|gz|tar)$/.test(n)) {
+			return 'fa-file-archive';
+		}
+		if (/\.(png|jpe?g|gif|webp|bmp|svg|tiff?)$/.test(n)) {
+			return 'fa-file-image';
+		}
+		return 'fa-file';
+	}
+	/** Files of a message: images as thumbnails (opened in a new tab), other files as cards to download */
+	function filesOf(conv, files) {
+		const box = el('div', 'dolitalk-files');
+		const images = files.filter(f => f.image);
+		if (images.length) {
+			const grid = el('div', 'dolitalk-images dolitalk-images-' + Math.min(images.length, 3));
+			images.forEach(f => {
+				const a = el('a', 'dolitalk-image');
+				a.href = fileUrl(conv, f, false);
+				a.target = '_blank';
+				a.rel = 'noopener';
+				a.title = f.name;
+				const img = el('img');
+				img.src = fileUrl(conv, f, true);
+				img.alt = f.name;
+				img.loading = 'lazy';
+				// An image that arrives after the drawing keeps the end of the conversation in view
+				img.addEventListener('load', () => {
+					const list = ui.list;
+					if (list.contains(img) && list.scrollHeight - list.scrollTop - list.clientHeight < img.clientHeight + 80) {
+						list.scrollTop = list.scrollHeight;
+					}
+				});
+				a.appendChild(img);
+				grid.appendChild(a);
+			});
+			box.appendChild(grid);
+		}
+		files.filter(f => !f.image).forEach(f => {
+			const a = el('a', 'dolitalk-filecard');
+			a.href = fileUrl(conv, f, false);
+			a.setAttribute('download', f.name);
+			a.title = t('DoliTalkDownload', f.name);
+			const ic = icon(fileIcon(f));
+			ic.classList.add('dolitalk-fileicon');
+			a.appendChild(ic);
+			const txt = el('span', 'dolitalk-filetxt');
+			txt.appendChild(el('span', 'dolitalk-filename', f.name));
+			txt.appendChild(el('span', 'dolitalk-filesize opacitymedium', sizeText(f.size)));
+			a.appendChild(txt);
+			a.appendChild(icon('fa-download'));
+			box.appendChild(a);
+		});
+		return box;
+	}
+	/** Reactions under a bubble: emoji and number, his own one stressed, the names on hover */
+	function reactionsOf(conv, m) {
+		const box = el('div', 'dolitalk-reactions');
+		Object.keys(m.reactions).forEach(code => {
+			const users = m.reactions[code] || [];
+			if (!REACTIONS[code] || !users.length) {
+				return;
+			}
+			const mine = users.includes(me);
+			const b = el('button', 'dolitalk-reaction' + (mine ? ' dolitalk-reaction-mine' : ''));
+			b.type = 'button';
+			b.setAttribute('data-act', 'reacttoggle');
+			b.setAttribute('data-r', code);
+			b.setAttribute('aria-pressed', mine ? 'true' : 'false');
+			const names = users.map(u => (u === me ? t('DoliTalkMe') : (conv.authors[u] || person(u)).name)).join(', ');
+			b.title = names;
+			b.setAttribute('aria-label', REACTIONS[code] + ' ' + names);
+			b.appendChild(el('span', 'dolitalk-reaction-emoji', REACTIONS[code]));
+			if (users.length > 1) {
+				b.appendChild(el('span', 'dolitalk-reaction-n', String(users.length)));
+			}
+			box.appendChild(b);
+		});
+		return box;
+	}
+	let reactPick = null;
+	function closeReactPick() {
+		if (reactPick) {
+			reactPick.remove();
+			reactPick = null;
+		}
+	}
+	/** The six reactions over a message (like WhatsApp: no picker of emojis) */
+	function openReactPick(row, id) {
+		const again = reactPick && reactPick.getAttribute('data-for') === String(id);
+		closeReactPick();
+		if (again) {
+			return;
+		}
+		const conv = S.conv;
+		const m = conv.messages.get(id);
+		const mine = m && m.reactions ? Object.keys(m.reactions).find(k => m.reactions[k].includes(me)) : '';
+		const pick = el('div', 'dolitalk-reactpick');
+		pick.setAttribute('role', 'group');
+		pick.setAttribute('aria-label', t('DoliTalkReact'));
+		pick.setAttribute('data-for', String(id));
+		Object.keys(REACTIONS).forEach(code => {
+			const b = el('button', 'dolitalk-reactopt' + (mine === code ? ' dolitalk-reactopt-on' : ''), REACTIONS[code]);
+			b.type = 'button';
+			b.setAttribute('data-act', 'reactpick');
+			b.setAttribute('data-r', code);
+			b.title = t('DoliTalkReaction_' + code);
+			b.setAttribute('aria-label', b.title);
+			pick.appendChild(b);
+		});
+		row.appendChild(pick);
+		reactPick = pick;
+		pick.querySelector('button').focus();
+	}
+	document.addEventListener('pointerdown', (e) => {
+		if (reactPick && !e.target.closest('.dolitalk-reactpick') && !e.target.closest('[data-act="react"]')) {
+			closeReactPick();
+		}
+	}, true);
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && reactPick) {
+			closeReactPick();
+		}
+	});
+	async function react(conv, id, code) {
+		// Shown at once, set right by the answer
+		const m = conv.messages.get(id);
+		if (m) {
+			const was = m.reactions || {};
+			const next = {};
+			Object.keys(was).forEach(k => {
+				const users = was[k].filter(u => u !== me);
+				if (users.length) {
+					next[k] = users;
+				}
+			});
+			if (code) {
+				next[code] = (next[code] || []).concat([me]);
+			}
+			m.reactions = next;
+			renderMessages(false);
+		}
+		try {
+			const r = await call('react', Object.assign(target(conv), { msg: id, r: code }), true);
+			take(conv, r);
+		} catch (e) {
+			fail(e);
+			await reloadOne(conv, id).catch(() => {});
+		}
+		if (S.conv === conv) {
+			renderMessages(false);
+		}
+	}
+	/** Files chosen (clip, drop, paste): checked here first (number, size), sent with the next message */
+	function addFiles(files) {
+		const conv = S.conv;
+		if (!conv || !files.length || UPLOAD_MAX_KB <= 0) {
+			return;
+		}
+		const tooBig = files.filter(f => f.size > UPLOAD_MAX_KB * 1024);
+		if (tooBig.length) {
+			fail({ code: 'too_big' });
+		}
+		files = files.filter(f => f.size <= UPLOAD_MAX_KB * 1024);
+		if (conv.pending.length + files.length > MAX_FILES) {
+			fail({ code: 'too_many' });
+			files = files.slice(0, Math.max(0, MAX_FILES - conv.pending.length));
+		}
+		files.forEach(f => {
+			// A pasted screenshot has no useful name
+			if (!f.name || f.name === 'image.png') {
+				const d = new Date();
+				const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+				f = new File([f], t('DoliTalkScreenshot') + '-' + stamp + '.png', { type: f.type || 'image/png' });
+			}
+			conv.pending.push(f);
+		});
+		renderTray();
+		ui.input.focus();
+	}
+	/** Files waiting above the field: a thumbnail for images, the name and the size, a cross */
+	function renderTray() {
+		const tray = ui.tray;
+		const conv = S.conv;
+		tray.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
+		tray.textContent = '';
+		const list = conv && !ui.form.hidden ? conv.pending : [];
+		tray.hidden = !list.length;
+		list.forEach((f, i) => {
+			const chip = el('div', 'dolitalk-trayfile');
+			if (/^image\/(png|jpe?g|gif|webp)$/.test(f.type)) {
+				const img = el('img');
+				img.src = URL.createObjectURL(f);
+				img.alt = '';
+				chip.appendChild(img);
+			} else {
+				const ic = icon(fileIcon(f));
+				ic.classList.add('dolitalk-fileicon');
+				chip.appendChild(ic);
+			}
+			const txt = el('span', 'dolitalk-filetxt');
+			txt.appendChild(el('span', 'dolitalk-filename', f.name));
+			txt.appendChild(el('span', 'dolitalk-filesize opacitymedium', sizeText(f.size)));
+			chip.appendChild(txt);
+			const x = iconButton('dolitalk-hbtn dolitalk-trayx', 'fa-times', t('DoliTalkUnattach', f.name));
+			x.addEventListener('click', () => {
+				conv.pending.splice(i, 1);
+				renderTray();
+				ui.input.focus();
+			});
+			chip.appendChild(x);
+			tray.appendChild(chip);
+		});
 	}
 
 	// ---------- « Is writing » ----------

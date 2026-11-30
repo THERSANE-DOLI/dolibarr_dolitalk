@@ -21,6 +21,8 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 - Auf eine Nachricht **antworten** (Maus über die Nachricht, Pfeil): sie wird über Ihrer Antwort zitiert; ein Klick auf das Zitat führt zur Nachricht zurück.
 - Einen Kollegen **erwähnen**: tippen Sie **@** und den Anfang seines Namens und wählen Sie ihn aus (Pfeile und Eingabe, oder Klick). Er hört den Ton « Erwähnung », auch wenn die Unterhaltung stumm ist. Im Verlauf einer Karte werden nur Kollegen angeboten, die diese Karte öffnen dürfen; ein erwähnter Kollege folgt danach dem Verlauf.
 - Eine **Referenz** nach **#** (#PR2611-0042, #CO2611-0001, eine Produktreferenz…) wird zu einem Link auf ihre Karte für alle, die sie öffnen dürfen; für die anderen bleibt sie Text.
+- Auf eine Nachricht **reagieren** (Maus darüber, Gesicht): 👍 ❤️ 😂 😮 😢 🙏, eine Reaktion pro Person; dieselbe noch einmal entfernt sie. Die Maus über einer Reaktion zeigt, wer sie gegeben hat.
+- **Dateien anhängen**: Büroklammer, Ziehen und Ablegen auf die Unterhaltung oder ein Bildschirmfoto einfügen (Strg + V). Bilder erscheinen als Vorschau, andere Dateien werden heruntergeladen. Höchstgröße und Prüfungen (Virenscanner, ausführbare Dateien): die der Einrichtung von Dolibarr; höchstens 10 Dateien pro Nachricht. Wird die Nachricht gelöscht, werden ihre Dateien gelöscht.
 - Die **Verläufe von Karten**, in denen Sie geschrieben haben oder erwähnt wurden, erscheinen unter Unterhaltungen; ein Klick öffnet die Karte mit ihrem Verlauf. Die Glocke im Kopf des Verlaufs beendet oder erneuert das Folgen.
 
 ## Wenn eine Nachricht ankommt

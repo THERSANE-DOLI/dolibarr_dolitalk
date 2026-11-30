@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.6
+
+- NEW : Reactions and files (lot T4b) - 0.6.0 (reactivate the module: new tables)
+  - Six reactions per message (one per person), shown under the bubble with who gave them
+  - Files by the clip, drag and drop or paste of a screenshot: images as thumbnails, other files downloaded
+  - Limits and checks of the setup of Dolibarr (size, antivirus, executable files), files removed with their message
+
 ## 0.5
 
 - NEW : Replies, mentions, references of objects (lot T4a) - 0.5.0

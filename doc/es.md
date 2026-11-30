@@ -21,6 +21,8 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 - **Responder** a un mensaje (pasando sobre el mensaje, flecha): se cita encima de su respuesta; un clic en la cita vuelve al mensaje.
 - **Mencionar** a un compañero: escriba **@** y el principio de su nombre y elíjalo (flechas e Intro, o clic). Oye el sonido « Mención » aunque la conversación esté silenciada. En el hilo de una ficha solo se proponen los compañeros que pueden abrir esa ficha; un compañero mencionado sigue después el hilo.
 - Una **referencia** precedida de **#** (#PR2611-0042, #CO2611-0001, una referencia de producto…) se vuelve un enlace a su ficha para quien puede abrirla; para los demás sigue siendo texto.
+- **Reaccionar** a un mensaje (pasando sobre él, cara): 👍 ❤️ 😂 😮 😢 🙏, una reacción por persona; la misma otra vez la quita. Al pasar sobre una reacción se ve quién la ha puesto.
+- **Adjuntar archivos**: clip, arrastrar y soltar en la conversación, o pegar una captura de pantalla (Ctrl + V). Las imágenes se muestran en miniatura, los demás archivos se descargan. Tamaño máximo y controles (antivirus, archivos ejecutables): los de la configuración de Dolibarr; 10 archivos como máximo por mensaje. Eliminar el mensaje elimina sus archivos.
 - Los **hilos de fichas** en los que ha escrito o ha sido mencionado aparecen en Conversaciones; un clic abre la ficha con su hilo. La campana del encabezado del hilo detiene o reanuda el seguimiento.
 
 ## Cuando llega un mensaje

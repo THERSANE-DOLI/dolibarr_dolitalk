@@ -212,3 +212,25 @@ DoliTalkShowQuoted = Ver el mensaje al que responde
 DoliTalkQuotedNotLoaded = Este mensaje está más arriba: cargue los mensajes anteriores para verlo.
 DoliTalkFollow = Seguir este hilo en Conversaciones
 DoliTalkUnfollow = Dejar de seguir este hilo (sale de Conversaciones)
+
+# Reactions and files (lot T4b)
+DoliTalkReact = Reaccionar
+DoliTalkReaction_like = Me gusta
+DoliTalkReaction_love = Me encanta
+DoliTalkReaction_laugh = Divertido
+DoliTalkReaction_wow = Sorprendido
+DoliTalkReaction_sad = Triste
+DoliTalkReaction_thanks = Gracias
+DoliTalkAttach = Adjuntar archivos
+DoliTalkUnattach = Quitar %s
+DoliTalkDownload = Descargar %s
+DoliTalkFilesCount = %s archivo(s)
+DoliTalkScreenshot = captura
+DoliTalkSizeB = %s B
+DoliTalkSizeKb = %s KB
+DoliTalkSizeMb = %s MB
+DoliTalkErrorTooBig = Archivo demasiado grande: %s como máximo (ajuste de Dolibarr).
+DoliTalkErrorTooMany = %s archivos como máximo por mensaje.
+DoliTalkErrorUploadOff = El envío de archivos está desactivado en la configuración de Dolibarr.
+DoliTalkErrorUpload = No se ha podido recibir el archivo (rechazado por Dolibarr o por su antivirus). No se ha enviado nada.
+DoliTalkDropHere = Suelte los archivos para adjuntarlos

@@ -100,6 +100,7 @@ class ActionsDoliTalk
 		require_once __DIR__.'/../lib/dolitalk.lib.php';
 		require_once __DIR__.'/dolitalkprefs.class.php';
 		require_once __DIR__.'/dolitalkpresence.class.php';
+		require_once __DIR__.'/dolitalkattach.class.php';
 		$prefs = DoliTalkPrefs::read($user);
 		$langFile = dol_buildpath('/dolitalk/langs/'.$langs->getDefaultLang().'/dolitalk.lang', 0);
 		$js = dol_buildpath('/dolitalk/js/dolitalk.js', 0);
@@ -110,6 +111,9 @@ class ActionsDoliTalk
 			'talk.token' => currentToken(),
 			'talk.realtime' => dolitalkRealtimeActive() ? 1 : 0,
 			'talk.maxLength' => 4000,
+			// Files joined to a message: limits of the setup of Dolibarr (0 Kb: sending files is off)
+			'talk.uploadMaxKb' => DoliTalkFile::maxKb(),
+			'talk.maxFiles' => DoliTalkFile::MAX_FILES,
 			'talk.langStamp' => self::version().'-'.((int) @filemtime($langFile)),
 			'talk.messaging' => $messaging ? 1 : 0,
 			'talk.threads' => $threads ? 1 : 0,

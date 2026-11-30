@@ -94,6 +94,9 @@ abstract class DoliTalkTestCase extends TestCase
 	protected function cleanup()
 	{
 		$p = $this->db->prefix();
+		// Reactions and files of the tests (lot T4b)
+		$this->db->query("DELETE FROM ".$p."talk_reaction WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
+		$this->db->query("DELETE FROM ".$p."talk_file WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."talk_message WHERE fk_conversation IN (SELECT rowid FROM ".$p."talk_conversation WHERE elementtype LIKE 'dttest%' OR fk_user_creat IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%'))");
 		$this->db->query("DELETE FROM ".$p."talk_member WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."talk_conversation WHERE elementtype LIKE 'dttest%' OR fk_user_creat IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");

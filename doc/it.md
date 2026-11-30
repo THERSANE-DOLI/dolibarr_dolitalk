@@ -21,6 +21,8 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 - **Rispondere** a un messaggio (passando sul messaggio, freccia): viene citato sopra la risposta; un clic sulla citazione riporta al messaggio.
 - **Menzionare** un collega: digiti **@** e l'inizio del suo nome e lo scelga (frecce e Invio, o clic). Sente il suono « Menzione » anche se la conversazione è silenziata. Nel filo di una scheda sono proposti solo i colleghi che possono aprire questa scheda; un collega menzionato segue poi il filo.
 - Un **riferimento** preceduto da **#** (#PR2611-0042, #CO2611-0001, un riferimento di prodotto…) diventa un link alla sua scheda per chi può aprirla; per gli altri resta testo.
+- **Reagire** a un messaggio (passandoci sopra, faccina): 👍 ❤️ 😂 😮 😢 🙏, una reazione per persona; la stessa di nuovo la toglie. Passando su una reazione si vede chi l'ha data.
+- **Allegare file**: graffetta, trascinamento sulla conversazione, o incollare una schermata (Ctrl + V). Le immagini appaiono in miniatura, gli altri file si scaricano. Dimensione massima e controlli (antivirus, file eseguibili): quelli della configurazione di Dolibarr; al massimo 10 file per messaggio. Eliminare il messaggio elimina i suoi file.
 - I **fili delle schede** in cui ha scritto o è stato menzionato compaiono in Conversazioni; un clic apre la scheda con il suo filo. La campanella dell'intestazione del filo interrompe o riprende il seguito.
 
 ## Quando arriva un messaggio

@@ -21,6 +21,8 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 - **Reply** to a message (hover the message, arrow): it is quoted above your answer; a click on the quote goes back to the message.
 - **Mention** a colleague: type **@** then the start of their name and choose them (arrows and Enter, or click). They hear the sound « Mention » even when the conversation is muted. On the thread of a card, only the colleagues who may open this card are offered; a colleague mentioned then follows the thread.
 - A **reference** after **#** (#PR2611-0042, #CO2611-0001, a reference of a product…) becomes a link to its card for those allowed to open it; for the others it stays text.
+- **React** to a message (hover, face): 👍 ❤️ 😂 😮 😢 🙏, one reaction per person; the same one again removes it. Hovering a reaction shows who gave it.
+- **Join files**: paper clip, drag and drop on the conversation, or paste a screenshot (Ctrl + V). Images show as thumbnails, other files are downloaded. Size at most and checks (antivirus, executable files): those of the setup of Dolibarr; 10 files at most per message. Removing the message removes its files.
 - The **threads of cards** where you wrote or were mentioned show in Conversations; a click opens the card with its thread. The bell of the header of the thread stops or resumes following it.
 
 ## When a message arrives

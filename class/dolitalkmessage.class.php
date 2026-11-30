@@ -23,6 +23,7 @@
 
 require_once __DIR__.'/dolitalkconversation.class.php';
 require_once __DIR__.'/../lib/dolitalk.lib.php';
+require_once __DIR__.'/dolitalkattach.class.php';
 
 /**
  * Messages: plain text only (no HTML stored, escaped when shown). An author changes or removes his own messages; a
@@ -102,14 +103,16 @@ class DoliTalkMessage
 	 * @param object $conversation   Row of the conversation (rowid, type, elementtype, fk_element)
 	 * @param string $text           Text
 	 * @param int    $replyTo        Message of the same conversation it answers (0: none)
+	 * @param array<int,array{name:string,tmp:string,size:int,error:int}> $files Files joined (DoliTalkFile::received())
 	 * @return int                   Id of the message, < 0 on error ($this->error)
 	 */
-	public function post(User $user, $conversation, $text, $replyTo = 0)
+	public function post(User $user, $conversation, $text, $replyTo = 0, array $files = array())
 	{
 		$this->error = '';
 		$this->denied = array();
 		$text = self::clean($text);
-		if ($text === '') {
+		// Files alone are a message
+		if ($text === '' && !$files) {
 			$this->error = 'empty';
 			return -1;
 		}
@@ -142,6 +145,14 @@ class DoliTalkMessage
 			return -1;
 		}
 		$mid = (int) $this->db->last_insert_id($p.'talk_message');
+		if ($files) {
+			$store = new DoliTalkFile($this->db);
+			if ($store->store($user, $cid, $mid, $files) < 0) {
+				$this->error = $store->error;
+				$this->db->rollback();
+				return -1;
+			}
+		}
 		$this->db->query("UPDATE ".$p."talk_conversation SET fk_last_message = ".$mid." WHERE rowid = ".$cid);
 		$conv = new DoliTalkConversation($this->db);
 		// The author is a member from his first message, and has read what he wrote
@@ -247,6 +258,9 @@ class DoliTalkMessage
 			$this->error = 'sql';
 			return -1;
 		}
+		// Its files and reactions go with it
+		(new DoliTalkFile($this->db))->deleteForMessage((int) $conversation->rowid, (int) $m->rowid);
+		(new DoliTalkReaction($this->db))->deleteForMessage((int) $m->rowid);
 		$this->ring($conversation, 'del', array('c' => (int) $conversation->rowid, 'm' => (int) $m->rowid), $user);
 
 		return 1;
@@ -290,7 +304,7 @@ class DoliTalkMessage
 			}
 		}
 		if ($ids) {
-			$qrows = $this->db->getRows("SELECT rowid, fk_user, body, date_delete FROM ".$this->db->prefix()."talk_message WHERE fk_conversation = ".((int) $conversationId)." AND rowid IN (".implode(',', array_unique($ids)).") LIMIT ".(self::PAGE + 1));
+			$qrows = $this->db->getRows("SELECT rowid, fk_user, body, date_delete, (SELECT COUNT(f.rowid) FROM ".$this->db->prefix()."talk_file as f WHERE f.fk_message = ".$this->db->prefix()."talk_message.rowid) AS nfiles FROM ".$this->db->prefix()."talk_message WHERE fk_conversation = ".((int) $conversationId)." AND rowid IN (".implode(',', array_unique($ids)).") LIMIT ".(self::PAGE + 1));
 			foreach (is_array($qrows) ? $qrows : array() as $q) {
 				$gone = $q->date_delete !== null;
 				$quoted[(int) $q->rowid] = array(
@@ -298,9 +312,16 @@ class DoliTalkMessage
 					'u' => (int) $q->fk_user,
 					'text' => $gone ? null : dol_trunc(preg_replace('/\s+/u', ' ', (string) $q->body), self::QUOTE_LENGTH, 'right', 'UTF-8', 1),
 					'deleted' => $gone,
+					'files' => $gone ? 0 : (int) $q->nfiles,
 				);
 			}
 		}
+		$mids = array();
+		foreach ($rows as $r) {
+			$mids[] = (int) $r->rowid;
+		}
+		$files = (new DoliTalkFile($this->db))->forMessages($mids);
+		$reactions = (new DoliTalkReaction($this->db))->forMessages($mids);
 		$out = array();
 		foreach ($rows as $r) {
 			$deleted = $r->date_delete !== null;
@@ -312,6 +333,12 @@ class DoliTalkMessage
 				'edited' => !$deleted && $r->date_edit !== null,
 				'deleted' => $deleted,
 			);
+			if (!$deleted && isset($files[(int) $r->rowid])) {
+				$item['files'] = $files[(int) $r->rowid];
+			}
+			if (!$deleted && isset($reactions[(int) $r->rowid])) {
+				$item['reactions'] = $reactions[(int) $r->rowid];
+			}
 			if (!$deleted && (int) $r->fk_reply_to > 0) {
 				// The message answered may have been removed since: its place stays
 				$item['reply'] = isset($quoted[(int) $r->fk_reply_to]) ? $quoted[(int) $r->fk_reply_to] : array('id' => (int) $r->fk_reply_to, 'u' => 0, 'text' => null, 'deleted' => true);

@@ -21,6 +21,8 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 - **Répondre** à un message (survol du message, flèche) : il s'affiche cité au-dessus de votre réponse ; un clic sur la citation remonte au message.
 - **Mentionner** un collègue : tapez **@** puis le début de son nom et choisissez-le (flèches et Entrée, ou clic). Il entend le son « Mention » même si la discussion est en sourdine. Sur le fil d'une fiche, seuls les collègues qui peuvent ouvrir cette fiche sont proposés ; un collègue mentionné suit ensuite le fil.
 - Une **référence** précédée de **#** (#PR2611-0042, #CO2611-0001, une référence de produit…) devient un lien vers sa fiche pour ceux qui ont le droit de l'ouvrir ; pour les autres, elle reste du texte.
+- **Réagir** à un message (survol, visage) : 👍 ❤️ 😂 😮 😢 🙏, une réaction par personne ; la même à nouveau la retire. Le survol d'une réaction montre qui l'a mise.
+- **Joindre des fichiers** : trombone, glisser-déposer sur la conversation, ou coller une capture d'écran (Ctrl + V). Les images s'affichent en vignette, les autres fichiers se téléchargent. Taille maximale et contrôles (antivirus, fichiers exécutables) : ceux de la configuration de Dolibarr ; 10 fichiers au plus par message. Supprimer le message supprime ses fichiers.
 - Les **fils des fiches** où vous avez écrit ou été mentionné apparaissent dans Discussions ; un clic ouvre la fiche avec son fil. La cloche de l'en-tête du fil arrête ou reprend ce suivi.
 
 ## Quand un message arrive
