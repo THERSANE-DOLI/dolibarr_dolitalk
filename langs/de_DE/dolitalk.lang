@@ -1,0 +1,55 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+Module141936Name = DoliTalk
+Module141936Desc = Nachrichten zwischen den Benutzern von Dolibarr: Verläufe auf den Karten, Direktnachrichten, Gruppen
+DoliTalkDescription = Nachrichten zwischen den Benutzern von Dolibarr: Verläufe auf den Karten, Direktnachrichten, Gruppen
+DoliTalkDescriptionLong = Ein Chat so einfach wie eine Nachrichten-App auf dem Telefon, in Dolibarr: ein Verlauf auf jeder Karte, um darüber zu sprechen, Direktnachrichten und Gruppen unter Kollegen. Nur Text, Echtzeit mit dem Modul Echtzeit.
+DoliTalkCoreModuleActive = DoliTalk ist jetzt Teil von Dolibarr und sein Modul ist aktiviert: dieses Modul kann deaktiviert werden, die Unterhaltungen bleiben erhalten.
+DoliTalkNeedsJsContext = Vor Dolibarr 24 muss zuerst das Modul BackportDolContext aktiviert werden (es liefert den JavaScript-Kontext, den DoliTalk braucht).
+DoliTalkDocumentation = Dokumentation
+Permission14193601 = Nachrichten nutzen (Direktnachrichten, Gruppen)
+Permission14193602 = Verläufe der Karten nutzen
+Permission14193603 = Gruppen erstellen
+Permission14193604 = Alle Gruppen verwalten (ohne ihre Nachrichten zu lesen)
+#
+# Thread of a card
+#
+DoliTalkThread = Verlauf dieser Karte
+DoliTalkClose = Schließen
+DoliTalkWrite = Nachricht schreiben
+DoliTalkSend = Senden
+DoliTalkConfirmErase = Diese Nachricht löschen? Ihre Kollegen sehen, dass eine Nachricht gelöscht wurde.
+DoliTalkCancel = Abbrechen
+DoliTalkErase = Löschen
+DoliTalkOlder = Frühere Nachrichten
+DoliTalkEmpty = Noch keine Nachricht. Schreiben Sie die erste: alle, die diese Karte öffnen können und Zugang zu den Verläufen haben, sehen sie.
+DoliTalkMe = Ich
+DoliTalkRemoved = Nachricht gelöscht
+DoliTalkEdited = (geändert)
+DoliTalkChange = Ändern
+DoliTalkErrorExpired = Diese Seite ist zu alt: laden Sie sie neu, um fortzufahren.
+DoliTalkErrorRate = Zu viele Nachrichten in kurzer Zeit: warten Sie einen Moment.
+DoliTalkErrorTooLong = Diese Nachricht ist zu lang.
+DoliTalkErrorSession = Ihre Sitzung ist beendet: melden Sie sich erneut an.
+DoliTalkErrorForbidden = Sie haben keinen Zugang mehr zu diesem Verlauf.
+DoliTalkErrorNetwork = Die Nachricht konnte nicht gesendet werden: prüfen Sie das Netzwerk und versuchen Sie es erneut.
+#
+# Setup
+#
+DoliTalkSetup = DoliTalk
+DoliTalkSetupIntro = Nachrichten zwischen den Benutzern von Dolibarr. Berechtigungen: standardmäßig wird keine vergeben, erteilen Sie sie pro Benutzer oder Benutzergruppe (Benutzer und Gruppen > Berechtigungen).
+DoliTalkSetupThreads = Verläufe der Karten
+DoliTalkSetupThreadsHelp = Ein Gesprächsverlauf auf jeder Karte, für die Benutzer mit der Berechtigung « Verläufe der Karten nutzen ». Deaktivieren Sie sie, um DoliTalk den Gesprächen unter Kollegen vorzubehalten: die Schaltfläche verschwindet von den Karten und der Server lehnt die Verläufe ab. Bereits geschriebene Nachrichten bleiben erhalten.
+DoliTalkSetupSendPerMinute = Nachrichten, die ein Benutzer pro Minute senden darf
+DoliTalkSetupSendPerMinuteHelp = Schutz vor einem Skript oder Fehler, das in einer Schleife senden würde. Standardmäßig 20.
+DoliTalkSetupRealtime = Echtzeit
+DoliTalkSetupRealtimeOn = Das Modul Echtzeit ist aktiv: neue Nachrichten erscheinen sofort.
+DoliTalkSetupRealtimeOff = Ohne das Modul Echtzeit (oder in seinem Modus Standard) wird ein offener Verlauf alle 20 Sekunden und die Zahl der ungelesenen Nachrichten jede Minute aktualisiert.

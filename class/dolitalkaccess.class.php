@@ -1,0 +1,234 @@
+<?php
+/* Copyright (C) 2026		John BOTELLA
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    class/dolitalkaccess.class.php
+ * \ingroup dolitalk
+ * \brief   Who may use DoliTalk, and read the thread of which card
+ */
+
+require_once DOL_DOCUMENT_ROOT.'/core/lib/security.lib.php';
+
+/**
+ * Access to DoliTalk, checked by the server at every call (hiding the bubble is never enough):
+ * 1. the module is enabled (and not replaced by the core module), in a page with a logged-in user;
+ * 2. the user is internal: a user linked to a third party (customer, supplier account) never has access, even with a
+ *    right checked by mistake;
+ * 3. the user is active;
+ * 4. he has the right of what he does: messaging (direct messages, groups) or threads of the cards (these ones only
+ *    when the administrator did not turn them off).
+ *
+ * Thread of a card: the card gives its panel a key signed for this user and this object (it has checked his rights
+ * to show it); each call checks the key, then the right to read the object again for the common objects.
+ */
+class DoliTalkAccess
+{
+	/** Rights of the module: what => array(perms, subperms) */
+	const RIGHTS = array(
+		'messaging' => array('messaging', 'use'),
+		'threads' => array('threads', 'use'),
+		'groups_create' => array('groups', 'create'),
+		'groups_manage' => array('groups', 'manage'),
+	);
+
+	/** Life of the key of a card, in seconds: a card left open longer is loaded again (rights may have changed) */
+	const KEY_LIFE = 86400;
+
+	/**
+	 * Read checks of the common objects (as their cards do): element => array(features, tableandshare, feature2,
+	 * dbt_keyfield, dbt_select). Other objects: the key of their card alone.
+	 */
+	const OBJECT_CHECKS = array(
+		'societe' => array('societe', '&societe', '', 'fk_soc', 'rowid'),
+		'contact' => array('contact', 'socpeople&societe', '', '', 'rowid'),
+		'propal' => array('propal', '', '', 'fk_soc', 'rowid'),
+		'commande' => array('commande', '', '', 'fk_soc', 'rowid'),
+		'facture' => array('facture', '', '', 'fk_soc', 'rowid'),
+		'order_supplier' => array('fournisseur', 'commande_fournisseur', 'commande', 'fk_soc', 'rowid'),
+		'invoice_supplier' => array('fournisseur', 'facture_fourn', 'facture', 'fk_soc', 'rowid'),
+		'supplier_proposal' => array('supplier_proposal', '', '', 'fk_soc', 'rowid'),
+		'product' => array('produit|service', 'product&product', '', '', 'rowid'),
+		'project' => array('projet', 'projet&project', '', 'fk_soc', 'rowid'),
+		'shipping' => array('expedition', '', '', 'fk_soc', 'rowid'),
+		'fichinter' => array('ficheinter', 'fichinter', '', 'fk_soc', 'rowid'),
+		'contrat' => array('contrat', '', '', 'fk_soc', 'rowid'),
+		'ticket' => array('ticket', '', '', 'fk_soc', 'rowid'),
+	);
+
+	/**
+	 * @return bool The module does its job: enabled, and not replaced by the core module of the same service
+	 */
+	public static function serving()
+	{
+		return isModEnabled('dolitalk') && !isModEnabled('talk');
+	}
+
+	/**
+	 * @return bool The threads of the cards are on (TALK_THREADS, on by default): the administrator may turn them off,
+	 *              for example when the quick events of the cards are enough
+	 */
+	public static function threadsOn()
+	{
+		return getDolGlobalInt('TALK_THREADS', 1) > 0;
+	}
+
+	/**
+	 * Conditions 1 to 4 for a user
+	 *
+	 * @param User|null $user User
+	 * @param string    $what One of RIGHTS ('messaging', 'threads', ...)
+	 * @return bool
+	 */
+	public static function can($user, $what)
+	{
+		if (defined('NOLOGIN') || !self::serving() || !($user instanceof User) || empty($user->id) || !isset(self::RIGHTS[$what])) {
+			return false;
+		}
+		if (!empty($user->socid) || (int) $user->statut !== 1) {
+			return false;
+		}
+		if ($what === 'threads' && !self::threadsOn()) {
+			return false;
+		}
+		list($perms, $subperms) = self::RIGHTS[$what];
+
+		return (bool) $user->hasRight('dolitalk', $perms, $subperms);
+	}
+
+	/**
+	 * Among some users, those who meet the conditions 2 to 4 now (internal, active, right), in the entity: read from
+	 * the tables of rights, without loading each user
+	 *
+	 * @param DoliDB $db      Database handler
+	 * @param int[]  $userIds Users
+	 * @param string $what    One of RIGHTS
+	 * @return int[]
+	 */
+	public static function allowedUsers($db, array $userIds, $what)
+	{
+		global $conf;
+
+		$ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+		if (!$ids || !isset(self::RIGHTS[$what]) || ($what === 'threads' && !self::threadsOn())) {
+			return array();
+		}
+		$p = $db->prefix();
+		$entity = (int) $conf->entity;
+		$right = "SELECT rd.id FROM ".$p."rights_def as rd WHERE rd.module = 'dolitalk' AND rd.perms = '".$db->escape(self::RIGHTS[$what][0])."' AND rd.subperms = '".$db->escape(self::RIGHTS[$what][1])."' AND rd.entity IN (0, ".$entity.")";
+		$rows = $db->getRows("SELECT u.rowid FROM ".$p."user as u WHERE u.rowid IN (".implode(',', $ids).") AND u.statut = 1 AND (u.fk_soc IS NULL OR u.fk_soc = 0) AND (EXISTS (SELECT 1 FROM ".$p."user_rights as ur WHERE ur.fk_user = u.rowid AND ur.entity = ".$entity." AND ur.fk_id IN (".$right.")) OR EXISTS (SELECT 1 FROM ".$p."usergroup_user as ugu INNER JOIN ".$p."usergroup_rights as ugr ON ugr.fk_usergroup = ugu.fk_usergroup WHERE ugu.fk_user = u.rowid AND ugu.entity = ".$entity." AND ugr.entity = ".$entity." AND ugr.fk_id IN (".$right."))) LIMIT 10000");
+		$out = array();
+		foreach (is_array($rows) ? $rows : array() as $r) {
+			$out[] = (int) $r->rowid;
+		}
+
+		return $out;
+	}
+
+	// ---------- Thread of a card ----------
+
+	/**
+	 * Key given by a card to its panel: proves the user could open this object (its card checked his rights)
+	 *
+	 * @param User   $user    User
+	 * @param string $element Element of the object
+	 * @param int    $id      Id of the object
+	 * @param int    $time    Time the key was made
+	 * @return string         Key "time.hash"
+	 */
+	public static function threadKey(User $user, $element, $id, $time)
+	{
+		global $conf;
+
+		$data = implode('|', array((int) $user->id, (int) $conf->entity, (string) $element, (int) $id, (int) $time));
+		$secret = 'dolibarr-talk-thread|'.(string) (!empty($conf->file->instance_unique_id) ? $conf->file->instance_unique_id : DOL_DOCUMENT_ROOT);
+
+		return ((int) $time).'.'.hash_hmac('sha256', $data, $secret);
+	}
+
+	/**
+	 * Check a key made by threadKey()
+	 *
+	 * @param User   $user    User
+	 * @param string $element Element of the object
+	 * @param int    $id      Id of the object
+	 * @param string $key     Key sent by the panel
+	 * @param int    $now     Time (tests)
+	 * @return int            1 valid, 0 expired (load the card again), -1 invalid
+	 */
+	public static function checkThreadKey(User $user, $element, $id, $key, $now = 0)
+	{
+		$now = $now ?: dol_now();
+		if (!is_string($key) || !preg_match('/^(\d{1,12})\.([0-9a-f]{64})$/', $key, $m)) {
+			return -1;
+		}
+		if (!hash_equals(self::threadKey($user, $element, $id, (int) $m[1]), $key)) {
+			return -1;
+		}
+		if ((int) $m[1] < $now - self::KEY_LIFE || (int) $m[1] > $now + 300) {
+			return 0;
+		}
+
+		return 1;
+	}
+
+	/**
+	 * The user may read this object now, for the common objects (the check of their card, without leaving the
+	 * page). Other objects: true, their key is the proof.
+	 *
+	 * @param User   $user    User
+	 * @param string $element Element of the object
+	 * @param int    $id      Id of the object
+	 * @return bool
+	 */
+	public static function canReadObject(User $user, $element, $id)
+	{
+		if ((int) $id <= 0 || !preg_match('/^[a-z0-9_]{1,64}$/', (string) $element)) {
+			return false;
+		}
+		if (!isset(self::OBJECT_CHECKS[$element])) {
+			return true;
+		}
+		list($features, $tableandshare, $feature2, $keyfield, $select) = self::OBJECT_CHECKS[$element];
+
+		return (bool) restrictedArea($user, $features, (int) $id, $tableandshare, $feature2, $keyfield, $select, 0, 1);
+	}
+
+	/**
+	 * All the checks of a call on the thread of a card
+	 *
+	 * @param User   $user    User
+	 * @param string $element Element of the object
+	 * @param int    $id      Id of the object
+	 * @param string $key     Key of the card
+	 * @return string         '' if allowed, else the reason: forbidden, expired, object
+	 */
+	public static function threadDenied(User $user, $element, $id, $key)
+	{
+		if (!self::can($user, 'threads')) {
+			return 'forbidden';
+		}
+		$k = self::checkThreadKey($user, $element, $id, $key);
+		if ($k < 0) {
+			return 'forbidden';
+		}
+		if ($k === 0) {
+			return 'expired';
+		}
+
+		return self::canReadObject($user, $element, $id) ? '' : 'object';
+	}
+}

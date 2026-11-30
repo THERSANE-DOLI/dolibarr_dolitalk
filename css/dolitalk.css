@@ -1,0 +1,246 @@
+/* Copyright (C) 2026		John BOTELLA
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Thread of the card (T1). Colours of the theme of Dolibarr, small corners. Placed beside the button of the module of
+   quick events until the convention of the floating bubbles (T2). */
+.dolitalk-root {
+	--dolitalk-accent: var(--colorbackhmenu1, #263c5c);
+	--dolitalk-bg: var(--colorbackbody, #fff);
+	--dolitalk-text: var(--colortext, #222);
+	--dolitalk-line: var(--colortopbordertitle1, #ccc);
+	--dolitalk-mine: color-mix(in srgb, var(--dolitalk-accent) 12%, var(--dolitalk-bg));
+	position: fixed;
+	left: 20px;
+	bottom: 20px;
+	z-index: 998;
+	font-size: 0.95em;
+}
+/* Same round button as the other floating bubbles of Dolibarr modules (Quick Event for example) */
+.dolitalk-button {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-accent);
+	box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
+	cursor: pointer;
+	font-size: 1.25em;
+	transition: background-color 0.15s ease;
+}
+.dolitalk-button:hover {
+	background-color: color-mix(in srgb, var(--dolitalk-text) 5%, var(--dolitalk-bg));
+}
+.dolitalk-button:focus-visible, .dolitalk-root button:focus-visible, .dolitalk-input:focus-visible {
+	outline: 2px solid var(--dolitalk-accent);
+	outline-offset: 1px;
+}
+.dolitalk-badge {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	min-width: 18px;
+	padding: 1px 4px;
+	border-radius: 2px;
+	background: #c0392b;
+	color: #fff;
+	font-size: 11px;
+	font-weight: bold;
+	line-height: 16px;
+	text-align: center;
+}
+.dolitalk-panel {
+	position: absolute;
+	left: 0;
+	bottom: 54px;
+	width: 360px;
+	max-width: calc(100vw - 32px);
+	height: 480px;
+	max-height: calc(100vh - 120px);
+	display: flex;
+	flex-direction: column;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-text);
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 3px;
+	box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.25);
+}
+.dolitalk-panel[hidden] {
+	display: none;
+}
+.dolitalk-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px;
+	background: var(--dolitalk-accent);
+	color: var(--colortextbackhmenu, #fff);
+	border-radius: 2px 2px 0 0;
+	font-weight: bold;
+}
+.dolitalk-close {
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	padding: 2px 6px;
+}
+.dolitalk-list {
+	flex: 1;
+	overflow-y: auto;
+	padding: 8px 10px;
+}
+.dolitalk-empty {
+	text-align: center;
+	margin-top: 40px;
+}
+.dolitalk-older {
+	display: block;
+	margin: 0 auto 8px;
+	border: 1px solid var(--dolitalk-line);
+	background: transparent;
+	color: inherit;
+	border-radius: 2px;
+	padding: 2px 8px;
+	cursor: pointer;
+}
+.dolitalk-msg {
+	position: relative;
+	margin: 2px 0;
+	max-width: 85%;
+}
+.dolitalk-mine {
+	margin-left: auto;
+}
+.dolitalk-meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+	font-size: 0.85em;
+}
+.dolitalk-mine .dolitalk-meta {
+	justify-content: flex-end;
+}
+.dolitalk-photo img, .dolitalk-photo .dolitalk-avatar {
+	width: 20px;
+	height: 20px;
+	border-radius: 2px;
+	object-fit: cover;
+}
+.dolitalk-author {
+	font-weight: bold;
+}
+.dolitalk-text {
+	padding: 5px 8px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 3px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.dolitalk-mine .dolitalk-text {
+	background: var(--dolitalk-mine);
+}
+.dolitalk-deleted .dolitalk-text {
+	font-style: italic;
+	opacity: 0.7;
+}
+.dolitalk-edited {
+	font-size: 0.8em;
+}
+/* Tools of a message: on hover only (or with the keyboard) */
+.dolitalk-tools {
+	position: absolute;
+	right: 2px;
+	bottom: 2px;
+	display: none;
+	gap: 2px;
+}
+.dolitalk-msg:hover .dolitalk-tools, .dolitalk-msg:focus-within .dolitalk-tools {
+	display: inline-flex;
+}
+.dolitalk-tool {
+	border: 1px solid var(--dolitalk-line);
+	background: var(--dolitalk-bg);
+	color: inherit;
+	border-radius: 2px;
+	padding: 1px 4px;
+	font-size: 0.8em;
+	cursor: pointer;
+}
+.dolitalk-change {
+	width: 100%;
+	box-sizing: border-box;
+	resize: none;
+}
+.dolitalk-compose {
+	display: flex;
+	gap: 6px;
+	padding: 8px;
+	border-top: 1px solid var(--dolitalk-line);
+}
+.dolitalk-input {
+	flex: 1;
+	resize: none;
+	max-height: 140px;
+	padding: 5px 7px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 2px;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-text);
+	font: inherit;
+}
+.dolitalk-send {
+	width: 36px;
+	border: 0;
+	border-radius: 2px;
+	background: var(--dolitalk-accent);
+	color: var(--colortextbackhmenu, #fff);
+	cursor: pointer;
+}
+.dolitalk-send:disabled {
+	opacity: 0.5;
+}
+.dolitalk-dialog {
+	border: 1px solid #ccc;
+	border-radius: 3px;
+	padding: 16px 20px;
+}
+.dolitalk-dialog-actions {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 12px;
+}
+/* Small screen: the panel takes the screen */
+@media (max-width: 600px) {
+	.dolitalk-panel {
+		position: fixed;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: 100vw;
+		max-width: 100vw;
+		height: auto;
+		max-height: none;
+		border-radius: 0;
+	}
+}

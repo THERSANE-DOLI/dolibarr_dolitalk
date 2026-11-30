@@ -1,0 +1,55 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+Module141936Name = DoliTalk
+Module141936Desc = Messaging between the users of Dolibarr: threads on the cards, direct messages, groups
+DoliTalkDescription = Messaging between the users of Dolibarr: threads on the cards, direct messages, groups
+DoliTalkDescriptionLong = A chat as simple as a phone messaging app, inside Dolibarr: a thread on each card to talk about it, direct messages and groups between colleagues. Text only, real time with the module Real time.
+DoliTalkCoreModuleActive = DoliTalk is now part of Dolibarr and its module is enabled: this module can be disabled, the conversations are kept.
+DoliTalkNeedsJsContext = Before Dolibarr 24, the module BackportDolContext must be enabled first (it gives the JavaScript context DoliTalk needs).
+DoliTalkDocumentation = Documentation
+Permission14193601 = Use the messaging (direct messages, groups)
+Permission14193602 = Use the threads of the cards
+Permission14193603 = Create groups
+Permission14193604 = Manage all the groups (without reading their messages)
+#
+# Thread of a card
+#
+DoliTalkThread = Thread of this card
+DoliTalkClose = Close
+DoliTalkWrite = Write a message
+DoliTalkSend = Send
+DoliTalkConfirmErase = Remove this message? Your colleagues will see that a message was removed.
+DoliTalkCancel = Cancel
+DoliTalkErase = Remove
+DoliTalkOlder = Earlier messages
+DoliTalkEmpty = No message yet. Write the first one: everyone who can open this card and has access to the threads will see it.
+DoliTalkMe = Me
+DoliTalkRemoved = Message removed
+DoliTalkEdited = (changed)
+DoliTalkChange = Change
+DoliTalkErrorExpired = This page is too old: load it again to go on.
+DoliTalkErrorRate = Too many messages in a short time: wait a moment.
+DoliTalkErrorTooLong = This message is too long.
+DoliTalkErrorSession = Your session ended: log in again.
+DoliTalkErrorForbidden = You no longer have access to this thread.
+DoliTalkErrorNetwork = The message could not be sent: check the network and try again.
+#
+# Setup
+#
+DoliTalkSetup = DoliTalk
+DoliTalkSetupIntro = Messaging between the users of Dolibarr. Rights: none is given by default, grant them by user or by group of users (Users and groups > Permissions).
+DoliTalkSetupThreads = Threads of the cards
+DoliTalkSetupThreadsHelp = A discussion thread on each card, for the users who have the right « Use the threads of the cards ». Turn them off to keep DoliTalk to the discussions between colleagues: the button leaves the cards and the server refuses the threads. Messages already written are kept.
+DoliTalkSetupSendPerMinute = Messages a user may send per minute
+DoliTalkSetupSendPerMinuteHelp = Protection against a script or a mistake that would send in a loop. 20 by default.
+DoliTalkSetupRealtime = Real time
+DoliTalkSetupRealtimeOn = The module Real time listens: new messages show at once.
+DoliTalkSetupRealtimeOff = Without the module Real time (or in its mode Standard), an open thread is refreshed every 20 seconds and the count of unread messages every minute.

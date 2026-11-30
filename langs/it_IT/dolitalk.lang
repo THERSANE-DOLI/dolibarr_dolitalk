@@ -1,0 +1,55 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+Module141936Name = DoliTalk
+Module141936Desc = Messaggistica tra gli utenti di Dolibarr: conversazioni sulle schede, messaggi diretti, gruppi
+DoliTalkDescription = Messaggistica tra gli utenti di Dolibarr: conversazioni sulle schede, messaggi diretti, gruppi
+DoliTalkDescriptionLong = Una chat semplice come quella di un telefono, dentro Dolibarr: una conversazione su ogni scheda per discuterne, messaggi diretti e gruppi tra colleghi. Solo testo, tempo reale con il modulo Tempo reale.
+DoliTalkCoreModuleActive = DoliTalk ora fa parte di Dolibarr e il suo modulo è attivato: questo modulo può essere disattivato, le conversazioni sono conservate.
+DoliTalkNeedsJsContext = Prima di Dolibarr 24, occorre attivare prima il modulo BackportDolContext (fornisce il contesto JavaScript di cui DoliTalk ha bisogno).
+DoliTalkDocumentation = Documentazione
+Permission14193601 = Usare la messaggistica (messaggi diretti, gruppi)
+Permission14193602 = Usare le conversazioni delle schede
+Permission14193603 = Creare gruppi
+Permission14193604 = Gestire tutti i gruppi (senza leggerne i messaggi)
+#
+# Thread of a card
+#
+DoliTalkThread = Conversazione della scheda
+DoliTalkClose = Chiudi
+DoliTalkWrite = Scrivi un messaggio
+DoliTalkSend = Invia
+DoliTalkConfirmErase = Eliminare questo messaggio? I colleghi vedranno che un messaggio è stato eliminato.
+DoliTalkCancel = Annulla
+DoliTalkErase = Elimina
+DoliTalkOlder = Messaggi precedenti
+DoliTalkEmpty = Ancora nessun messaggio. Scrivete il primo: tutti quelli che possono aprire questa scheda e hanno accesso alle conversazioni lo vedranno.
+DoliTalkMe = Io
+DoliTalkRemoved = Messaggio eliminato
+DoliTalkEdited = (modificato)
+DoliTalkChange = Modifica
+DoliTalkErrorExpired = Questa pagina è troppo vecchia: ricaricatela per continuare.
+DoliTalkErrorRate = Troppi messaggi in poco tempo: attendete un momento.
+DoliTalkErrorTooLong = Questo messaggio è troppo lungo.
+DoliTalkErrorSession = La sessione è terminata: accedete di nuovo.
+DoliTalkErrorForbidden = Non avete più accesso a questa conversazione.
+DoliTalkErrorNetwork = Il messaggio non è potuto partire: controllate la rete e riprovate.
+#
+# Setup
+#
+DoliTalkSetup = DoliTalk
+DoliTalkSetupIntro = Messaggistica tra gli utenti di Dolibarr. Permessi: nessuno è dato per impostazione predefinita, concedeteli per utente o per gruppo di utenti (Utenti e gruppi > Permessi).
+DoliTalkSetupThreads = Conversazioni delle schede
+DoliTalkSetupThreadsHelp = Una conversazione su ogni scheda, per gli utenti che hanno il permesso « Usare le conversazioni delle schede ». Disattivatele per riservare DoliTalk alle discussioni tra colleghi: il pulsante lascia le schede e il server rifiuta le conversazioni. I messaggi già scritti sono conservati.
+DoliTalkSetupSendPerMinute = Messaggi che un utente può inviare al minuto
+DoliTalkSetupSendPerMinuteHelp = Protezione contro uno script o un errore che invierebbe in loop. 20 per impostazione predefinita.
+DoliTalkSetupRealtime = Tempo reale
+DoliTalkSetupRealtimeOn = Il modulo Tempo reale è attivo: i nuovi messaggi appaiono subito.
+DoliTalkSetupRealtimeOff = Senza il modulo Tempo reale (o nella sua modalità Standard), una conversazione aperta è aggiornata ogni 20 secondi e il numero di messaggi non letti ogni minuto.

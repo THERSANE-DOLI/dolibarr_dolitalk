@@ -1,0 +1,55 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+Module141936Name = DoliTalk
+Module141936Desc = Mensajería entre los usuarios de Dolibarr: hilos en las fichas, mensajes directos, grupos
+DoliTalkDescription = Mensajería entre los usuarios de Dolibarr: hilos en las fichas, mensajes directos, grupos
+DoliTalkDescriptionLong = Un chat tan sencillo como el de un teléfono, dentro de Dolibarr: un hilo en cada ficha para hablar de ella, mensajes directos y grupos entre compañeros. Solo texto, tiempo real con el módulo Tiempo real.
+DoliTalkCoreModuleActive = DoliTalk forma parte ahora de Dolibarr y su módulo está activado: este módulo puede desactivarse, las conversaciones se conservan.
+DoliTalkNeedsJsContext = Antes de Dolibarr 24, hay que activar primero el módulo BackportDolContext (aporta el contexto JavaScript que necesita DoliTalk).
+DoliTalkDocumentation = Documentación
+Permission14193601 = Usar la mensajería (mensajes directos, grupos)
+Permission14193602 = Usar los hilos de las fichas
+Permission14193603 = Crear grupos
+Permission14193604 = Gestionar todos los grupos (sin leer sus mensajes)
+#
+# Thread of a card
+#
+DoliTalkThread = Hilo de la ficha
+DoliTalkClose = Cerrar
+DoliTalkWrite = Escribir un mensaje
+DoliTalkSend = Enviar
+DoliTalkConfirmErase = ¿Eliminar este mensaje? Sus compañeros verán que se eliminó un mensaje.
+DoliTalkCancel = Cancelar
+DoliTalkErase = Eliminar
+DoliTalkOlder = Mensajes anteriores
+DoliTalkEmpty = Todavía no hay mensajes. Escriba el primero: lo verán todos los que pueden abrir esta ficha y tienen acceso a los hilos.
+DoliTalkMe = Yo
+DoliTalkRemoved = Mensaje eliminado
+DoliTalkEdited = (modificado)
+DoliTalkChange = Modificar
+DoliTalkErrorExpired = Esta página es demasiado antigua: recárguela para continuar.
+DoliTalkErrorRate = Demasiados mensajes en poco tiempo: espere un momento.
+DoliTalkErrorTooLong = Este mensaje es demasiado largo.
+DoliTalkErrorSession = Su sesión ha terminado: vuelva a conectarse.
+DoliTalkErrorForbidden = Ya no tiene acceso a este hilo.
+DoliTalkErrorNetwork = El mensaje no pudo enviarse: compruebe la red e inténtelo de nuevo.
+#
+# Setup
+#
+DoliTalkSetup = DoliTalk
+DoliTalkSetupIntro = Mensajería entre los usuarios de Dolibarr. Permisos: ninguno se concede por defecto, concédalos por usuario o por grupo de usuarios (Usuarios y grupos > Permisos).
+DoliTalkSetupThreads = Hilos de las fichas
+DoliTalkSetupThreadsHelp = Un hilo de conversación en cada ficha, para los usuarios que tienen el permiso « Usar los hilos de las fichas ». Desactívelos para reservar DoliTalk a las conversaciones entre compañeros: el botón deja las fichas y el servidor rechaza los hilos. Los mensajes ya escritos se conservan.
+DoliTalkSetupSendPerMinute = Mensajes que un usuario puede enviar por minuto
+DoliTalkSetupSendPerMinuteHelp = Protección contra un script o un error que enviaría en bucle. 20 por defecto.
+DoliTalkSetupRealtime = Tiempo real
+DoliTalkSetupRealtimeOn = El módulo Tiempo real está activo: los mensajes nuevos aparecen al instante.
+DoliTalkSetupRealtimeOff = Sin el módulo Tiempo real (o en su modo Estándar), un hilo abierto se actualiza cada 20 segundos y el número de mensajes no leídos cada minuto.
