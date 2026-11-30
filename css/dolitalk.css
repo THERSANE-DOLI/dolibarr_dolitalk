@@ -1834,16 +1834,34 @@
 	gap: 1px;
 	width: 100%;
 	box-sizing: border-box;
+	position: relative;
+	overflow: hidden;
 	margin: 0 0 5px;
-	padding: 4px 8px;
+	padding: 5px 34px 5px 9px;
 	border: 0;
-	border-left: 3px solid var(--dolitalk-accent);
 	border-radius: 6px;
 	background: color-mix(in srgb, var(--dolitalk-text) 7%, transparent);
 	color: inherit;
 	font: inherit;
 	font-size: 0.88em;
 	text-align: left;
+}
+/* A large quote mark, faint, behind the grey (no coloured border: John, 2026-11-30) */
+.dolitalk-quote::before {
+	content: "\f10d";
+	position: absolute;
+	top: -2px;
+	right: 6px;
+	font-family: "Font Awesome 5 Free", "Font Awesome 6 Free", "FontAwesome";
+	font-weight: 900;
+	font-size: 30px;
+	line-height: 1;
+	color: var(--dolitalk-text);
+	opacity: 0.1;
+	pointer-events: none;
+}
+.dolitalk-quote > * {
+	position: relative;
 }
 button.dolitalk-quote {
 	cursor: pointer;

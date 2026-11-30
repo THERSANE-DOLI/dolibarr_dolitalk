@@ -2,6 +2,8 @@
 
 ## 0.6
 
+- FIX : Quotes without the coloured border, a faint quote mark behind instead - 0.6.1
+
 - NEW : Reactions and files (lot T4b) - 0.6.0 (reactivate the module: new tables)
   - Six reactions per message (one per person), shown under the bubble with who gave them
   - Files by the clip, drag and drop or paste of a screenshot: images as thumbnails, other files downloaded
