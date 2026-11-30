@@ -1041,9 +1041,10 @@
 	transform: scale(0.92);
 }
 
-/* Panel: rounded, soft shadow, grows from the bubble (origin set by the script) */
+/* Panel: soft shadow, grows from the bubble (origin set by the script). Top corners tight (5 px at most, John), a
+   little more at the bottom */
 .dolitalk-panel {
-	border-radius: 12px;
+	border-radius: 5px 5px 8px 8px;
 	overflow: hidden;
 	box-shadow: 0 10px 32px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.12);
 }
@@ -1169,7 +1170,7 @@
 	border-radius: 8px;
 }
 .dolitalk-dialog {
-	border-radius: 12px;
+	border-radius: 5px 5px 8px 8px;
 	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
 }
 .dolitalk-dialog::backdrop {
@@ -1303,9 +1304,6 @@
 	color: var(--dolitalk-accent);
 	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
 }
-.dolitalk-head-conv .dolitalk-title {
-	font-size: 1.05em;
-}
 .dolitalk-photo-icon {
 	display: inline-flex;
 	align-items: center;
@@ -1349,4 +1347,84 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* Thin scrollbars in the colour of the theme (John, 2026-11-30) */
+.dolitalk-root .dolitalk-list, .dolitalk-root .dolitalk-side, .dolitalk-root .dolitalk-input {
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--dolitalk-accent) 55%, transparent) transparent;
+}
+.dolitalk-root .dolitalk-list::-webkit-scrollbar, .dolitalk-root .dolitalk-side::-webkit-scrollbar, .dolitalk-root .dolitalk-input::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+.dolitalk-root .dolitalk-list::-webkit-scrollbar-track, .dolitalk-root .dolitalk-side::-webkit-scrollbar-track, .dolitalk-root .dolitalk-input::-webkit-scrollbar-track {
+	background: transparent;
+}
+.dolitalk-root .dolitalk-list::-webkit-scrollbar-thumb, .dolitalk-root .dolitalk-side::-webkit-scrollbar-thumb, .dolitalk-root .dolitalk-input::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--dolitalk-accent) 55%, transparent);
+}
+.dolitalk-root .dolitalk-list::-webkit-scrollbar-thumb:hover, .dolitalk-root .dolitalk-side::-webkit-scrollbar-thumb:hover {
+	background: var(--dolitalk-accent);
+}
+
+/* A bubble as wide as its text (up to 78 % of the conversation), like a chat on a phone */
+.dolitalk-msg {
+	width: fit-content;
+	min-width: 0;
+}
+.dolitalk-mine {
+	margin-left: auto;
+}
+.dolitalk-mine .dolitalk-meta {
+	justify-content: flex-end;
+}
+
+/* One header height everywhere (list, conversation, thread of a card, settings): the portrait and the status line
+   of a conversation fit in it, the title keeps its size (John, 2026-11-30) */
+.dolitalk-head {
+	box-sizing: border-box;
+	height: 48px;
+	min-height: 48px;
+	padding: 0 6px 0 12px;
+	flex: 0 0 48px;
+}
+.dolitalk-head .dolitalk-back {
+	margin-left: -6px;
+}
+.dolitalk-title {
+	font-size: 1em;
+	line-height: 1.25;
+}
+
+
+/* Initials of a user without photo: a coloured disc, the size of the photo it replaces */
+.dolitalk-initials {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border-radius: 50%;
+	color: #fff;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.02em;
+	user-select: none;
+	font-size: 13px;
+}
+.dolitalk-meta .dolitalk-initials {
+	font-size: 8px;
+}
+.dolitalk-headavatar .dolitalk-initials {
+	font-size: 12px;
+}
+.dolitalk-headb .dolitalk-initials {
+	font-size: 15px;
+}
+.dolitalk-intro-photo .dolitalk-initials, .dolitalk-intro-photo.dolitalk-initials {
+	font-size: 21px;
+}
+.dolitalk-headavatar .dolitalk-photo:has(.dolitalk-initials) {
+	background: transparent;
 }

@@ -134,7 +134,10 @@ class DoliTalkDirectTest extends DoliTalkTestCase
 		// Names and photos made by Dolibarr
 		$people = DoliTalkMessage::people($this->db, array((int) $this->m['mb']->id));
 		$this->assertSame('Test mb', $people[(int) $this->m['mb']->id]['name']);
-		$this->assertStringContainsString('<img', $people[(int) $this->m['mb']->id]['photo']);
+		// No photo: his initials, always the same colour for him, escaped
+		$this->assertStringContainsString('dolitalk-initials', $people[(int) $this->m['mb']->id]['photo']);
+		$this->assertStringContainsString('>TE</span>', $people[(int) $this->m['mb']->id]['photo']);
+		$this->assertSame($people[(int) $this->m['mb']->id]['photo'], DoliTalkMessage::people($this->db, array((int) $this->m['mb']->id))[(int) $this->m['mb']->id]['photo']);
 	}
 
 	/**

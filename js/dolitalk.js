@@ -1740,8 +1740,9 @@
 			openConv(S.card);
 			return;
 		}
-		// Narrow panel: the list replaces the conversation; wide: both stay
-		if (!S.wide) {
+		// Narrow panel: the list replaces the conversation; wide: both stay (not the thread of the card, which is
+		// only shown on its tab)
+		if (!S.wide || S.conv === S.card) {
 			S.conv = null;
 		}
 		renderSide();
@@ -1970,7 +1971,8 @@
 		const inConv = !!S.conv && S.tab !== 'settings' && S.tab !== 'status' && !S.extraTabs.some(x => x.id === S.tab);
 		// Two columns (list and conversation) as soon as the panel is wide enough: S.wide follows its size
 		S.wide = twoColumns();
-		const wide = S.wide;
+		// The thread of the card is a tab of its own, with nothing to choose beside it: always one column (John)
+		const wide = S.wide && S.tab !== 'card';
 		ui.panel.classList.toggle('dolitalk-wide', wide);
 		ui.panel.classList.toggle('dolitalk-in-conv', inConv);
 		ui.view.hidden = !inConv && !wide;

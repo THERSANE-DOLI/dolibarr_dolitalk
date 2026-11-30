@@ -2,6 +2,11 @@
 
 ## 0.3
 
+- FIX : Look of the panel - 0.3.1
+  - Tighter corners at the top, one header height, thin scrollbars in the colour of the theme
+  - Bubbles as wide as their text, initials for the users without photo
+  - The thread of a card always on one column
+
 - NEW : Status, presence and movable panel (lot T2b) - 0.3.0
   - Coloured dot on the portraits and the bubble: online, away, busy, on leave (module Leave), offline
   - Status chosen by each user with duration and message, busy silences sounds, writers are told

@@ -265,6 +265,30 @@ class DoliTalkMessage
 		return self::people($this->db, $ids);
 	}
 
+	/** Colours of the initials: white text readable on each (contrast 4.5:1 at least) */
+	const INITIALS_COLOURS = array('#1f6f8b', '#a93226', '#6c3483', '#1d7a46', '#9a4a00', '#2e4053', '#8e2a5c', '#0f6b62');
+
+	/**
+	 * Avatar made of the initials of a user (first name and last name, else his login), always the same colour for him
+	 *
+	 * @param User $u User
+	 * @return string HTML
+	 */
+	public static function initials(User $u)
+	{
+		$first = trim((string) $u->firstname);
+		$last = trim((string) $u->lastname);
+		if ($first !== '' && $last !== '') {
+			$letters = dol_substr($first, 0, 1, 'UTF-8').dol_substr($last, 0, 1, 'UTF-8');
+		} else {
+			$letters = dol_substr($first !== '' ? $first : ($last !== '' ? $last : (string) $u->login), 0, 2, 'UTF-8');
+		}
+		$letters = dol_strtoupper($letters);
+		$colour = self::INITIALS_COLOURS[((int) $u->id) % count(self::INITIALS_COLOURS)];
+
+		return '<span class="dolitalk-avatar dolitalk-initials" style="background-color: '.$colour.'">'.dol_escape_htmltag($letters).'</span>';
+	}
+
 	/**
 	 * Names and photos of some users (or of rows of users already read)
 	 *
@@ -307,7 +331,9 @@ class DoliTalkMessage
 			$u->email = (string) $r->email;
 			$u->statut = (int) $r->statut;
 			$name = trim($u->getFullName($langs));
-			$out[$u->id] = array('name' => $name !== '' ? $name : $u->login, 'photo' => Form::showphoto('userphoto', $u, 0, 0, 0, 'dolitalk-avatar', 'small', 0, 1));
+			// No photo: his initials on a colour of his own, rather than the grey silhouette
+			$photo = $u->photo !== '' ? Form::showphoto('userphoto', $u, 0, 0, 0, 'dolitalk-avatar', 'small', 0, 1) : self::initials($u);
+			$out[$u->id] = array('name' => $name !== '' ? $name : $u->login, 'photo' => $photo);
 		}
 
 		return $out;
