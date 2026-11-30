@@ -4978,9 +4978,18 @@
 			}
 			if (st.state === 'requested' && !asked) {
 				asked = true;
-				const yes = await ask(t('DoliTalkPairConfirm', st.label || '?'), t('DoliTalkPairAccept'), { safe: true });
-				await call('pairanswer', { id, ok: yes ? 1 : 0 }, true).catch(fail);
-				state.textContent = t(yes ? 'DoliTalkPairAccepted' : 'DoliTalkPairRefusedHere');
+				// Accepted with the number shown on the phone, picked among 3: a QR code seen by someone else (a
+				// shared screen) cannot be accepted by mistake, the phone of the user shows no number then
+				const code = await pickCode(qr, state, st);
+				let r2 = { ok: 0 };
+				try {
+					r2 = await call('pairanswer', { id, ok: code ? 1 : 0, code }, true);
+				} catch (e) {
+					fail(e);
+				}
+				qr.textContent = '';
+				const yes = code && r2.ok;
+				state.textContent = t(yes ? 'DoliTalkPairAccepted' : (code ? 'DoliTalkPairWrongCode' : 'DoliTalkPairRefusedHere'));
 				if (!yes) {
 					again();
 					return;
@@ -4999,6 +5008,46 @@
 			setTimeout(poll, 2000);
 		};
 		setTimeout(poll, 2000);
+	}
+	/**
+	 * A phone asked: the 3 numbers in place of the QR code, and « Not my phone »
+	 *
+	 * @param {HTMLElement} qr    Place of the QR code
+	 * @param {HTMLElement} state Line of the state
+	 * @param {Object}      st    State of the pairing (label, choices)
+	 * @return {Promise<number>} Number picked, 0 when refused
+	 */
+	function pickCode(qr, state, st) {
+		return new Promise((resolve) => {
+			qr.textContent = '';
+			state.textContent = '';
+			// The question first, then the numbers
+			qr.appendChild(el('p', 'dolitalk-sethelp dolitalk-pairinfo', t('DoliTalkPairPick', st.label || '?')));
+			const row = el('div', 'dolitalk-paircodes');
+			row.setAttribute('role', 'group');
+			row.setAttribute('aria-label', t('DoliTalkPairPickLabel'));
+			const done = (n) => {
+				row.querySelectorAll('button').forEach(b => {
+					b.disabled = true;
+				});
+				resolve(n);
+			};
+			(st.choices || []).forEach((n) => {
+				const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-paircode', String(n));
+				b.type = 'button';
+				b.addEventListener('click', () => done(n));
+				row.appendChild(b);
+			});
+			const no = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small', t('DoliTalkPairNotMine'));
+			no.type = 'button';
+			no.addEventListener('click', () => done(0));
+			qr.appendChild(row);
+			qr.appendChild(no);
+			const first = row.querySelector('button');
+			if (first) {
+				first.focus();
+			}
+		});
 	}
 	/** His trusted devices (settings): name, last use, disconnect one or all */
 	async function renderDevices() {

@@ -78,8 +78,8 @@ function dolitalkDeviceLogin()
 	require_once __DIR__.'/../class/dolitalkaccess.class.php';
 	$parts = isset($conf->modules_parts['realtime']) && is_array($conf->modules_parts['realtime']) ? $conf->modules_parts['realtime'] : array();
 	$path = isset($parts['realtime']) ? $parts['realtime'] : reset($parts);
-	$path = $path ? $path : '/dolirealtime/lib/realtime_api.lib.php';
-	if (!dol_include_once($path) || !function_exists('realtimeDevices')) {
+	// No path of its own: the brick turned off turns its devices off (audit RLTM-003)
+	if (!$path || !dol_include_once($path) || !function_exists('realtimeDevices') || !DoliRealtimeDevice::enabled()) {
 		return null;
 	}
 	$cookiePath = dol_buildpath('/dolitalk/', 1);

@@ -2,6 +2,8 @@
 
 ## 0.12
 
+- FIX : Phones refused when the module Real time is turned off, no path of its own to it (audit RLTM-003) - 0.12.4
+- FIX : Phone accepted on the computer by the number it shows, picked among 3, or « Not my phone » (audit RLTM-002) - 0.12.3
 - FIX : Own reaction shown with a blue background instead of an outline - 0.12.2
 - FIX : Tools of an own message cut by the edge of a narrow panel: above the bubble when there is no room beside - 0.12.1
 

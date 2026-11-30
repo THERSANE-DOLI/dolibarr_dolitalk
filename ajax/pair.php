@@ -21,6 +21,7 @@
  * \brief   Pairing of a phone (lot RT6b), called by the page app.php?pair=... on the phone: no login, no session
  *
  * POST action=request&e=&pair=          the phone asks with the token of the QR code: a claim secret (kept by the page)
+ *                                       and the number of 2 digits to show, picked on the computer
  * POST action=claim&e=&pair=&claim=     after the answer on the computer: the cookie of the device, or the state
  *                                       (waiting, refused, expired, invalid)
  * Only POST, only from a page of this site (origin). Everything is checked by the brick (DoliRealtimeDevice):
@@ -91,7 +92,8 @@ $token = isset($_POST['pair']) && is_string($_POST['pair']) ? $_POST['pair'] : '
 $action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
 if ($action === 'request') {
 	$claim = $door->pairRequest('talk', $token);
-	dolitalkPairReply($claim !== '' ? array('claim' => $claim) : array('state' => 'invalid'), $claim !== '' ? 200 : 400);
+	// The number shown on the phone, to pick on the computer
+	dolitalkPairReply($claim !== '' ? array('claim' => $claim, 'code' => $door->code) : array('state' => 'invalid'), $claim !== '' ? 200 : 400);
 }
 if ($action === 'claim') {
 	$value = $door->pairClaim('talk', $token, isset($_POST['claim']) && is_string($_POST['claim']) ? $_POST['claim'] : '');

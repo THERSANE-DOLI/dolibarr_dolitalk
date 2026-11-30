@@ -51,7 +51,7 @@
  * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
  * POST action=pairstart&token=                         QR code of pairing of a phone (session only): id, cells, address
  * GET  action=pairstate&id=                            a phone asked? (session only)
- * POST action=pairanswer&id=&ok=0|1&token=             accept or refuse the phone (session only)
+ * POST action=pairanswer&id=&ok=0|1&code=&token=      accept (number shown on the phone) or refuse it (session only)
  * GET  action=devices                                  his trusted devices (current: the one of this call)
  * POST action=devicerevoke&id=&token= | devicerevokeall  disconnect one of his devices, or all of them
  * GET|POST action=wpstate|wpsubscribe|wpunsubscribe|wptest  Web Push of a trusted device (no session for the brick)
@@ -319,7 +319,8 @@ if (in_array($action, array('pairstart', 'pairstate', 'pairanswer', 'devices', '
 				$st = $door->pairState($user, GETPOSTINT('id'));
 				dolitalkReply($st ? $st : array('error' => 'not_found'), $st ? 200 : 404);
 			}
-			dolitalkReply(array('ok' => $door->pairAnswer($user, GETPOSTINT('id'), GETPOSTINT('ok') > 0) ? 1 : 0));
+			$ok = $door->pairAnswer($user, GETPOSTINT('id'), GETPOSTINT('ok') > 0, 0, GETPOSTINT('code'));
+			dolitalkReply(array('ok' => $ok ? 1 : 0, 'error' => $door->error));
 			// no break
 		case 'devices':
 			$list = $door->listing((int) $user->id, 'talk');

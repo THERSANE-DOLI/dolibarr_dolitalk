@@ -43,8 +43,18 @@
 			return;
 		}
 		say('wait');
+		// The number to pick on the computer: the proof that this phone is the one of the user
+		if (r.code) {
+			const code = document.createElement('p');
+			code.className = 'dolitalk-paircode';
+			code.textContent = String(r.code);
+			out.after(code);
+		}
 		const poll = async () => {
 			const c = await post({ action: 'claim', claim: r.claim });
+			if (c.state !== 'waiting') {
+				box.querySelector('.dolitalk-paircode')?.remove();
+			}
 			if (c.state === 'paired' && c.url) {
 				say('ok');
 				window.location.replace(c.url);

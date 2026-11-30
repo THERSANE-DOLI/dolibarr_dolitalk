@@ -2372,6 +2372,26 @@ body.dolitalk-shortpage {
 	border-radius: 14px;
 }
 
+/* Number of pairing (audit RLTM-002): big on the phone, 3 buttons on the computer */
+p.dolitalk-paircode {
+	margin: 12px 0 4px;
+	font-size: 3em;
+	font-weight: bold;
+	letter-spacing: 0.1em;
+}
+.dolitalk-paircodes {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+	margin: 12px 0;
+}
+.dolitalk-root button.dolitalk-paircode {
+	min-width: 64px;
+	height: 56px;
+	font-size: 1.6em;
+	font-weight: bold;
+}
+
 /* ---------- Calls (lot T8) ---------- */
 
 .dolitalk-callcard {
