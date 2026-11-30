@@ -2317,3 +2317,42 @@ html.dolitalk-apphtml, html.dolitalk-apphtml body {
 	text-align: center;
 	color: var(--dolitalk-accent);
 }
+
+/* ---------- Trusted devices (lot RT6b) ---------- */
+
+.dolitalk-dialog .dolitalk-btn-primary {
+	background: var(--colorbackhmenu1, #263c5c);
+	color: var(--colortextbackhmenu, #fff);
+	border: 1px solid transparent;
+}
+.dolitalk-pairinfo {
+	text-align: center;
+}
+/* Short pages of the application (pairing, device disconnected) */
+body.dolitalk-shortpage {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 100vh;
+	margin: 0;
+	background: #263c5c;
+}
+.dolitalk-shortbox {
+	max-width: 360px;
+	margin: 16px;
+	padding: 24px;
+	border-radius: 14px;
+	background: #fff;
+	color: #222;
+	text-align: center;
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+}
+.dolitalk-shortbox h1 {
+	margin: 8px 0 12px;
+	font-size: 1.3em;
+}
+.dolitalk-shortlogo {
+	width: 64px;
+	height: 64px;
+	border-radius: 14px;
+}

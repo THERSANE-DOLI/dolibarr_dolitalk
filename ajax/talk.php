@@ -46,6 +46,16 @@
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
  * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
  * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
+ * POST action=pairstart&token=                         QR code of pairing of a phone (session only): id, cells, address
+ * GET  action=pairstate&id=                            a phone asked? (session only)
+ * POST action=pairanswer&id=&ok=0|1&token=             accept or refuse the phone (session only)
+ * GET  action=devices                                  his trusted devices (current: the one of this call)
+ * POST action=devicerevoke&id=&token= | devicerevokeall  disconnect one of his devices, or all of them
+ * GET|POST action=wpstate|wpsubscribe|wpunsubscribe|wptest  Web Push of a trusted device (no session for the brick)
+ *
+ * Trusted device (lot RT6b): with the cookie of a device, the call has no session of Dolibarr; the door of the brick
+ * gives the user (lib/device_boot.php, dolitalkDeviceLogin()). Its writes need the same origin and the header
+ * X-Talk-Device instead of the CSRF token of a session.
  * GET  action=usergroups                               groups of users a group may follow (right Create groups)
  * GET  action=groupinfo&c=                             name, link, members of a group (member, or right Manage all)
  * GET  action=groupsall                                every group of the entity (right Manage all the groups)
@@ -60,6 +70,10 @@
  *
  * Names of the actions: never create, update, set, delete (restrictedArea() would check the rights to write the object).
  */
+
+// Trusted device: no login, no session, entity of its cookie (checked by the door after main.inc.php)
+require_once __DIR__.'/../lib/device_boot.php';
+$dolitalkDevice = dolitalkDeviceBoot();
 
 if (!defined('NOTOKENRENEWAL')) {
 	define('NOTOKENRENEWAL', '1');
@@ -117,6 +131,16 @@ if (!$res) {
  * @var User $user
  */
 
+if ($dolitalkDevice) {
+	require_once __DIR__.'/../lib/dolitalk.lib.php';
+	$user = dolitalkDeviceLogin();
+	if (!$user) {
+		http_response_code(401);
+		print json_encode(array('error' => 'device'));
+		exit;
+	}
+}
+
 require_once __DIR__.'/../class/dolitalkmessage.class.php';
 require_once __DIR__.'/../class/dolitalkprefs.class.php';
 require_once __DIR__.'/../class/dolitalkpresence.class.php';
@@ -159,18 +183,26 @@ if (!$canMessaging && !DoliTalkAccess::can($user, 'threads')) {
 	dolitalkReply(array('error' => 'forbidden'), 403);
 }
 if ($action === 'token') {
-	dolitalkReply(array('token' => currentToken()));
+	dolitalkReply(array('token' => $dolitalkDevice ? '' : currentToken()));
 }
 
-$write = in_array($action, array('post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
+$write = in_array($action, array('pairstart', 'pairanswer', 'devicerevoke', 'devicerevokeall', 'wpsubscribe', 'wpunsubscribe', 'wptest', 'post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
 	}
-	$token = (string) GETPOST('token', 'alphanohtml');
-	if ($token === '' || !hash_equals((string) currentToken(), $token)) {
-		// The page asks the current token (action=token) and sends again
-		dolitalkReply(array('error' => 'bad_token'), 403);
+	if ($dolitalkDevice) {
+		// No session, no CSRF token: the cookie is SameSite=Strict, and the call must come from a page of this site
+		// with the header of DoliTalk (a form of another site cannot add it)
+		if (!DoliRealtimeDevice::sameOrigin() || (isset($_SERVER['HTTP_X_TALK_DEVICE']) ? $_SERVER['HTTP_X_TALK_DEVICE'] : '') !== '1') {
+			dolitalkReply(array('error' => 'origin'), 403);
+		}
+	} else {
+		$token = (string) GETPOST('token', 'alphanohtml');
+		if ($token === '' || !hash_equals((string) currentToken(), $token)) {
+			// The page asks the current token (action=token) and sends again
+			dolitalkReply(array('error' => 'bad_token'), 403);
+		}
 	}
 }
 // Nothing is written in the session: let it go (PHP runs the calls of one session one after the other)
@@ -233,6 +265,103 @@ if ($action === 'presence') {
 		dolitalkReply(array('error' => 'forbidden'), 403);
 	}
 	dolitalkReply(array('presence' => (object) dolitalkPresenceOf(explode(',', (string) GETPOST('ids', 'alphanohtml')))));
+}
+
+/**
+ * Cells of a QR code of an address (TCPDF2DBarcode of Dolibarr), drawn by the browser
+ *
+ * @param string $address Address
+ * @return array{size:int,rows:string[]}
+ */
+function dolitalkQrCells($address)
+{
+	require_once DOL_DOCUMENT_ROOT.'/includes/tecnickcom/tcpdf/tcpdf_barcodes_2d.php';
+	$code = new TCPDF2DBarcode($address, 'QRCODE,M');
+	$cells = $code->getBarcodeArray();
+	$rows = array();
+	foreach ((array) $cells['bcode'] as $line) {
+		$rows[] = implode('', array_map('intval', (array) $line));
+	}
+
+	return array('size' => (int) $cells['num_cols'], 'rows' => $rows);
+}
+
+// ---------- Trusted devices (lot RT6b) ----------
+
+if (in_array($action, array('pairstart', 'pairstate', 'pairanswer', 'devices', 'devicerevoke', 'devicerevokeall'), true)) {
+	require_once __DIR__.'/../lib/dolitalk.lib.php';
+	// Loads the contract of the brick (and tells whether pairing is on)
+	$pairingOn = dolitalkDevicesOn();
+	if (!$canMessaging || !function_exists('realtimeDevices')) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$door = realtimeDevices();
+	switch ($action) {
+		case 'pairstart':
+		case 'pairstate':
+		case 'pairanswer':
+			// Pairing is done from a computer with a session: never from a device
+			if ($dolitalkDevice || !$pairingOn) {
+				dolitalkReply(array('error' => 'forbidden'), 403);
+			}
+			if ($action === 'pairstart') {
+				$start = $door->pairStart($user, 'talk');
+				if (!$start) {
+					dolitalkReply(array('error' => $door->error), 400);
+				}
+				$address = dol_buildpath('/dolitalk/app.php', 2).'?pair='.$start['token'].'&e='.((int) $conf->entity);
+				dolitalkReply(array('id' => $start['id'], 'seconds' => DoliRealtimeDevice::PAIR_SECONDS) + dolitalkQrCells($address));
+			}
+			if ($action === 'pairstate') {
+				$st = $door->pairState($user, GETPOSTINT('id'));
+				dolitalkReply($st ? $st : array('error' => 'not_found'), $st ? 200 : 404);
+			}
+			dolitalkReply(array('ok' => $door->pairAnswer($user, GETPOSTINT('id'), GETPOSTINT('ok') > 0) ? 1 : 0));
+			// no break
+		case 'devices':
+			$list = $door->listing((int) $user->id, 'talk');
+			$current = isset($GLOBALS['dolitalkDeviceId']) ? (int) $GLOBALS['dolitalkDeviceId'] : 0;
+			foreach ($list as $i => $d) {
+				$list[$i]['current'] = $d['id'] === $current;
+				unset($list[$i]['user'], $list[$i]['module']);
+			}
+			dolitalkReply(array('devices' => $list, 'pairing' => !$dolitalkDevice && $pairingOn));
+			// no break
+		case 'devicerevoke':
+			dolitalkReply(array('ok' => $door->revokeOwn($user, GETPOSTINT('id'), 'talk') ? 1 : 0));
+			// no break
+		case 'devicerevokeall':
+			dolitalkReply(array('ok' => $door->revokeAll((int) $user->id, 'user', 'talk') ? 1 : 0));
+	}
+}
+
+// Web Push from a trusted device: its subscriptions, for DoliTalk only (the endpoint of the brick needs a session)
+if (in_array($action, array('wpstate', 'wpsubscribe', 'wpunsubscribe', 'wptest'), true)) {
+	if (!$canMessaging || !dolitalkWebPushActive()) {
+		dolitalkReply(array('error' => 'unavailable'), 503);
+	}
+	$wp = new DoliRealtimeWebPush($db);
+	$endpoint = (string) GETPOST('endpoint', 'restricthtml');
+	if ($action === 'wpstate') {
+		$sub = $wp->subscriptionOf($user, $endpoint);
+		dolitalkReply(array('subscribed' => $sub && $sub->module === 'talk', 'module' => $sub ? (string) $sub->module : '', 'params' => $sub && $sub->params !== '' ? json_decode((string) $sub->params, true) : null));
+	}
+	if ($action === 'wpsubscribe') {
+		$params = (string) GETPOST('params', 'restricthtml');
+		if ($params !== '' && (strlen($params) > 1000 || !is_array(json_decode($params, true)))) {
+			dolitalkReply(array('error' => 'bad_value'), 400);
+		}
+		$id = $wp->subscribe($user, 'talk', $endpoint, GETPOST('p256dh', 'alphanohtml'), GETPOST('auth', 'alphanohtml'), GETPOST('label', 'alphanohtml'), $params);
+		dolitalkReply($id > 0 ? array('ok' => 1) : array('error' => $wp->error), $id > 0 ? 200 : 400);
+	}
+	if ($action === 'wpunsubscribe') {
+		dolitalkReply(array('ok' => $wp->unsubscribe($user, $endpoint) ? 1 : 0));
+	}
+	$hash = hash('sha256', $endpoint);
+	$sent = $wp->send('talk', array((int) $user->id), array('title' => 'DoliTalk', 'body' => $langs->transnoentitiesnoconv('DoliTalkPushTestBody'), 'tag' => 'talk-test'), array('ttl' => 300, 'filter' => function ($sub) use ($hash) {
+		return hash('sha256', (string) $sub->endpoint) === $hash;
+	}));
+	dolitalkReply(array('sent' => max(0, $sent), 'answers' => $wp->answers));
 }
 
 if ($action === 'qrcode') {

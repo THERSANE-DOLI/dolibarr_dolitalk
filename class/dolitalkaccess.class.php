@@ -45,6 +45,12 @@ class DoliTalkAccess
 		'groups_manage' => array('groups', 'manage'),
 	);
 
+	/**
+	 * @var bool A page without login of Dolibarr (NOLOGIN) whose user comes from the door of the trusted devices
+	 *           (lot RT6b): set by dolitalkDeviceLogin() only, before the door is asked
+	 */
+	public static $deviceDoor = false;
+
 	/** Life of the key of a card, in seconds: a card left open longer is loaded again (rights may have changed) */
 	const KEY_LIFE = 86400;
 
@@ -95,7 +101,7 @@ class DoliTalkAccess
 	 */
 	public static function can($user, $what)
 	{
-		if (defined('NOLOGIN') || !self::serving() || !($user instanceof User) || empty($user->id) || !isset(self::RIGHTS[$what])) {
+		if ((defined('NOLOGIN') && !self::$deviceDoor) || !self::serving() || !($user instanceof User) || empty($user->id) || !isset(self::RIGHTS[$what])) {
 			return false;
 		}
 		if (!empty($user->socid) || (int) $user->statut !== 1) {

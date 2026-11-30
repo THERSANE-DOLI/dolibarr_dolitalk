@@ -80,7 +80,12 @@
 	const APP = !!parseInt(ctx('app', 0), 10);
 	const APP_URL = String(ctx('appUrl', ''));
 	// QR code to install the application on a phone (setting of the administrator, on by default)
-	const QR = !!parseInt(ctx('qrInstall', 1), 10);
+	// A trusted device (lot RT6b): no session, its calls carry the header of DoliTalk
+	const DEVICE = !!parseInt(ctx('device', 0), 10);
+	// QR code to install the application on a phone (setting of the administrator, on by default); never from a device
+	const QR = !!parseInt(ctx('qrInstall', 1), 10) && !DEVICE;
+	// The QR code pairs the phone as a trusted device (brick there and on)
+	const PAIRING = !!parseInt(ctx('devicePairing', 0), 10) && !DEVICE;
 	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups, the phone
 	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone'];
 
@@ -181,9 +186,9 @@
 		let resp;
 		if (post) {
 			data.append('token', S.token);
-			resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body: data, headers: realtimeHeaders() });
+			resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body: data, headers: Object.assign(realtimeHeaders(), deviceHeaders()) });
 		} else {
-			resp = await fetch(url + '?' + data.toString(), { credentials: 'same-origin', cache: 'no-store' });
+			resp = await fetch(url + '?' + data.toString(), { credentials: 'same-origin', cache: 'no-store', headers: deviceHeaders() });
 		}
 		let r = {};
 		try {
@@ -191,6 +196,7 @@
 		} catch (e) {
 			r = { error: 'network' };
 		}
+		deviceGone(resp, r);
 		if (resp.status === 403 && r.error === 'bad_token' && !retried) {
 			// Another tab renewed the token of the session: the current one, then once again
 			const tk = await fetch(url + '?action=token', { credentials: 'same-origin', cache: 'no-store' }).then(x => x.json()).catch(() => ({}));
@@ -215,7 +221,7 @@
 		Object.keys(params).forEach(k => data.append(k, params[k]));
 		data.append('token', S.token);
 		files.forEach(f => data.append('files[]', f, f.name));
-		const resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body: data, headers: realtimeHeaders() });
+		const resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body: data, headers: Object.assign(realtimeHeaders(), deviceHeaders()) });
 		let r = {};
 		try {
 			r = await resp.json();
@@ -238,6 +244,17 @@
 			throw err;
 		}
 		return r;
+	}
+	/** Header of the calls of a trusted device (no CSRF token: the server checks it with the origin) */
+	function deviceHeaders() {
+		return DEVICE ? { 'X-Talk-Device': '1' } : {};
+	}
+	/** The device was disconnected (or fell): the page says so and offers the normal login */
+	function deviceGone(resp, r) {
+		if (DEVICE && resp.status === 401 && r && r.error === 'device') {
+			S.stopped = true;
+			window.location.reload();
+		}
 	}
 	function realtimeHeaders() {
 		const RT = Dolibarr.tools.realtime;
@@ -1086,11 +1103,15 @@
 		selectTab(S.listTab);
 	}
 	/** A confirmation in the <dialog> of the panel: Cancel on the left, the red action on the right */
-	function ask(text, label) {
+	function ask(text, label, opts) {
 		return new Promise((resolve) => {
 			let done = false;
 			ui.dialogText.textContent = text;
 			ui.confirm.textContent = label;
+			// An action that removes nothing (accept a phone): not the red button
+			ui.confirm.classList.toggle('dolitalk-btn-danger', !(opts && opts.safe));
+			ui.confirm.classList.toggle('butActionDelete', !(opts && opts.safe));
+			ui.confirm.classList.toggle('dolitalk-btn-primary', !!(opts && opts.safe));
 			ui.confirm.onclick = () => {
 				done = true;
 				ui.dialog.close();
@@ -3163,6 +3184,11 @@
 			});
 		}
 		renderAppSettings(side);
+		// His trusted devices (lot RT6b): filled when the server answers
+		if (can.messaging) {
+			side.appendChild(el('div', 'dolitalk-devices'));
+			renderDevices();
+		}
 		if (APP) {
 			return;
 		}
@@ -4738,39 +4764,9 @@
 		const help = APP ? (standalone() ? 'DoliTalkAppInstalled' : (onIos() ? 'DoliTalkInstallIos' : 'DoliTalkAppHelpHere')) : 'DoliTalkAppHelp';
 		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t(help)));
 	}
-	/** Install on his phone: a QR code of the address of the application, and the steps for Android and iPhone */
-	async function renderPhone() {
-		const side = ui.side;
-		const box = el('div', 'dolitalk-statusform dolitalk-phone');
-		box.appendChild(el('p', 'dolitalk-sethelp', t('DoliTalkPhoneIntro')));
-		const qr = el('div', 'dolitalk-qr');
-		qr.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
-		box.appendChild(qr);
-		const steps = [['fa-android', 'fab', 'DoliTalkPhoneAndroid'], ['fa-apple', 'fab', 'DoliTalkPhoneIphone'], ['fa-sign-in-alt', 'fas', 'DoliTalkPhoneLogin']];
-		const list = el('ul', 'dolitalk-phonesteps');
-		steps.forEach(([ic, family, key]) => {
-			const li = el('li');
-			const i = el('span', family + ' ' + ic);
-			i.setAttribute('aria-hidden', 'true');
-			li.appendChild(i);
-			li.appendChild(el('span', '', t(key)));
-			list.appendChild(li);
-		});
-		box.appendChild(list);
-		box.appendChild(screenFooter(t('DoliTalkBack'), null));
-		side.appendChild(box);
-		let r;
-		try {
-			r = await call('qrcode');
-		} catch (e) {
-			fail(e);
-			return;
-		}
-		if (!qr.isConnected) {
-			return;
-		}
-		qr.textContent = '';
-		// Drawn here from the cells sent by the server (TCPDF2DBarcode of Dolibarr): no image, no HTML from the server
+	/** QR code drawn from the cells sent by the server (TCPDF2DBarcode of Dolibarr): no image, no HTML from the server */
+	function drawQr(box, r) {
+		box.textContent = '';
 		const n = r.size;
 		const ns = 'http://www.w3.org/2000/svg';
 		const svg = document.createElementNS(ns, 'svg');
@@ -4797,8 +4793,171 @@
 		path.setAttribute('d', d);
 		path.setAttribute('fill', '#000');
 		svg.appendChild(path);
-		qr.appendChild(svg);
-		qr.appendChild(el('span', 'dolitalk-qrurl opacitymedium', r.url));
+		box.appendChild(svg);
+	}
+	/**
+	 * Install on his phone. With the trusted devices of the brick (lot RT6b): a QR code of one use (5 minutes); the
+	 * phone that scans it asks, this computer asks the user to accept it, and the phone then opens DoliTalk only,
+	 * without any session of Dolibarr. Without them: the address of the application, the phone logs in as usual.
+	 */
+	async function renderPhone() {
+		const side = ui.side;
+		const pairing = PAIRING;
+		const box = el('div', 'dolitalk-statusform dolitalk-phone');
+		box.appendChild(el('p', 'dolitalk-sethelp', t(pairing ? 'DoliTalkPhoneIntroPair' : 'DoliTalkPhoneIntro')));
+		const qr = el('div', 'dolitalk-qr');
+		qr.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
+		box.appendChild(qr);
+		const state = el('p', 'dolitalk-sethelp dolitalk-pairinfo');
+		state.setAttribute('role', 'status');
+		box.appendChild(state);
+		const steps = [['fa-android', 'fab', 'DoliTalkPhoneAndroid'], ['fa-apple', 'fab', 'DoliTalkPhoneIphone'], pairing ? ['fa-shield-alt', 'fas', 'DoliTalkPhonePaired'] : ['fa-sign-in-alt', 'fas', 'DoliTalkPhoneLogin']];
+		const list = el('ul', 'dolitalk-phonesteps');
+		steps.forEach(([ic, family, key]) => {
+			const li = el('li');
+			const i = el('span', family + ' ' + ic);
+			i.setAttribute('aria-hidden', 'true');
+			li.appendChild(i);
+			li.appendChild(el('span', '', t(key)));
+			list.appendChild(li);
+		});
+		box.appendChild(list);
+		box.appendChild(screenFooter(t('DoliTalkBack'), null));
+		side.appendChild(box);
+		if (!pairing) {
+			try {
+				const r = await call('qrcode');
+				if (qr.isConnected) {
+					drawQr(qr, r);
+					qr.appendChild(el('span', 'dolitalk-qrurl opacitymedium', r.url));
+				}
+			} catch (e) {
+				fail(e);
+			}
+			return;
+		}
+		// Pairing: a new QR code, then wait for a phone while this screen is open
+		const again = () => {
+			const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small', t('DoliTalkPairNew'));
+			b.type = 'button';
+			b.addEventListener('click', () => renderSide());
+			state.appendChild(document.createTextNode(' '));
+			state.appendChild(b);
+		};
+		let r;
+		try {
+			r = await call('pairstart', {}, true);
+		} catch (e) {
+			fail(e);
+			return;
+		}
+		if (!qr.isConnected) {
+			return;
+		}
+		drawQr(qr, r);
+		state.textContent = t('DoliTalkPairShown');
+		const id = r.id;
+		const until = Date.now() + (r.seconds || 300) * 1000;
+		let asked = false;
+		const poll = async () => {
+			if (!qr.isConnected) {
+				return;
+			}
+			let st;
+			try {
+				st = await call('pairstate', { id });
+			} catch (e) {
+				setTimeout(poll, 4000);
+				return;
+			}
+			if (st.state === 'requested' && !asked) {
+				asked = true;
+				const yes = await ask(t('DoliTalkPairConfirm', st.label || '?'), t('DoliTalkPairAccept'), { safe: true });
+				await call('pairanswer', { id, ok: yes ? 1 : 0 }, true).catch(fail);
+				state.textContent = t(yes ? 'DoliTalkPairAccepted' : 'DoliTalkPairRefusedHere');
+				if (!yes) {
+					again();
+					return;
+				}
+			} else if (st.state === 'used') {
+				qr.textContent = '';
+				state.textContent = t('DoliTalkPairUsed', st.label || '');
+				renderDevices();
+				return;
+			} else if (st.state === 'expired' || st.state === 'refused' || Date.now() > until + 60000) {
+				qr.textContent = '';
+				state.textContent = t('DoliTalkPairExpiredHere');
+				again();
+				return;
+			}
+			setTimeout(poll, 2000);
+		};
+		setTimeout(poll, 2000);
+	}
+	/** His trusted devices (settings): name, last use, disconnect one or all */
+	async function renderDevices() {
+		const box = ui.side.querySelector('.dolitalk-devices');
+		if (!box) {
+			return;
+		}
+		let r;
+		try {
+			r = await call('devices');
+		} catch (e) {
+			box.remove();
+			return;
+		}
+		box.textContent = '';
+		const list = r.devices || [];
+		if (!list.length && !r.pairing) {
+			box.remove();
+			return;
+		}
+		box.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkMyDevices')));
+		if (!list.length) {
+			box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkNoDevice')));
+		}
+		list.forEach(d => {
+			const row = el('div', 'dolitalk-memberrow');
+			const ic = icon('fa-mobile-alt');
+			ic.classList.add('dolitalk-fileicon');
+			row.appendChild(ic);
+			const mid = el('span', 'dolitalk-rowmain');
+			mid.appendChild(el('span', 'dolitalk-rowname', (d.label || '?') + (d.current ? ' ' + t('DoliTalkThisDevice') : '')));
+			mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', t('DoliTalkDeviceUsed', when(d.used))));
+			row.appendChild(mid);
+			const out = toolButton('dolitalk-tool-danger', 'fas fa-sign-out-alt', t('DoliTalkDeviceRevoke'), 'devrevoke');
+			out.addEventListener('click', async () => {
+				if (await ask(t('DoliTalkDeviceRevokeConfirm', d.label || '?'), t('DoliTalkDeviceRevoke'))) {
+					await call('devicerevoke', { id: d.id }, true).catch(fail);
+					if (d.current) {
+						window.location.reload();
+						return;
+					}
+					renderDevices();
+				}
+			});
+			row.appendChild(out);
+			box.appendChild(row);
+		});
+		if (list.length > 1) {
+			const acts = el('div', 'dolitalk-setacts');
+			const all = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small', t('DoliTalkDeviceRevokeAll'));
+			all.type = 'button';
+			all.addEventListener('click', async () => {
+				if (await ask(t('DoliTalkDeviceRevokeAllConfirm'), t('DoliTalkDeviceRevokeAll'))) {
+					await call('devicerevokeall', {}, true).catch(fail);
+					if (DEVICE) {
+						window.location.reload();
+						return;
+					}
+					renderDevices();
+				}
+			});
+			acts.appendChild(all);
+			box.appendChild(acts);
+		}
+		box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkDevicesHelp')));
 	}
 
 	// ---------- Notifications of the system, DoliTalk closed (lot T6b, Web Push of the brick) ----------

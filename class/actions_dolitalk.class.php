@@ -155,6 +155,8 @@ class ActionsDoliTalk
 			'talk.sw' => dol_buildpath('/dolitalk/sw.js', 1),
 			'talk.scope' => dol_buildpath('/dolitalk/', 1),
 			'talk.webpush' => dolitalkWebPushActive() ? 1 : 0,
+			// The QR code of installation pairs the phone as a trusted device (lot RT6b): brick there and on
+			'talk.devicePairing' => dolitalkDevicesOn() ? 1 : 0,
 		) + $extra;
 
 		return '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"

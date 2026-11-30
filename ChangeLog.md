@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.10
+
+- NEW : Phone connected to DoliTalk only, paired by QR code (trusted devices of Real time 1.3) - 0.10.0
+  - The QR code asks the computer to accept the phone; the phone then opens DoliTalk only, never Dolibarr
+  - Settings « My phones »: see and disconnect them, one or all; notifications of the system from the phone too
+
 ## 0.9
 
 - NEW : Notifications of the system, DoliTalk closed (lot T6b, Web Push of the module Real time 1.2) - 0.9.0

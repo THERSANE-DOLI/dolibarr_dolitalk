@@ -21,6 +21,12 @@
  * \brief   DoliTalk as an application: the whole window, installable (lot T6a)
  */
 
+// Three ways in (lot RT6b): a phone being paired (app.php?pair=...), a trusted device (its cookie), or the normal
+// login of Dolibarr. The first two have no login and no session: the door of the brick decides after main.inc.php.
+require_once __DIR__.'/lib/device_boot.php';
+$dolitalkPairing = dolitalkPairingBoot();
+$dolitalkDevice = $dolitalkPairing ? 0 : dolitalkDeviceBoot();
+
 // A page of its own: no menus of Dolibarr
 if (!defined('NOREQUIREMENU')) {
 	define('NOREQUIREMENU', '1');
@@ -49,8 +55,59 @@ if (!$res) {
 
 require_once __DIR__.'/class/dolitalkaccess.class.php';
 require_once __DIR__.'/class/actions_dolitalk.class.php';
+require_once __DIR__.'/lib/dolitalk.lib.php';
 
 $langs->loadLangs(array('dolitalk@dolitalk'));
+
+/**
+ * A short page of its own (pairing, device disconnected): head of Dolibarr, a box, an optional script
+ *
+ * @param string               $title Title
+ * @param string               $html  Content (built here, values escaped)
+ * @param string               $js    Script of the module to load ('' for none)
+ * @param array<string,string> $data  Attributes data-* of the box (read by the script)
+ * @return never
+ */
+function dolitalkAppShortPage($title, $html, $js = '', array $data = array())
+{
+	global $db;
+
+	top_htmlhead('<meta name="robots" content="noindex,nofollow">', $title);
+	$attrs = '';
+	foreach ($data as $k => $v) {
+		$attrs .= ' data-'.$k.'="'.dol_escape_htmltag($v).'"';
+	}
+	print '<body class="dolitalk-shortpage"><div class="dolitalk-shortbox"'.$attrs.'>';
+	print '<img class="dolitalk-shortlogo" src="'.dol_buildpath('/dolitalk/img/app-192.png', 1).'" alt="">';
+	print $html.'</div>';
+	if ($js !== '') {
+		print '<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolitalk/js/'.$js, 1).'?v='.((int) @filemtime(dol_buildpath('/dolitalk/js/'.$js, 0))).'"></script>';
+	}
+	print "</body>\n</html>\n";
+	$db->close();
+	exit;
+}
+
+// A phone opens the QR code of pairing: it asks, the user accepts on his computer, the phone gets its device
+if ($dolitalkPairing) {
+	if (!DoliTalkAccess::serving() || !dolitalkDevicesOn()) {
+		dolitalkAppShortPage('DoliTalk', '<h1>DoliTalk</h1><p>'.$langs->trans('DoliTalkPairOff').'</p>');
+	}
+	$msgs = array('ask' => 'DoliTalkPairAsking', 'wait' => 'DoliTalkPairWaiting', 'ok' => 'DoliTalkPairDone', 'refused' => 'DoliTalkPairRefused', 'invalid' => 'DoliTalkPairInvalid', 'expired' => 'DoliTalkPairExpired');
+	$data = array('url' => dol_buildpath('/dolitalk/ajax/pair.php', 1), 'pair' => GETPOST('pair', 'aZ09'), 'e' => (string) ((int) $conf->entity));
+	foreach ($msgs as $k => $key) {
+		$data['msg-'.$k] = $langs->transnoentitiesnoconv($key);
+	}
+	dolitalkAppShortPage($langs->trans('DoliTalkPairTitle'), '<h1>'.$langs->trans('DoliTalkPairTitle').'</h1><p class="dolitalk-pairstate">'.$langs->trans('DoliTalkPairAsking').'</p>', 'pair.js', $data);
+}
+
+// A trusted device: the door of the brick, or a page saying it is no longer connected
+if ($dolitalkDevice) {
+	$user = dolitalkDeviceLogin();
+	if (!$user) {
+		dolitalkAppShortPage('DoliTalk', '<h1>DoliTalk</h1><p>'.$langs->trans('DoliTalkDeviceGone').'</p><p><a class="button" href="'.dol_buildpath('/dolitalk/app.php', 1).'">'.$langs->trans('DoliTalkDeviceLogin').'</a></p>');
+	}
+}
 
 // The application is the messaging: the threads of the cards are read on their cards
 if (!DoliTalkAccess::can($user, 'messaging')) {
@@ -83,13 +140,31 @@ print $htmlhead;
 print '<body class="dolitalk-apppage">'."\n";
 print '<noscript>'.$langs->trans('DoliTalkAppNoScript').'</noscript>'."\n";
 // The script builds the application in the page, its panel taking the whole window
-print ActionsDoliTalk::clientScripts($db, $user, true, DoliTalkAccess::can($user, 'threads'), array(
+print ActionsDoliTalk::clientScripts($db, $user, true, $dolitalkDevice ? false : DoliTalkAccess::can($user, 'threads'), array(
 	'talk.app' => 1,
 	// Opened by a notification on a conversation
 	'talk.openConv' => GETPOSTINT('c'),
+	// A trusted device: its calls carry the header of DoliTalk instead of a CSRF token
+	'talk.device' => $dolitalkDevice ? 1 : 0,
 ));
-// Scripts of the end of a page (the real time service prints its tool there)
-printCommonFooter('private');
+if ($dolitalkDevice) {
+	// No session: nothing of the other modules is printed for a device. Web Push of the brick through the calls of
+	// DoliTalk (its own endpoint needs a session).
+	if (dolitalkWebPushActive()) {
+		$wvars = array(
+			'webpush.key' => DoliRealtimeWebPush::publicKey(),
+			'webpush.url' => dol_buildpath('/dolitalk/ajax/talk.php', 1),
+			'webpush.prefix' => 'wp',
+			'webpush.header' => 'X-Talk-Device',
+			'webpush.worker' => dol_buildpath('/dolirealtime/js/webpush-sw.js', 1),
+		);
+		print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($wvars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n";
+		print '<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolirealtime/js/webpush.js', 1).'?v='.((int) @filemtime(dol_buildpath('/dolirealtime/js/webpush.js', 0))).'"></script>'."\n";
+	}
+} else {
+	// Scripts of the end of a page (the real time service prints its tool there)
+	printCommonFooter('private');
+}
 print "</body>\n</html>\n";
 
 $db->close();

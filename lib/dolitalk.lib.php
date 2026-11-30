@@ -65,6 +65,61 @@ function dolitalkWebPushActive()
 }
 
 /**
+ * Trusted device (lot RT6b): the user of the cookie of the device, checked by the door of the brick (account, entity,
+ * right to use the messaging, validator replaced when due), or null. Called by an entry file right after
+ * main.inc.php when dolitalkDeviceBoot() found a cookie. On a refusal the cookie is removed.
+ *
+ * @return User|null
+ */
+function dolitalkDeviceLogin()
+{
+	global $conf, $langs;
+
+	require_once __DIR__.'/../class/dolitalkaccess.class.php';
+	$parts = isset($conf->modules_parts['realtime']) && is_array($conf->modules_parts['realtime']) ? $conf->modules_parts['realtime'] : array();
+	$path = isset($parts['realtime']) ? $parts['realtime'] : reset($parts);
+	$path = $path ? $path : '/dolirealtime/lib/realtime_api.lib.php';
+	if (!dol_include_once($path) || !function_exists('realtimeDevices')) {
+		return null;
+	}
+	$cookiePath = dol_buildpath('/dolitalk/', 1);
+	DoliTalkAccess::$deviceDoor = true;
+	$door = realtimeDevices();
+	$u = $door->login('talk', function ($u) {
+		return DoliTalkAccess::can($u, 'messaging');
+	});
+	if (!$u) {
+		DoliTalkAccess::$deviceDoor = false;
+		DoliRealtimeDevice::sendCookie('talk', '', $cookiePath);
+		return null;
+	}
+	if ($door->newCookie !== '') {
+		DoliRealtimeDevice::sendCookie('talk', $door->newCookie, $cookiePath);
+	}
+	$GLOBALS['dolitalkDeviceId'] = $door->deviceId;
+	// His language, as after a login
+	if (!empty($u->conf->MAIN_LANG_DEFAULT) && $u->conf->MAIN_LANG_DEFAULT !== 'auto') {
+		$langs->setDefaultLang($u->conf->MAIN_LANG_DEFAULT);
+		$langs->loadLangs(array('main', 'dolitalk@dolitalk'));
+	}
+
+	return $u;
+}
+
+/**
+ * @return bool The trusted devices can be paired for DoliTalk (brick there and on, QR code allowed)
+ */
+function dolitalkDevicesOn()
+{
+	global $conf;
+
+	$parts = isset($conf->modules_parts['realtime']) && is_array($conf->modules_parts['realtime']) ? $conf->modules_parts['realtime'] : array();
+	$path = isset($parts['realtime']) ? $parts['realtime'] : reset($parts);
+
+	return $path && dol_include_once($path) && function_exists('realtimeDevices') && DoliRealtimeDevice::enabled() && getDolGlobalInt('TALK_QR_INSTALL', 1) > 0;
+}
+
+/**
  * Tabs of the setup pages
  *
  * @return array<array{0:string,1:string,2:string}>
