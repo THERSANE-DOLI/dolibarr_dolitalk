@@ -55,6 +55,15 @@ Mantenga pulsada la tecla **Esc**: la burbuja y la mensajería se desvanecen par
 
 Las mismas acciones están en el menú del **clic derecho** sobre la burbuja (pulsación larga en una pantalla táctil). Para moverla: elija « Mover la burbuja » y arrástrela (o use las flechas, Intro para confirmar, Esc para cancelar). Se ancla a la esquina más cercana y conserva su lugar cuando la ventana cambia de tamaño. Sus ajustes le siguen en todos sus equipos.
 
+## Aplicación
+
+DoliTalk también se abre como **aplicación**: una ventana propia, sin los menús de Dolibarr, con su icono en la barra de tareas y el número de mensajes no leídos.
+
+- Menú de la burbuja (clic derecho) o ajustes: **Abrir la aplicación**, y luego **Instalar DoliTalk en este ordenador** (Chrome o Edge, en Windows y Linux).
+- **Instalar en mi teléfono**: un código QR para escanear con la cámara. Android ofrece « Instalar »; en iPhone (iOS 16.4 o posterior), Safari, Compartir y luego « Añadir a pantalla de inicio ». El teléfono se conecta a Dolibarr con su usuario y contraseña.
+- Una ficha (#referencia, hilo de ficha) se abre en el navegador, no en la aplicación.
+- Límites por ahora: ningún icono junto al reloj; las notificaciones llegan mientras la aplicación o una pestaña de Dolibarr está abierta (las notificaciones con la aplicación cerrada llegarán con el módulo Tiempo real).
+
 ## Estado y presencia
 
 Un punto de color en los retratos muestra si un compañero está: **en línea** (verde), **ausente** (naranja, tras 10 minutos sin actividad), **ocupado** (rojo), **de vacaciones** (violeta, según unas vacaciones aprobadas del módulo Vacaciones), **desconectado** (anillo gris). Su propio estado está en la burbuja.

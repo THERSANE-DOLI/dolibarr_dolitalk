@@ -55,6 +55,15 @@ Hold the **Escape** key: the bubble and the messaging fade away to see the page,
 
 The same actions are in the menu of a **right click** on the bubble (long press on a touch screen). To move it: choose « Move the bubble », then drag it (or use the arrow keys, Enter to confirm, Escape to cancel). It sticks to the nearest corner and keeps its place when the window changes size. Your settings follow you on all your computers.
 
+## Application
+
+DoliTalk also opens as an **application**: a window of its own, without the menus of Dolibarr, with its icon in the task bar and the number of unread messages on it.
+
+- Menu of the bubble (right click) or settings: **Open the application**, then **Install DoliTalk on this computer** (Chrome or Edge, on Windows and Linux).
+- **Install on my phone**: a QR code to scan with the camera. Android offers « Install »; on an iPhone (iOS 16.4 or later), Safari, Share button, then « Add to Home Screen ». The phone logs in to Dolibarr with your login and password.
+- A card (#reference, thread of a card) opens in the browser, not in the application.
+- Limits for now: no icon near the clock; notifications come while the application or a tab of Dolibarr is open (notifications with the application closed will come with the brick Real time).
+
 ## Status and presence
 
 A coloured dot on the portraits shows whether a colleague is there: **online** (green), **away** (orange, after 10 minutes without activity), **busy** (red), **on leave** (purple, from an approved leave of the module Leave), **offline** (grey ring). Your own status is on the bubble.

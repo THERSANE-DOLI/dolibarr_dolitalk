@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.8
+
+- NEW : Installable application (lot T6a) - 0.8.0 (reactivate the module: new setting)
+  - app.php: DoliTalk in the whole window, its own manifest, icon and service worker, unread count on the icon
+  - Install on this computer (Chrome, Edge) or on a phone by QR code (Android, iPhone), cards opened in the browser
+  - Setting: offer the installation on a phone by QR code (yes by default)
+
 ## 0.7
 
 - NEW : Search, notifications, retention (lot T5) - 0.7.0 (reactivate the module: planned job)

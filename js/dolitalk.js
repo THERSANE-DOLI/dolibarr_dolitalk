@@ -76,8 +76,13 @@
 	// Files joined to a message: limits of the setup of Dolibarr
 	const UPLOAD_MAX_KB = parseInt(ctx('uploadMaxKb', 0), 10) || 0;
 	const MAX_FILES = parseInt(ctx('maxFiles', 10), 10) || 10;
-	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups
-	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall'];
+	// Application page (app.php, lot T6a): the panel takes the whole window, no bubble
+	const APP = !!parseInt(ctx('app', 0), 10);
+	const APP_URL = String(ctx('appUrl', ''));
+	// QR code to install the application on a phone (setting of the administrator, on by default)
+	const QR = !!parseInt(ctx('qrInstall', 1), 10);
+	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups, the phone
+	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone'];
 
 	const S = {
 		token: String(ctx('token', '')),
@@ -1060,6 +1065,8 @@
 				return t('DoliTalkNewGroup');
 			case 'groupsall':
 				return t('DoliTalkAllGroups');
+			case 'phone':
+				return t('DoliTalkPhone');
 		}
 		return 'DoliTalk';
 	}
@@ -2095,6 +2102,12 @@
 		if (detached()) {
 			items.push(['dock', 'DoliTalkDockPanel', 'fa-link']);
 		}
+		if (APP_URL && can.messaging) {
+			items.push(['app', 'DoliTalkOpenApp', 'fa-external-link-alt']);
+			if (QR) {
+				items.push(['phone', 'DoliTalkPhone', 'fa-mobile-alt']);
+			}
+		}
 		const menu = ui.menu;
 		menu.textContent = '';
 		items.forEach(([act, key, ic]) => {
@@ -2139,6 +2152,11 @@
 			return;
 		} else if (act === 'dock') {
 			dock();
+		} else if (act === 'app') {
+			openApp();
+		} else if (act === 'phone') {
+			toggle(true).then(() => selectTab('phone'));
+			return;
 		}
 		if (act !== 'move') {
 			ui.button.focus();
@@ -2281,6 +2299,11 @@
 				if (ref && ref.url) {
 					const a = el('a', 'dolitalk-ref', '#' + m[3]);
 					a.href = ref.url;
+					if (APP) {
+						// The application holds the messaging only: a card opens in the browser
+						a.target = '_blank';
+						a.rel = 'noopener';
+					}
 					frag.appendChild(a);
 				} else {
 					frag.appendChild(document.createTextNode('#' + m[3]));
@@ -2362,7 +2385,7 @@
 		members.hidden = true;
 		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
 		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
-		const close = iconButton('dolitalk-hbtn', 'fa-times', t('DoliTalkClose'));
+		const close = iconButton('dolitalk-hbtn dolitalk-closebtn', 'fa-times', t('DoliTalkClose'));
 		[back, headAvatar, titleBox, statusBtn, members, mute, settings, wide, close].forEach(n => head.appendChild(n));
 		// The open panel is moved by its header (§5.7)
 		head.tabIndex = 0;
@@ -2743,6 +2766,8 @@
 			renderGroupNew();
 		} else if (id === 'groupsall') {
 			renderGroupsAll();
+		} else if (id === 'phone') {
+			renderPhone();
 		} else if (id === 'people') {
 			const field = el('input', 'dolitalk-search');
 			field.type = 'search';
@@ -2849,6 +2874,8 @@
 			if (S.card && S.card.id === h.c) {
 				await toggle(true);
 				selectTab('card');
+			} else if (h.url && APP) {
+				window.open(h.url + '#dolitalk', '_blank', 'noopener');
 			} else if (h.url) {
 				window.location.href = h.url + '#dolitalk';
 			}
@@ -2934,6 +2961,8 @@
 		if (c && c.type === 'object') {
 			if (S.card && S.card.id === id) {
 				toggle(true).then(() => selectTab('card'));
+			} else if (c.url && APP) {
+				window.open(c.url + '#dolitalk', '_blank', 'noopener');
 			} else if (c.url) {
 				window.location.href = c.url + '#dolitalk';
 			}
@@ -3130,6 +3159,10 @@
 				saveSounds();
 			});
 		}
+		renderAppSettings(side);
+		if (APP) {
+			return;
+		}
 		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkBubble')));
 		const acts = el('div', 'dolitalk-setacts');
 		const place = currentPlace();
@@ -3195,7 +3228,7 @@
 		const conv = S.conv;
 		const inConv = !!conv && ui.panel.classList.contains('dolitalk-in-conv');
 		// Back: from a conversation to its list (narrow panel), from the screens of the groups to where they came from
-		const groupScreen = S.tab === 'group' || S.tab === 'groupnew' || S.tab === 'groupsall';
+		const groupScreen = S.tab === 'group' || S.tab === 'groupnew' || S.tab === 'groupsall' || S.tab === 'phone';
 		ui.back.hidden = groupScreen ? false : (!inConv || S.wide || S.tab === 'card');
 		ui.title.textContent = inConv ? titleOf(conv) : screenTitle();
 		// Status of the colleague of a direct conversation under his name; a group says it is one (archived or not)
@@ -3244,7 +3277,7 @@
 	}
 	/** The panel opens on the side where there is room, or where the user put it */
 	function placePanel() {
-		if (!ui || !S.open || window.innerWidth <= SMALL) {
+		if (!ui || !S.open || window.innerWidth <= SMALL || APP) {
 			ui && ['top', 'bottom', 'left', 'right', 'maxHeight', 'maxWidth', 'position', 'width', 'height'].forEach(k => {
 				ui.panel.style[k] = '';
 			});
@@ -3288,6 +3321,9 @@
 	}
 	/** Size wanted (his size, or the large one of « Enlarge »), kept inside the window */
 	function sizeOf() {
+		if (APP) {
+			return { w: window.innerWidth, h: window.innerHeight };
+		}
 		const pl = S.prefs.panel || {};
 		const w = S.big ? PANEL.bigW : (pl.width || PANEL.w);
 		const h = S.big ? PANEL.bigH : (pl.height || PANEL.h);
@@ -3478,7 +3514,7 @@
 	}
 	function bindPanelMove() {
 		const head = ui.head;
-		const movable = () => S.open && window.innerWidth > SMALL;
+		const movable = () => S.open && window.innerWidth > SMALL && !APP;
 		head.addEventListener('pointerdown', (e) => {
 			if (e.button !== 0 || e.target.closest('button') || !movable()) {
 				return;
@@ -3652,6 +3688,10 @@
 	}
 
 	async function toggle(open) {
+		if (APP && S.open && open !== true) {
+			// The application is the panel: it never closes
+			return;
+		}
 		S.open = open === undefined ? !S.open : !!open;
 		closeMenu();
 		if (S.open) {
@@ -3764,6 +3804,9 @@
 			ui.badge.classList.add('dolitalk-bump');
 		}
 		ui.button.setAttribute('aria-label', 'DoliTalk' + (total > 0 ? ' (' + total + ')' : ''));
+		if (APP) {
+			appBadge(total);
+		}
 		ui.button.title = 'DoliTalk';
 		if (S.open) {
 			renderTabs();
@@ -4530,6 +4573,204 @@
 		});
 	}
 
+	// ---------- Installable application (lot T6a) ----------
+
+	/** Install offered by the browser (Chrome, Edge, Android) on the application page */
+	let installPrompt = null;
+	if (APP) {
+		window.addEventListener('beforeinstallprompt', (e) => {
+			e.preventDefault();
+			installPrompt = e;
+			renderAppBanner();
+			if (S.tab === 'settings') {
+				renderSide();
+			}
+		});
+		window.addEventListener('appinstalled', () => {
+			installPrompt = null;
+			renderAppBanner();
+		});
+	}
+	function standalone() {
+		return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+	}
+	function onIos() {
+		return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	}
+	/** The application in a window of its own (installed or not, the browser decides) */
+	function openApp() {
+		const w = window.open(APP_URL, 'dolitalk-app', 'popup,width=1000,height=720');
+		if (w) {
+			w.focus();
+		}
+	}
+	async function install() {
+		if (!installPrompt) {
+			return;
+		}
+		installPrompt.prompt();
+		await installPrompt.userChoice.catch(() => null);
+		installPrompt = null;
+		renderAppBanner();
+		if (S.tab === 'settings') {
+			renderSide();
+		}
+	}
+	/** Unread count on the icon of the installed application (Badging API: Windows, Android, macOS, some Linux desktops) */
+	function appBadge(n) {
+		try {
+			if (n > 0 && navigator.setAppBadge) {
+				navigator.setAppBadge(n).catch(() => {});
+			} else if (navigator.clearAppBadge) {
+				navigator.clearAppBadge().catch(() => {});
+			}
+		} catch (e) {
+			// Not offered by this browser
+		}
+	}
+	function startApp() {
+		document.documentElement.classList.add('dolitalk-apphtml');
+		ui.root.classList.add('dolitalk-app');
+		if ('serviceWorker' in navigator && ctx('sw', '')) {
+			navigator.serviceWorker.register(String(ctx('sw', '')), { scope: String(ctx('scope', './')) }).catch(() => {});
+		}
+		toggle(true);
+		renderAppBanner();
+		window.addEventListener('resize', () => layout());
+	}
+	/**
+	 * On a phone, in the browser (not installed yet): how to put DoliTalk on the home screen. The button of the browser
+	 * on Android; the steps on an iPhone (Share, then « Add to Home Screen »). Closed for good by its cross.
+	 */
+	function renderAppBanner() {
+		let bar = ui.panel.querySelector('.dolitalk-appbanner');
+		const dismissed = local(store + '-appbanner', '') === '1';
+		const show = APP && !standalone() && !dismissed && (installPrompt || onIos());
+		if (!show) {
+			if (bar) {
+				bar.remove();
+			}
+			return;
+		}
+		if (!bar) {
+			bar = el('div', 'dolitalk-appbanner');
+			bar.setAttribute('role', 'region');
+			ui.panel.insertBefore(bar, ui.tabs);
+		}
+		bar.textContent = '';
+		const img = el('img', 'dolitalk-appbanner-icon');
+		img.src = String(ctx('scope', '')) + 'img/app-192.png';
+		img.alt = '';
+		bar.appendChild(img);
+		const txt = el('div', 'dolitalk-appbanner-text');
+		// A phone: its home screen; a computer: a window of its own and its icon in the task bar
+		const phone = window.innerWidth <= SMALL || onIos();
+		txt.appendChild(el('strong', '', t(phone ? 'DoliTalkInstallTitle' : 'DoliTalkInstallHere')));
+		txt.appendChild(el('span', '', t(!installPrompt ? 'DoliTalkInstallIos' : (phone ? 'DoliTalkInstallHelp' : 'DoliTalkInstallHelpDesktop'))));
+		bar.appendChild(txt);
+		if (installPrompt) {
+			const b = el('button', 'dolitalk-btn dolitalk-btn-primary dolitalk-btn-small', t('DoliTalkInstall'));
+			b.type = 'button';
+			b.addEventListener('click', install);
+			bar.appendChild(b);
+		}
+		const x = iconButton('dolitalk-hbtn dolitalk-appbanner-x', 'fa-times', t('DoliTalkClose'));
+		x.addEventListener('click', () => {
+			local(store + '-appbanner', '', '1');
+			renderAppBanner();
+		});
+		bar.appendChild(x);
+	}
+	/** Section « Application » of the settings */
+	function renderAppSettings(side) {
+		if (!APP_URL || !can.messaging) {
+			return;
+		}
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkApplication')));
+		const acts = el('div', 'dolitalk-setacts');
+		const button = (ic, key, fn) => {
+			const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+			b.type = 'button';
+			b.appendChild(icon(ic));
+			b.appendChild(el('span', '', t(key)));
+			b.addEventListener('click', fn);
+			acts.appendChild(b);
+		};
+		if (!APP) {
+			button('fa-external-link-alt', 'DoliTalkOpenApp', openApp);
+		} else if (installPrompt) {
+			button('fa-download', 'DoliTalkInstallHere', install);
+		}
+		if (QR) {
+			button('fa-mobile-alt', 'DoliTalkPhone', () => selectTab('phone'));
+		}
+		side.appendChild(acts);
+		const help = APP ? (standalone() ? 'DoliTalkAppInstalled' : (onIos() ? 'DoliTalkInstallIos' : 'DoliTalkAppHelpHere')) : 'DoliTalkAppHelp';
+		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t(help)));
+	}
+	/** Install on his phone: a QR code of the address of the application, and the steps for Android and iPhone */
+	async function renderPhone() {
+		const side = ui.side;
+		const box = el('div', 'dolitalk-statusform dolitalk-phone');
+		box.appendChild(el('p', 'dolitalk-sethelp', t('DoliTalkPhoneIntro')));
+		const qr = el('div', 'dolitalk-qr');
+		qr.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
+		box.appendChild(qr);
+		const steps = [['fa-android', 'fab', 'DoliTalkPhoneAndroid'], ['fa-apple', 'fab', 'DoliTalkPhoneIphone'], ['fa-sign-in-alt', 'fas', 'DoliTalkPhoneLogin']];
+		const list = el('ul', 'dolitalk-phonesteps');
+		steps.forEach(([ic, family, key]) => {
+			const li = el('li');
+			const i = el('span', family + ' ' + ic);
+			i.setAttribute('aria-hidden', 'true');
+			li.appendChild(i);
+			li.appendChild(el('span', '', t(key)));
+			list.appendChild(li);
+		});
+		box.appendChild(list);
+		box.appendChild(screenFooter(t('DoliTalkBack'), null));
+		side.appendChild(box);
+		let r;
+		try {
+			r = await call('qrcode');
+		} catch (e) {
+			fail(e);
+			return;
+		}
+		if (!qr.isConnected) {
+			return;
+		}
+		qr.textContent = '';
+		// Drawn here from the cells sent by the server (TCPDF2DBarcode of Dolibarr): no image, no HTML from the server
+		const n = r.size;
+		const ns = 'http://www.w3.org/2000/svg';
+		const svg = document.createElementNS(ns, 'svg');
+		svg.setAttribute('viewBox', '-2 -2 ' + (n + 4) + ' ' + (n + 4));
+		svg.setAttribute('role', 'img');
+		svg.setAttribute('aria-label', t('DoliTalkQrLabel'));
+		svg.setAttribute('shape-rendering', 'crispEdges');
+		const bg = document.createElementNS(ns, 'rect');
+		bg.setAttribute('x', '-2');
+		bg.setAttribute('y', '-2');
+		bg.setAttribute('width', String(n + 4));
+		bg.setAttribute('height', String(n + 4));
+		bg.setAttribute('fill', '#fff');
+		svg.appendChild(bg);
+		let d = '';
+		r.rows.forEach((row, y) => {
+			for (let x = 0; x < row.length; x++) {
+				if (row[x] === '1') {
+					d += 'M' + x + ' ' + y + 'h1v1h-1z';
+				}
+			}
+		});
+		const path = document.createElementNS(ns, 'path');
+		path.setAttribute('d', d);
+		path.setAttribute('fill', '#000');
+		svg.appendChild(path);
+		qr.appendChild(svg);
+		qr.appendChild(el('span', 'dolitalk-qrurl opacitymedium', r.url));
+	}
+
 	// ---------- « Is writing » ----------
 
 	function sendTyping() {
@@ -4725,6 +4966,9 @@
 		renderHeads(false);
 		scheduleSummary();
 		scheduleCard();
+		if (APP) {
+			startApp();
+		}
 		// Opened from the list « Conversations » (thread of a card): the panel opens on it
 		if (S.card && window.location.hash === '#dolitalk') {
 			history.replaceState(null, '', window.location.pathname + window.location.search);

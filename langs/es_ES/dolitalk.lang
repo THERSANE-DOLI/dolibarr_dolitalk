@@ -257,3 +257,26 @@ DoliTalkSetupRetentionThreads = Conservar los mensajes de los hilos de las ficha
 DoliTalkSetupRetentionThreadsHelp = Sin límite por defecto: cuentan la historia del objeto.
 DoliTalkCronRetention = DoliTalk: eliminar los mensajes conservados demasiado tiempo
 DoliTalkCronRetentionHelp = Duraciones ajustadas en la configuración de DoliTalk (conversaciones y grupos, hilos de las fichas).
+
+# Installable application (lot T6a)
+DoliTalkApplication = Aplicación
+DoliTalkOpenApp = Abrir la aplicación
+DoliTalkPhone = Instalar en mi teléfono
+DoliTalkAppHelp = DoliTalk en una ventana propia, con su icono en la barra de tareas: ábralo y luego instálelo desde sus ajustes.
+DoliTalkAppHelpHere = Para instalarlo, use el botón de instalación de la barra de direcciones del navegador (Chrome, Edge).
+DoliTalkAppInstalled = DoliTalk está instalado: se abre desde su icono, que muestra el número de mensajes no leídos.
+DoliTalkInstallHere = Instalar DoliTalk en este ordenador
+DoliTalkInstall = Instalar
+DoliTalkInstallTitle = Ponga DoliTalk en su pantalla de inicio
+DoliTalkInstallHelp = Se abre como una aplicación, sin barra de direcciones.
+DoliTalkInstallIos = En Safari: botón Compartir y luego « Añadir a pantalla de inicio ».
+DoliTalkPhoneIntro = Escanee este código con la cámara de su teléfono: abre DoliTalk en él.
+DoliTalkPhoneAndroid = Android: el navegador ofrece « Instalar »; acepte.
+DoliTalkPhoneIphone = iPhone (iOS 16.4 o posterior): en Safari, Compartir y luego « Añadir a pantalla de inicio ».
+DoliTalkPhoneLogin = El teléfono se conecta a Dolibarr con su usuario y contraseña habituales.
+DoliTalkQrLabel = Código QR de la dirección de DoliTalk
+DoliTalkAppNoRight = La aplicación DoliTalk requiere el permiso « Usar la mensajería ».
+DoliTalkAppNoScript = DoliTalk necesita JavaScript.
+DoliTalkSetupQrInstall = Ofrecer la instalación en el teléfono por código QR
+DoliTalkSetupQrInstallHelp = Cada usuario ve un código QR de la dirección de la aplicación. El teléfono se conecta luego a Dolibarr como de costumbre.
+DoliTalkInstallHelpDesktop = Una ventana propia, su icono en la barra de tareas con el número de mensajes no leídos.

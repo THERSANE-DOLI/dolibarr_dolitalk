@@ -55,6 +55,15 @@ Maintenez la touche **Échap** : la bulle et la messagerie s'effacent le temps d
 
 Les mêmes actions sont dans le menu du **clic droit** sur la bulle (appui long sur un écran tactile). Pour déplacer : choisissez « Déplacer la bulle », puis glissez-la (ou utilisez les flèches, Entrée pour valider, Échap pour annuler). Elle s'accroche au coin le plus proche et garde sa place quand la fenêtre change de taille. Vos réglages vous suivent sur tous vos postes.
 
+## Application
+
+DoliTalk s'ouvre aussi en **application** : une fenêtre à lui, sans les menus de Dolibarr, avec son icône dans la barre des tâches et le nombre de messages non lus dessus.
+
+- Menu de la bulle (clic droit) ou réglages : **Ouvrir l'application**, puis **Installer DoliTalk sur cet ordinateur** (Chrome ou Edge, sous Windows et Linux).
+- **Installer sur mon téléphone** : un QR code à scanner avec l'appareil photo. Android propose « Installer » ; sur iPhone (iOS 16.4 ou plus), Safari, bouton Partager, puis « Sur l'écran d'accueil ». Le téléphone se connecte à Dolibarr avec votre identifiant et votre mot de passe.
+- Une fiche (#référence, fil de fiche) s'ouvre dans le navigateur, pas dans l'application.
+- Limites pour l'instant : pas d'icône près de l'horloge ; les notifications arrivent tant que l'application ou un onglet de Dolibarr est ouvert (les notifications application fermée viendront avec la brique Temps réel).
+
 ## Statut et présence
 
 Un point de couleur sur les portraits montre si un collègue est là : **en ligne** (vert), **absent** (orange, après 10 minutes sans activité), **occupé** (rouge), **en congé** (violet, d'après un congé validé du module Congés), **hors ligne** (rond gris). Votre propre statut est sur la bulle.

@@ -45,6 +45,7 @@
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
  * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
+ * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
  * GET  action=usergroups                               groups of users a group may follow (right Create groups)
  * GET  action=groupinfo&c=                             name, link, members of a group (member, or right Manage all)
  * GET  action=groupsall                                every group of the entity (right Manage all the groups)
@@ -226,6 +227,21 @@ if ($action === 'presence') {
 	dolitalkReply(array('presence' => (object) dolitalkPresenceOf(explode(',', (string) GETPOST('ids', 'alphanohtml')))));
 }
 
+if ($action === 'qrcode') {
+	// Only the address of the application: the phone logs in to Dolibarr as usual (pairing comes with lot T6b)
+	if (!$canMessaging || getDolGlobalInt('TALK_QR_INSTALL', 1) <= 0) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	require_once DOL_DOCUMENT_ROOT.'/includes/tecnickcom/tcpdf/tcpdf_barcodes_2d.php';
+	$appUrl = dol_buildpath('/dolitalk/app.php', 2);
+	$code = new TCPDF2DBarcode($appUrl, 'QRCODE,M');
+	$cells = $code->getBarcodeArray();
+	$rows = array();
+	foreach ((array) $cells['bcode'] as $line) {
+		$rows[] = implode('', array_map('intval', (array) $line));
+	}
+	dolitalkReply(array('url' => $appUrl, 'size' => (int) $cells['num_cols'], 'rows' => $rows));
+}
 if ($action === 'search') {
 	if (!$canMessaging) {
 		dolitalkReply(array('error' => 'forbidden'), 403);

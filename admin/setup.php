@@ -111,6 +111,11 @@ $item = $formSetup->newItem('TALK_RETENTION_THREADS_DAYS')->setAsSelect($keep);
 $item->nameText = $langs->trans('DoliTalkSetupRetentionThreads');
 $item->helpText = $langs->trans('DoliTalkSetupRetentionThreadsHelp');
 $item->defaultFieldValue = '0';
+// Installable application (lot T6a, Q25): the QR code to put it on a phone
+$item = $formSetup->newItem('TALK_QR_INSTALL')->setAsSelect(array('1' => $langs->trans('Yes'), '0' => $langs->trans('No')));
+$item->nameText = $langs->trans('DoliTalkSetupQrInstall');
+$item->helpText = $langs->trans('DoliTalkSetupQrInstallHelp');
+$item->defaultFieldValue = '1';
 $item = $formSetup->newItem('TALK_BUBBLE_X');
 $item->nameText = $langs->trans('DoliTalkSetupBubbleX');
 $item->helpText = $langs->trans('DoliTalkSetupBubbleXHelp');
@@ -143,6 +148,7 @@ if ($action == 'update') {
 	}
 	dolibarr_set_const($db, 'TALK_BUBBLE_MOVE', GETPOSTINT('TALK_BUBBLE_MOVE') ? '1' : '0', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_PRESENCE', GETPOSTINT('TALK_PRESENCE') ? '1' : '0', 'chaine', 0, '', 0);
+	dolibarr_set_const($db, 'TALK_QR_INSTALL', GETPOSTINT('TALK_QR_INSTALL') ? '1' : '0', 'chaine', 0, '', 0);
 	foreach (array('TALK_RETENTION_DAYS', 'TALK_RETENTION_THREADS_DAYS') as $k) {
 		$days = GETPOSTINT($k);
 		dolibarr_set_const($db, $k, (string) (in_array($days, DoliTalkRetention::CHOICES, true) ? $days : 0), 'chaine', 0, '', 0);
@@ -156,6 +162,7 @@ $formSetup->items['TALK_BUBBLE_X']->fieldValue = (string) $place['x'];
 $formSetup->items['TALK_BUBBLE_Y']->fieldValue = (string) $place['y'];
 $formSetup->items['TALK_BUBBLE_MOVE']->fieldValue = DoliTalkPrefs::canMove() ? '1' : '0';
 $formSetup->items['TALK_PRESENCE']->fieldValue = DoliTalkPresence::shown() ? '1' : '0';
+$formSetup->items['TALK_QR_INSTALL']->fieldValue = getDolGlobalInt('TALK_QR_INSTALL', 1) > 0 ? '1' : '0';
 $formSetup->items['TALK_RETENTION_DAYS']->fieldValue = (string) DoliTalkRetention::days(false);
 $formSetup->items['TALK_RETENTION_THREADS_DAYS']->fieldValue = (string) DoliTalkRetention::days(true);
 

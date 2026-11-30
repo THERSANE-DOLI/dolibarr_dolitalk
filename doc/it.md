@@ -55,6 +55,15 @@ Tieni premuto il tasto **Esc**: la bolla e la messaggistica scompaiono per veder
 
 Le stesse azioni sono nel menu del **clic destro** sulla bolla (pressione lunga su uno schermo tattile). Per spostarla: scegli « Sposta la bolla », poi trascinala (o usa le frecce, Invio per confermare, Esc per annullare). Si aggancia all'angolo più vicino e mantiene il suo posto quando la finestra cambia dimensione. Le tue impostazioni ti seguono su tutti i tuoi computer.
 
+## Applicazione
+
+DoliTalk si apre anche come **applicazione**: una finestra propria, senza i menu di Dolibarr, con la sua icona nella barra delle applicazioni e il numero di messaggi non letti.
+
+- Menu della bolla (clic destro) o impostazioni: **Aprire l'applicazione**, poi **Installare DoliTalk su questo computer** (Chrome o Edge, su Windows e Linux).
+- **Installare sul mio telefono**: un codice QR da scansionare con la fotocamera. Android propone « Installa »; su iPhone (iOS 16.4 o successivo), Safari, Condividi, poi « Aggiungi alla schermata Home ». Il telefono accede a Dolibarr con le sue credenziali.
+- Una scheda (#riferimento, filo della scheda) si apre nel browser, non nell'applicazione.
+- Limiti per ora: nessuna icona vicino all'orologio; le notifiche arrivano finché l'applicazione o una scheda di Dolibarr è aperta (le notifiche ad applicazione chiusa arriveranno con il modulo Tempo reale).
+
 ## Stato e presenza
 
 Un punto colorato sui ritratti mostra se un collega c'è: **online** (verde), **assente** (arancione, dopo 10 minuti senza attività), **occupato** (rosso), **in ferie** (viola, da ferie approvate del modulo Ferie), **offline** (anello grigio). Il tuo stato è sulla bolla.

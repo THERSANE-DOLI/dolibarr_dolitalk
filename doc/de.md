@@ -55,6 +55,15 @@ Halten Sie die **Esc**-Taste gedrückt: Blase und Nachrichtendienst blenden sich
 
 Dieselben Aktionen finden Sie im Menü des **Rechtsklicks** auf die Blase (langes Drücken auf einem Touchscreen). Zum Verschieben: « Blase verschieben » wählen, dann ziehen (oder Pfeiltasten, Eingabe zum Bestätigen, Esc zum Abbrechen). Sie haftet an der nächsten Ecke und behält ihren Platz, wenn sich die Fenstergröße ändert. Ihre Einstellungen folgen Ihnen auf allen Rechnern.
 
+## Anwendung
+
+DoliTalk öffnet sich auch als **Anwendung**: ein eigenes Fenster ohne die Menüs von Dolibarr, mit seinem Symbol in der Taskleiste und der Zahl der ungelesenen Nachrichten darauf.
+
+- Menü der Blase (Rechtsklick) oder Einstellungen: **Anwendung öffnen**, dann **DoliTalk auf diesem Computer installieren** (Chrome oder Edge, unter Windows und Linux).
+- **Auf meinem Telefon installieren**: ein QR-Code zum Scannen mit der Kamera. Android bietet « Installieren » an; auf dem iPhone (iOS 16.4 oder neuer) Safari, Teilen, dann « Zum Home-Bildschirm ». Das Telefon meldet sich mit Ihrem Benutzernamen und Passwort bei Dolibarr an.
+- Eine Karte (#Referenz, Kartenverlauf) öffnet sich im Browser, nicht in der Anwendung.
+- Grenzen vorerst: kein Symbol neben der Uhr; Benachrichtigungen kommen, solange die Anwendung oder ein Tab von Dolibarr offen ist (Benachrichtigungen bei geschlossener Anwendung kommen mit dem Baustein Echtzeit).
+
 ## Status und Anwesenheit
 
 Ein farbiger Punkt auf den Porträts zeigt, ob ein Kollege da ist: **online** (grün), **abwesend** (orange, nach 10 Minuten ohne Aktivität), **beschäftigt** (rot), **im Urlaub** (violett, aus einem genehmigten Urlaub des Moduls Urlaub), **offline** (grauer Ring). Ihr eigener Status steht auf der Blase.

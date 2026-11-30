@@ -97,6 +97,25 @@ class ActionsDoliTalk
 		}
 		$done = true;
 
+		$this->resprints = self::clientScripts($this->db, $user, $messaging, $threads);
+
+		return 0;
+	}
+
+	/**
+	 * Context variables and script of the bubble, for a page of Dolibarr (hook) or the application page (app.php)
+	 *
+	 * @param DoliDB              $db        Database handler
+	 * @param User                $user      User
+	 * @param bool                $messaging Right to use the messaging
+	 * @param bool                $threads   Right to use the threads of the cards
+	 * @param array<string,mixed> $extra     More context variables (talk.app on the application page)
+	 * @return string                        HTML
+	 */
+	public static function clientScripts($db, User $user, $messaging, $threads, array $extra = array())
+	{
+		global $conf, $langs;
+
 		require_once __DIR__.'/../lib/dolitalk.lib.php';
 		require_once __DIR__.'/dolitalkprefs.class.php';
 		require_once __DIR__.'/dolitalkpresence.class.php';
@@ -128,13 +147,15 @@ class ActionsDoliTalk
 			'talk.prefs.panel' => $prefs['panel'] ? json_encode($prefs['panel']) : '',
 			'talk.presence' => DoliTalkPresence::shown() ? 1 : 0,
 			// His own status (his tab tells the server it is open once started)
-			'talk.me' => json_encode((new DoliTalkPresence($this->db))->states(array((int) $user->id), true)[(int) $user->id]),
-		);
-		$this->resprints = '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+			'talk.me' => json_encode((new DoliTalkPresence($db))->states(array((int) $user->id), true)[(int) $user->id]),
+			// Installable application (lot T6a): its page, and the QR code to install it on a phone (on by default, Q25)
+			'talk.appUrl' => dol_buildpath('/dolitalk/app.php', 1),
+			'talk.qrInstall' => getDolGlobalInt('TALK_QR_INSTALL', 1) > 0 ? 1 : 0,
+		) + $extra;
+
+		return '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
 			// Deferred: the card adds its thread later in the page
 			.'<script nonce="'.getNonce().'" defer src="'.dol_buildpath('/dolitalk/js/dolitalk.js', 1).'?v='.((int) @filemtime($js)).'"></script>'."\n";
-
-		return 0;
 	}
 
 	/**

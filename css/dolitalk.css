@@ -2219,3 +2219,101 @@ a.dolitalk-filecard:hover {
 	color: inherit;
 	font-weight: 600;
 }
+
+/* ---------- Installable application: app.php (lot T6a) ---------- */
+
+html.dolitalk-apphtml, html.dolitalk-apphtml body {
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+}
+.dolitalk-app .dolitalk-panel {
+	position: fixed !important;
+	inset: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none !important;
+	max-height: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	transform: none !important;
+}
+.dolitalk-app .dolitalk-button, .dolitalk-app .dolitalk-heads, .dolitalk-app .dolitalk-closebtn, .dolitalk-app .dolitalk-widebtn,
+.dolitalk-app .dolitalk-grip {
+	display: none !important;
+}
+.dolitalk-app .dolitalk-head {
+	cursor: default;
+	border-radius: 0;
+	padding-top: max(env(safe-area-inset-top), 0px);
+}
+.dolitalk-app .dolitalk-compose {
+	padding-bottom: max(env(safe-area-inset-bottom), 8px);
+}
+/* On a phone, in the browser: how to install it */
+.dolitalk-appbanner {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--dolitalk-line);
+	background: var(--dolitalk-mine);
+}
+.dolitalk-appbanner-icon {
+	flex: 0 0 36px;
+	width: 36px;
+	height: 36px;
+	border-radius: 8px;
+}
+.dolitalk-appbanner-text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	font-size: 0.9em;
+}
+.dolitalk-root .dolitalk-appbanner .dolitalk-appbanner-x {
+	color: var(--dolitalk-text);
+	background: transparent;
+}
+/* Install on his phone */
+.dolitalk-qr {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 10px;
+}
+.dolitalk-qr svg {
+	width: 200px;
+	height: 200px;
+	border-radius: 6px;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.dolitalk-qrurl {
+	font-size: 0.8em;
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+.dolitalk-phonesteps {
+	margin: 4px 10px;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	font-size: 0.92em;
+}
+.dolitalk-phonesteps li {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+}
+.dolitalk-phonesteps .fab, .dolitalk-phonesteps .fas {
+	flex: 0 0 18px;
+	margin-top: 2px;
+	text-align: center;
+	color: var(--dolitalk-accent);
+}

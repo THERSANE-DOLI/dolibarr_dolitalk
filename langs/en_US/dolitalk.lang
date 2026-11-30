@@ -257,3 +257,26 @@ DoliTalkSetupRetentionThreads = Keep the messages of the threads of the cards
 DoliTalkSetupRetentionThreadsHelp = Without limit by default: they tell the story of the object.
 DoliTalkCronRetention = DoliTalk: remove the messages kept too long
 DoliTalkCronRetentionHelp = Durations set in the setup of DoliTalk (conversations and groups, threads of the cards).
+
+# Installable application (lot T6a)
+DoliTalkApplication = Application
+DoliTalkOpenApp = Open the application
+DoliTalkPhone = Install on my phone
+DoliTalkAppHelp = DoliTalk in a window of its own, with its icon in the task bar: open it, then install it from its settings.
+DoliTalkAppHelpHere = To install it, use the install button of the address bar of the browser (Chrome, Edge).
+DoliTalkAppInstalled = DoliTalk is installed: it opens from its icon, with the number of unread messages on it.
+DoliTalkInstallHere = Install DoliTalk on this computer
+DoliTalkInstall = Install
+DoliTalkInstallTitle = Put DoliTalk on your home screen
+DoliTalkInstallHelp = It opens like an application, without the address bar.
+DoliTalkInstallIos = In Safari: Share button, then « Add to Home Screen ».
+DoliTalkPhoneIntro = Scan this code with the camera of your phone: it opens DoliTalk there.
+DoliTalkPhoneAndroid = Android: the browser offers « Install »; accept it.
+DoliTalkPhoneIphone = iPhone (iOS 16.4 or later): in Safari, Share button, then « Add to Home Screen ».
+DoliTalkPhoneLogin = The phone logs in to Dolibarr with your usual login and password.
+DoliTalkQrLabel = QR code of the address of DoliTalk
+DoliTalkAppNoRight = The application of DoliTalk needs the right « Use the messaging ».
+DoliTalkAppNoScript = DoliTalk needs JavaScript.
+DoliTalkSetupQrInstall = Offer the installation on a phone by QR code
+DoliTalkSetupQrInstallHelp = Each user sees a QR code of the address of the application. The phone then logs in to Dolibarr as usual.
+DoliTalkInstallHelpDesktop = A window of its own, its icon in the task bar with the number of unread messages.
