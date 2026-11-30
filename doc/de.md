@@ -43,6 +43,15 @@ Die Schaltfläche **Mitglieder** im Kopf einer Gruppe öffnet ihre Karte: Mitgli
 
 Jeder kann eine Gruppe **verlassen**. Diese Wahl bleibt bestehen: eine Gruppe, die einer Benutzergruppe folgt, nimmt die Person nicht wieder auf. Verlassene und archivierte Gruppen sind unten in der Liste der Unterhaltungen eingeklappt, mit einer Schaltfläche **Beitreten** zur Rückkehr. Wer von einem Administrator entfernt wurde, kann nicht von selbst zurückkehren.
 
+## Anrufe
+
+Wenn der Administrator einen **Videodienst** gewählt hat (Jitsi Meet), erscheinen die Schaltflächen **Sprachanruf** und **Videoanruf** im Kopf einer Direktunterhaltung oder einer Gruppe (nie im Verlauf einer Karte).
+
+- Der Anruf öffnet sich in einem **eigenen Fenster** beim Dienst: Sie arbeiten in Dolibarr weiter. DoliTalk überträgt weder Sprache noch Video und zeichnet nichts auf.
+- Er hinterlässt eine Nachricht in der Unterhaltung mit **Beitreten**, 3 Stunden gültig.
+- Die verbundenen Mitglieder hören einen **Klingelton** von etwa 30 s, einmal, mit Beitreten und Ignorieren; bei geschlossenem DoliTalk eine Systembenachrichtigung (wenn eingeschaltet). Nichts mit dem Status Beschäftigt oder Im Urlaub, oder bei stummgeschalteter Unterhaltung.
+- Der Ton « Anruf » wird wie die anderen Töne eingestellt.
+
 ## Einstellungen jedes Benutzers
 
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:

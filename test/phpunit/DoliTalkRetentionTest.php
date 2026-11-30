@@ -207,7 +207,7 @@ class DoliTalkRetentionTest extends DoliTalkTestCase
 	 */
 	public function testNotificationsPreference()
 	{
-		$this->assertSame('{"on":1,"notify":1,"direct":70,"group":50,"mention":80}', DoliTalkPrefs::check('sounds', '{"on":1,"notify":true}'));
+		$this->assertSame('{"on":1,"notify":1,"direct":70,"group":50,"mention":80,"call":80}', DoliTalkPrefs::check('sounds', '{"on":1,"notify":true}'));
 		$u = new User($this->db);
 		$u->fetch((int) $this->m['ma']->id, '', '', 1);
 		$this->assertSame(0, DoliTalkPrefs::read($u)['sounds']['notify']);

@@ -223,7 +223,8 @@ class DoliTalkConversation
 		// too (read only, « Join » for the latter)
 		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.fk_element, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
 			." (SELECT COUNT(x.rowid) FROM ".$p."talk_message as x WHERE x.fk_conversation = c.rowid AND x.rowid > m.fk_last_read AND x.fk_user <> ".$me." AND x.date_delete IS NULL) AS unread,"
-			." (SELECT COUNT(f.rowid) FROM ".$p."talk_file as f WHERE f.fk_message = c.fk_last_message) AS last_files"
+			." (SELECT COUNT(f.rowid) FROM ".$p."talk_file as f WHERE f.fk_message = c.fk_last_message) AS last_files,"
+			." (SELECT COUNT(k.rowid) FROM ".$p."talk_call as k WHERE k.fk_message = c.fk_last_message) AS last_call"
 			." FROM ".$p."talk_member as m INNER JOIN ".$p."talk_conversation as c ON c.rowid = m.fk_conversation"
 			." LEFT JOIN ".$p."talk_message as lm ON lm.rowid = c.fk_last_message"
 			." WHERE m.fk_user = ".$me." AND c.entity = ".((int) $conf->entity)
@@ -278,6 +279,8 @@ class DoliTalkConversation
 					'deleted' => $deleted,
 					// Files of the last message (a message may be files only)
 					'files' => $deleted ? 0 : (int) $r->last_files,
+					// The last message is a call (lot T8)
+					'call' => !$deleted && (int) $r->last_call > 0,
 				),
 			);
 		}

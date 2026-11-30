@@ -43,6 +43,15 @@ El botón **Miembros** de la cabecera de un grupo abre su ficha: miembros, renom
 
 Cada uno puede **salir** de un grupo. Esta elección se conserva: un grupo que sigue un grupo de usuarios no vuelve a añadir a la persona. Los grupos abandonados y archivados se agrupan al final de la lista de conversaciones, con un botón **Unirse** para volver. Quien ha sido quitado por un administrador no puede volver por sí mismo.
 
+## Llamadas
+
+Si el administrador eligió un **servicio de vídeo** (Jitsi Meet), los botones **Llamada de voz** y **Videollamada** aparecen en el encabezado de una conversación directa o de un grupo (nunca en el hilo de una ficha).
+
+- La llamada se abre en una **ventana aparte** en el servicio: sigue trabajando en Dolibarr. DoliTalk no transporta ni voz ni vídeo y no graba nada.
+- Deja un mensaje en la conversación con **Unirse**, válido 3 horas.
+- Los miembros conectados oyen un **tono** de unos 30 s, una sola vez, con Unirse e Ignorar; con DoliTalk cerrado, una notificación del sistema (si está activada). Nada con el estado Ocupado o De vacaciones, ni para una conversación silenciada.
+- El sonido « Llamada » se ajusta como los demás sonidos.
+
 ## Ajustes de cada uno
 
 La rueda dentada del panel abre sus ajustes:

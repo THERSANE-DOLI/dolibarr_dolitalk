@@ -46,3 +46,10 @@ DOLI_TEST_DB=dolibarr_v24 phpunit -c phpunit.xml    # test databases only
 ## Licenses
 
 GPLv3 or (at your option) any later version. See file COPYING for more information.
+
+## Video services of the calls
+
+A call opens a room at a video service, never carried by DoliTalk. Jitsi Meet is built in. Another module adds its
+service by the hook `dolitalkCallProviders` (context `dolitalk`): it puts in `$this->results['providers']` objects of
+a class extending `DoliTalkCallProvider` (`code()`, `label()`, `ready()`, `newRoom()`, `joinUrl($room, $user, $video,
+$until)`); the administrator then chooses it in the setup of DoliTalk.

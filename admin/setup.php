@@ -68,6 +68,7 @@ require_once __DIR__.'/../class/dolitalkaccess.class.php';
 require_once __DIR__.'/../class/dolitalkprefs.class.php';
 require_once __DIR__.'/../class/dolitalkpresence.class.php';
 require_once __DIR__.'/../class/dolitalkretention.class.php';
+require_once __DIR__.'/../class/dolitalkcall.class.php';
 require_once __DIR__.'/../core/modules/modDoliTalk.class.php';
 
 $langs->loadLangs(array('admin', 'dolitalk@dolitalk'));
@@ -111,6 +112,27 @@ $item = $formSetup->newItem('TALK_RETENTION_THREADS_DAYS')->setAsSelect($keep);
 $item->nameText = $langs->trans('DoliTalkSetupRetentionThreads');
 $item->helpText = $langs->trans('DoliTalkSetupRetentionThreadsHelp');
 $item->defaultFieldValue = '0';
+// Calls by a video service plugged in (lot T8): none by default
+$services = array('' => $langs->trans('DoliTalkCallNone'));
+foreach (DoliTalkCall::providers() as $code => $prov) {
+	$services[$code] = $prov->label();
+}
+$item = $formSetup->newItem('TALK_CALL_PROVIDER')->setAsSelect($services);
+$item->nameText = $langs->trans('DoliTalkSetupCallProvider');
+$item->helpText = $langs->trans('DoliTalkSetupCallProviderHelp');
+$item->defaultFieldValue = '';
+$item = $formSetup->newItem('TALK_JITSI_URL');
+$item->nameText = $langs->trans('DoliTalkSetupJitsiUrl');
+$item->helpText = $langs->trans('DoliTalkSetupJitsiUrlHelp');
+$item->fieldAttr = array('placeholder' => 'https://meet.example.com', 'class' => 'flat minwidth300');
+$item = $formSetup->newItem('TALK_JITSI_APPID');
+$item->nameText = $langs->trans('DoliTalkSetupJitsiAppId');
+$item->helpText = $langs->trans('DoliTalkSetupJitsiAppIdHelp');
+$item = $formSetup->newItem('TALK_JITSI_SECRET');
+$item->nameText = $langs->trans('DoliTalkSetupJitsiSecret');
+$item->helpText = $langs->trans('DoliTalkSetupJitsiSecretHelp');
+$item->fieldAttr = array('type' => 'password', 'autocomplete' => 'new-password', 'class' => 'flat minwidth200');
+
 // Installable application (lot T6a, Q25): the QR code to put it on a phone
 $item = $formSetup->newItem('TALK_QR_INSTALL')->setAsSelect(array('1' => $langs->trans('Yes'), '0' => $langs->trans('No')));
 $item->nameText = $langs->trans('DoliTalkSetupQrInstall');
@@ -136,6 +158,8 @@ $item->defaultFieldValue = '1';
  * Actions
  */
 
+// The generic save writes every field as posted: the secret of Jitsi is put back below (encrypted, or kept)
+$savedJitsiSecret = getDolGlobalString('TALK_JITSI_SECRET');
 include DOL_DOCUMENT_ROOT.'/core/actions_setmoduleoptions.inc.php';
 
 if ($action == 'update') {
@@ -149,6 +173,27 @@ if ($action == 'update') {
 	dolibarr_set_const($db, 'TALK_BUBBLE_MOVE', GETPOSTINT('TALK_BUBBLE_MOVE') ? '1' : '0', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_PRESENCE', GETPOSTINT('TALK_PRESENCE') ? '1' : '0', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_QR_INSTALL', GETPOSTINT('TALK_QR_INSTALL') ? '1' : '0', 'chaine', 0, '', 0);
+	// Calls: a known service, an https address; the secret kept encrypted, an empty field keeps it
+	$service = GETPOST('TALK_CALL_PROVIDER', 'aZ09');
+	dolibarr_set_const($db, 'TALK_CALL_PROVIDER', array_key_exists($service, DoliTalkCall::providers()) ? $service : '', 'chaine', 0, '', 0);
+	$jitsi = rtrim(trim(GETPOST('TALK_JITSI_URL', 'alphanohtml')), '/');
+	if ($jitsi !== '' && !preg_match('#^https://[a-z0-9.-]+(:\d+)?(/[\w./-]*)?$#i', $jitsi)) {
+		setEventMessages($langs->trans('DoliTalkSetupJitsiUrlBad'), null, 'errors');
+		$jitsi = getDolGlobalString('TALK_JITSI_URL');
+	}
+	dolibarr_set_const($db, 'TALK_JITSI_URL', $jitsi, 'chaine', 0, '', 0);
+	dolibarr_set_const($db, 'TALK_JITSI_APPID', trim(GETPOST('TALK_JITSI_APPID', 'alphanohtml')), 'chaine', 0, '', 0);
+	$secret = (string) GETPOST('TALK_JITSI_SECRET', 'none');
+	if (GETPOST('TALK_JITSI_APPID', 'alphanohtml') === '') {
+		// No application id any more: the secret goes with it
+		dolibarr_del_const($db, 'TALK_JITSI_SECRET', 0);
+	} elseif ($secret !== '') {
+		dolibarr_set_const($db, 'TALK_JITSI_SECRET', dolEncrypt($secret), 'chaine', 0, '', 0);
+	} elseif ($savedJitsiSecret !== '') {
+		dolibarr_set_const($db, 'TALK_JITSI_SECRET', $savedJitsiSecret, 'chaine', 0, '', 0);
+	} else {
+		dolibarr_del_const($db, 'TALK_JITSI_SECRET', 0);
+	}
 	foreach (array('TALK_RETENTION_DAYS', 'TALK_RETENTION_THREADS_DAYS') as $k) {
 		$days = GETPOSTINT($k);
 		dolibarr_set_const($db, $k, (string) (in_array($days, DoliTalkRetention::CHOICES, true) ? $days : 0), 'chaine', 0, '', 0);
@@ -162,6 +207,12 @@ $formSetup->items['TALK_BUBBLE_X']->fieldValue = (string) $place['x'];
 $formSetup->items['TALK_BUBBLE_Y']->fieldValue = (string) $place['y'];
 $formSetup->items['TALK_BUBBLE_MOVE']->fieldValue = DoliTalkPrefs::canMove() ? '1' : '0';
 $formSetup->items['TALK_PRESENCE']->fieldValue = DoliTalkPresence::shown() ? '1' : '0';
+$formSetup->items['TALK_CALL_PROVIDER']->fieldValue = getDolGlobalString('TALK_CALL_PROVIDER');
+$formSetup->items['TALK_JITSI_URL']->fieldValue = getDolGlobalString('TALK_JITSI_URL');
+$formSetup->items['TALK_JITSI_APPID']->fieldValue = getDolGlobalString('TALK_JITSI_APPID');
+// Never shown again: what is set is only told
+$formSetup->items['TALK_JITSI_SECRET']->fieldValue = '';
+$formSetup->items['TALK_JITSI_SECRET']->fieldOutputOverride = getDolGlobalString('TALK_JITSI_SECRET') !== '' ? $langs->trans('DoliTalkSetupSecretKept') : '';
 $formSetup->items['TALK_QR_INSTALL']->fieldValue = getDolGlobalInt('TALK_QR_INSTALL', 1) > 0 ? '1' : '0';
 $formSetup->items['TALK_RETENTION_DAYS']->fieldValue = (string) DoliTalkRetention::days(false);
 $formSetup->items['TALK_RETENTION_THREADS_DAYS']->fieldValue = (string) DoliTalkRetention::days(true);

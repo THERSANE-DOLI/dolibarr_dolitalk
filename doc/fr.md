@@ -43,6 +43,15 @@ Le bouton **Membres** de l'en-tête d'un groupe ouvre sa fiche : membres, renomm
 
 Chacun peut **quitter** un groupe. Ce choix est retenu : un groupe qui suit un groupe d'utilisateurs ne le remet pas dedans. Les groupes quittés et archivés sont repliés en bas de la liste des discussions, avec un bouton **Rejoindre** pour revenir. Quelqu'un retiré par un administrateur ne peut pas revenir de lui-même.
 
+## Appels
+
+Si l'administrateur a choisi un **service de visio** (Jitsi Meet), les boutons **Appel vocal** et **Appel vidéo** apparaissent dans l'en-tête d'une discussion directe ou d'un groupe (jamais dans le fil d'une fiche).
+
+- L'appel s'ouvre dans une **fenêtre à part** chez le service : vous continuez à travailler dans Dolibarr. DoliTalk ne transporte ni la voix ni la vidéo et n'enregistre rien.
+- Il laisse un message dans la discussion avec **Rejoindre**, valable 3 heures.
+- Les membres connectés entendent une **sonnerie** d'environ 30 s, une seule fois, avec Rejoindre et Ignorer ; DoliTalk fermé, une notification système (si activée). Rien en Occupé, En congé, ou pour une discussion en sourdine.
+- Le son « Appel » se règle comme les autres sons.
+
 ## Réglages de chacun
 
 La roue dentée du panneau ouvre vos réglages :

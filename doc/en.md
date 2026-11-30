@@ -43,6 +43,15 @@ The button **Members** in the header of a group opens its card: members, rename,
 
 Everyone can **leave** a group. This choice is kept: a group following a group of users does not put them back. Groups left and archived are folded at the bottom of the list of conversations, with a button **Join** to come back. Someone taken out by an administrator cannot come back by themselves.
 
+## Calls
+
+When the administrator chose a **video service** (Jitsi Meet), the buttons **Voice call** and **Video call** appear in the header of a direct conversation or a group (never in the thread of a card).
+
+- The call opens in a **window of its own** at the service: you go on working in Dolibarr. DoliTalk carries neither voice nor video and records nothing.
+- It leaves a message in the conversation with **Join**, valid 3 hours.
+- The members connected hear a **ring** of about 30 s, once, with Join and Ignore; DoliTalk closed, a notification of the system (when turned on). Nothing while busy, on leave, or for a muted conversation.
+- The sound « Call » is set like the other sounds.
+
 ## Settings of each user
 
 The cog of the panel opens your settings:

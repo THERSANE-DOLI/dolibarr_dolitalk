@@ -86,6 +86,8 @@
 	const QR = !!parseInt(ctx('qrInstall', 1), 10) && !DEVICE;
 	// The QR code pairs the phone as a trusted device (brick there and on)
 	const PAIRING = !!parseInt(ctx('devicePairing', 0), 10) && !DEVICE;
+	// Calls by a video service plugged in (lot T8)
+	const CALLS = !!parseInt(ctx('calls', 0), 10);
 	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups, the phone
 	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone'];
 
@@ -107,7 +109,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80 }, ctxJson('prefs.sounds') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -274,6 +276,7 @@
 		const msg = code === 'expired' ? t('DoliTalkErrorExpired') : code === 'rate' ? t('DoliTalkErrorRate') : code === 'too_long' ? t('DoliTalkErrorTooLong')
 			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'gone' ? t('DoliTalkGone')
 				: code === 'archived' ? t('DoliTalkGroupArchivedNote') : code === 'label' ? t('DoliTalkErrorGroupName')
+				: code === 'no_provider' || code === 'ended' ? t('DoliTalkCallUnavailable')
 				: code === 'no_member' ? t('DoliTalkErrorNoMember') : code === 'last_admin' ? t('DoliTalkErrorLastAdmin')
 				: code === 'too_big' ? t('DoliTalkErrorTooBig', sizeText(UPLOAD_MAX_KB * 1024)) : code === 'too_many' ? t('DoliTalkErrorTooMany', MAX_FILES)
 				: code === 'upload_off' ? t('DoliTalkErrorUploadOff') : /^Error/.test(code) || code === 'upload' ? t('DoliTalkErrorUpload')
@@ -562,6 +565,10 @@
 				conv.loaded = false;
 			}
 			hideTyping(c, author);
+			// A call (lot T8): rung at one place, with Join and Ignore
+			if (parseInt(e.data.cl, 10) === 1 && author !== me) {
+				incomingCall(c, m, author, !!parseInt(e.data.v, 10));
+			}
 			// « @you »: its own sound, even in a muted conversation or a thread not open here
 			const mentioned = Array.isArray(e.data.mn) && e.data.mn.map(x => parseInt(x, 10)).includes(me);
 			if (kind === 'direct' || kind === 'group' || summaryEntry(c) || mentioned) {
@@ -729,6 +736,11 @@
 					peers.delete(msg.id);
 				} else if (msg.type === 'rung') {
 					rung.add(msg.m);
+				} else if (msg.type === 'callstop') {
+					// Joined or ignored in another tab: this one stops ringing too
+					if (ringing && ringing.m === msg.m) {
+						stopRing(false);
+					}
 				} else if (msg.type === 'me') {
 					setMe(msg.me, false);
 				}
@@ -1752,6 +1764,8 @@
 		group: [[659.25, 0.18, 'triangle']],
 		// Three quick notes: someone names you
 		mention: [[987.77, 0.08, 'sine'], [1174.66, 0.08, 'sine'], [1567.98, 0.18, 'sine']],
+		// A ring of two tones, played again until the call is answered or ignored (lot T8)
+		call: [[784, 0.16, 'sine'], [988, 0.16, 'sine'], [784, 0.16, 'sine'], [988, 0.3, 'sine']],
 	};
 	let audio = null;
 	const lastRing = new Map();
@@ -2406,10 +2420,17 @@
 		// Group: its members, its name, leave it
 		const members = iconButton('dolitalk-hbtn dolitalk-membersbtn', 'fa-users', t('DoliTalkGroupInfo'));
 		members.hidden = true;
+		// Calls (lot T8): voice and video, in direct conversations and groups
+		const callAudio = iconButton('dolitalk-hbtn dolitalk-callbtn', 'fa-phone', t('DoliTalkCallAudio'));
+		const callVideo = iconButton('dolitalk-hbtn dolitalk-callbtn', 'fa-video', t('DoliTalkCallVideo'));
+		callAudio.hidden = true;
+		callVideo.hidden = true;
+		callAudio.addEventListener('click', () => startCall(false));
+		callVideo.addEventListener('click', () => startCall(true));
 		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
 		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
 		const close = iconButton('dolitalk-hbtn dolitalk-closebtn', 'fa-times', t('DoliTalkClose'));
-		[back, headAvatar, titleBox, statusBtn, members, mute, settings, wide, close].forEach(n => head.appendChild(n));
+		[back, headAvatar, titleBox, statusBtn, callAudio, callVideo, members, mute, settings, wide, close].forEach(n => head.appendChild(n));
 		// The open panel is moved by its header (§5.7)
 		head.tabIndex = 0;
 		head.setAttribute('aria-roledescription', t('DoliTalkPanelHeader'));
@@ -2674,7 +2695,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -3019,7 +3040,7 @@
 			preview.textContent = t('DoliTalkRemoved');
 		} else {
 			const author = c.last.u === me ? t('DoliTalkYou') : (c.type !== 'direct' ? person(c.last.u).name.split(' ')[0] : '');
-			const what = c.last.text ? plainText(c.last.text) : (c.last.files ? '\u{1F4CE} ' + t('DoliTalkFilesCount', c.last.files) : '');
+			const what = c.last.call ? '\u{1F4DE} ' + t('DoliTalkCallShort') : (c.last.text ? plainText(c.last.text) : (c.last.files ? '\u{1F4CE} ' + t('DoliTalkFilesCount', c.last.files) : ''));
 			preview.textContent = (author ? author + ' : ' : '') + what;
 		}
 		mid.appendChild(top);
@@ -3122,7 +3143,7 @@
 		on.appendChild(el('span', '', t('DoliTalkSoundsOn')));
 		side.appendChild(on);
 		const sliders = [];
-		[['direct', 'DoliTalkSoundDirect'], ['group', 'DoliTalkSoundGroup'], ['mention', 'DoliTalkSoundMention']].forEach(([sound, key]) => {
+		[['direct', 'DoliTalkSoundDirect'], ['group', 'DoliTalkSoundGroup'], ['mention', 'DoliTalkSoundMention']].concat(CALLS ? [['call', 'DoliTalkSoundCall']] : []).forEach(([sound, key]) => {
 			const row = el('div', 'dolitalk-setrow');
 			const id = 'dolitalk-vol-' + sound;
 			const label = el('label', 'dolitalk-setlabel', t(key));
@@ -3283,6 +3304,9 @@
 		}
 		ui.statusBtn.hidden = inConv;
 		ui.members.hidden = !(inConv && conv.kind === 'group' && conv.id > 0);
+		const callable = CALLS && inConv && (conv.kind === 'direct' || conv.kind === 'group') && conv.id > 0 && !conv.archived && !conv.gone;
+		ui.callAudio.hidden = !callable;
+		ui.callVideo.hidden = !callable;
 		// The field says who will receive what is typed
 		ui.input.placeholder = inConv ? (conv.kind === 'object' ? t('DoliTalkWriteOn', titleOf(conv)) : t('DoliTalkWriteTo', titleOf(conv))) : t('DoliTalkWrite');
 		ui.input.setAttribute('aria-label', ui.input.placeholder);
@@ -3912,6 +3936,9 @@
 			if (m.deleted) {
 				bubble.textContent = t('DoliTalkRemoved');
 			} else {
+				if (m.call) {
+					bubble.appendChild(callCard(conv, m, author));
+				}
 				if (m.reply) {
 					bubble.appendChild(quoteOf(conv, m.reply, true));
 				}
@@ -3926,7 +3953,7 @@
 				}
 			}
 			row.appendChild(bubble);
-			if (!m.deleted && !conv.archived && !conv.gone) {
+			if (!m.deleted && !m.call && !conv.archived && !conv.gone) {
 				// Small floating bar on the top corner of the bubble: on hover or focus with a mouse, from the « ⋯ »
 				// button on a touch screen. Buttons « low emphasis » of Dolibarr, outlined icons. Reply on every
 				// message, change and remove on his own ones.
@@ -4076,7 +4103,9 @@
 		if (!id) {
 			return;
 		}
-		if (act === 'react') {
+		if (act === 'calljoin') {
+			joinCall(conv, parseInt(btn.getAttribute('data-call'), 10) || 0);
+		} else if (act === 'react') {
 			openReactPick(row, id);
 		} else if (act === 'reactpick' || act === 'reacttoggle') {
 			const code = btn.getAttribute('data-r');
@@ -5094,6 +5123,172 @@
 			}
 			show(await W.state(reg));
 		}).catch(() => box.remove());
+	}
+
+	// ---------- Calls by a video service plugged in (lot T8) ----------
+
+	/**
+	 * A window for the call, opened during the click (browsers block a window opened later), then sent to the room.
+	 * Its link to this page is cut (the room is another site).
+	 */
+	function callWindow(id) {
+		const w = window.open('', 'dolitalk-call-' + id, 'popup,width=1100,height=760');
+		if (w) {
+			try {
+				w.opener = null;
+				w.document.title = 'DoliTalk';
+				w.document.body.style.cssText = 'font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#263c5c;color:#fff';
+				w.document.body.textContent = t('DoliTalkCallOpening');
+			} catch (e) {
+				// Already on the room of a previous click
+			}
+		}
+		return w;
+	}
+	function goCall(w, url) {
+		if (w && !w.closed) {
+			w.location.replace(url);
+		} else {
+			// Blocked by the browser: in this tab instead, never lost
+			window.open(url, '_blank', 'noopener');
+		}
+	}
+	async function startCall(video) {
+		const conv = S.conv;
+		if (!conv || !conv.id) {
+			return;
+		}
+		const w = callWindow('new' + conv.id);
+		try {
+			const r = await call('call', { c: conv.id, video: video ? 1 : 0 }, true);
+			take(conv, r);
+			renderMessages('force');
+			refreshSummary(false).catch(() => {});
+			if (r.url) {
+				goCall(w, r.url);
+			} else if (w) {
+				w.close();
+			}
+		} catch (e) {
+			if (w) {
+				w.close();
+			}
+			fail(e.code === 'no_provider' ? { code: 'no_provider' } : e);
+		}
+	}
+	async function joinCall(conv, callId) {
+		if (!conv || !callId) {
+			return;
+		}
+		stopRing();
+		const w = callWindow(callId);
+		try {
+			const r = await call('calljoin', { c: conv.id, call: callId });
+			goCall(w, r.url);
+		} catch (e) {
+			if (w) {
+				w.close();
+			}
+			if (Dolibarr.tools.setEventMessage) {
+				Dolibarr.tools.setEventMessage(t(e.code === 'ended' ? 'DoliTalkCallEnded' : 'DoliTalkCallUnavailable'), 'warnings');
+			}
+		}
+	}
+	/** The message of a call: who, voice or video, « Join » while it is active */
+	function callCard(conv, m, author) {
+		const box = el('div', 'dolitalk-callcard' + (m.call.active ? '' : ' dolitalk-callcard-ended'));
+		const ic = icon(m.call.video ? 'fa-video' : 'fa-phone');
+		ic.classList.add('dolitalk-callicon');
+		box.appendChild(ic);
+		const txt = el('span', 'dolitalk-filetxt');
+		// « You started a video call », « Video call of Bob »
+		const line = m.u === me ? t(m.call.video ? 'DoliTalkCallVideoMine' : 'DoliTalkCallAudioMine') : t(m.call.video ? 'DoliTalkCallVideoBy' : 'DoliTalkCallAudioBy', author.name);
+		txt.appendChild(el('strong', '', line));
+		txt.appendChild(el('span', 'opacitymedium', m.call.active ? t('DoliTalkCallOpen') : t('DoliTalkCallEnded')));
+		box.appendChild(txt);
+		if (m.call.active) {
+			const b = el('button', 'dolitalk-btn dolitalk-btn-primary dolitalk-btn-small', t('DoliTalkCallJoin'));
+			b.type = 'button';
+			b.setAttribute('data-act', 'calljoin');
+			b.setAttribute('data-call', String(m.call.id));
+			box.appendChild(b);
+		}
+		return box;
+	}
+
+	/** The call ringing now: {c, m, call id, timer, sound timer, box} */
+	let ringing = null;
+	function stopRing(tellOthers) {
+		if (!ringing) {
+			return;
+		}
+		clearTimeout(ringing.timer);
+		clearInterval(ringing.sound);
+		if (ringing.box) {
+			ringing.box.remove();
+		}
+		if (tellOthers !== false) {
+			tell('callstop', { m: ringing.m });
+		}
+		ringing = null;
+	}
+	/**
+	 * A colleague calls: the ring sounds about 30 s at one place (the tab chosen for the sounds), with Join and
+	 * Ignore; nothing while busy or on leave, nor for a muted conversation (the card stays in the conversation)
+	 */
+	async function incomingCall(c, m, author, video) {
+		const entry = summaryEntry(c);
+		const conv = convById(c);
+		if (quiet() || (entry && entry.muted) || (conv && conv.muted) || chosen() !== tabId || rung.has('call' + m)) {
+			return;
+		}
+		rung.add('call' + m);
+		tell('rung', { m: 'call' + m });
+		stopRing(false);
+		// The id of the call: read with the message
+		const target = conv || convFor(c, 0);
+		let callId = 0;
+		try {
+			await loadNew(target);
+			const msg = target.messages.get(m);
+			callId = msg && msg.call ? msg.call.id : 0;
+		} catch (e) {
+			// The ring still says who calls
+		}
+		if (S.conv === target) {
+			renderMessages(true);
+		}
+		const who = person(author);
+		const where = entry && entry.type === 'group' ? entry.label : '';
+		const box = el('div', 'dolitalk-callring');
+		box.setAttribute('role', 'alertdialog');
+		box.setAttribute('aria-live', 'assertive');
+		box.appendChild(photo(who.photo));
+		const txt = el('div', 'dolitalk-filetxt');
+		txt.appendChild(el('strong', '', where ? t('DoliTalkCallingIn', who.name, where) : t('DoliTalkCalling', who.name)));
+		txt.appendChild(el('span', 'opacitymedium', t(video ? 'DoliTalkCallVideo' : 'DoliTalkCallAudio')));
+		box.appendChild(txt);
+		const ignore = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small', t('DoliTalkCallIgnore'));
+		ignore.type = 'button';
+		ignore.addEventListener('click', () => stopRing());
+		const join = el('button', 'dolitalk-btn dolitalk-btn-primary dolitalk-btn-small', t('DoliTalkCallJoin'));
+		join.type = 'button';
+		join.disabled = !callId;
+		join.addEventListener('click', () => joinCall(target, callId));
+		const acts = el('div', 'dolitalk-callacts');
+		acts.appendChild(ignore);
+		acts.appendChild(join);
+		box.appendChild(acts);
+		ui.root.appendChild(box);
+		join.focus();
+		const p = S.prefs.sounds;
+		const vol = (parseInt(p.call, 10) || 0) / 100;
+		ringing = { c, m, box, timer: 0, sound: 0 };
+		if (p.on && vol > 0) {
+			play('call', vol);
+			ringing.sound = setInterval(() => play('call', vol), 2600);
+		}
+		ringing.timer = setTimeout(() => stopRing(), 30000);
 	}
 
 	// ---------- « Is writing » ----------

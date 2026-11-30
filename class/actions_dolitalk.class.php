@@ -120,6 +120,7 @@ class ActionsDoliTalk
 		require_once __DIR__.'/dolitalkprefs.class.php';
 		require_once __DIR__.'/dolitalkpresence.class.php';
 		require_once __DIR__.'/dolitalkattach.class.php';
+		require_once __DIR__.'/dolitalkcall.class.php';
 		$prefs = DoliTalkPrefs::read($user);
 		$langFile = dol_buildpath('/dolitalk/langs/'.$langs->getDefaultLang().'/dolitalk.lang', 0);
 		$js = dol_buildpath('/dolitalk/js/dolitalk.js', 0);
@@ -157,6 +158,8 @@ class ActionsDoliTalk
 			'talk.webpush' => dolitalkWebPushActive() ? 1 : 0,
 			// The QR code of installation pairs the phone as a trusted device (lot RT6b): brick there and on
 			'talk.devicePairing' => dolitalkDevicesOn() ? 1 : 0,
+			// Calls by a video service plugged in (lot T8): the buttons only when a service is chosen and ready
+			'talk.calls' => $messaging && DoliTalkCall::provider() ? 1 : 0,
 		) + $extra;
 
 		return '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"

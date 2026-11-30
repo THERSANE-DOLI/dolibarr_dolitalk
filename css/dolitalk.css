@@ -2356,3 +2356,66 @@ body.dolitalk-shortpage {
 	height: 64px;
 	border-radius: 14px;
 }
+
+/* ---------- Calls (lot T8) ---------- */
+
+.dolitalk-callcard {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 220px;
+}
+.dolitalk-callicon {
+	flex: 0 0 34px;
+	width: 34px;
+	height: 34px;
+	line-height: 34px;
+	border-radius: 50%;
+	background: #2a9d8f;
+	color: #fff;
+	text-align: center;
+}
+.dolitalk-callcard-ended .dolitalk-callicon {
+	background: var(--dolitalk-soft);
+	color: var(--dolitalk-text);
+	opacity: 0.7;
+}
+/* Someone calls: at the top right of the window, above everything, until joined, ignored or 30 s */
+.dolitalk-callring {
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	z-index: 100010;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: min(380px, calc(100vw - 32px));
+	box-sizing: border-box;
+	padding: 12px 14px;
+	border-radius: 14px;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-text);
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+	animation: dolitalk-pop-in 0.18s ease-out;
+}
+.dolitalk-callring .dolitalk-photo, .dolitalk-callring .dolitalk-photo img, .dolitalk-callring .dolitalk-photo .dolitalk-avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 44px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	overflow: hidden;
+	box-shadow: 0 0 0 3px #2a9d8f;
+}
+.dolitalk-callacts {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-callring {
+		animation: none;
+	}
+}

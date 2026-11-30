@@ -48,7 +48,7 @@ class DoliTalkPush
 	/** Length of the start of the text */
 	const EXCERPT = 140;
 
-	/** @var array<int,array{c:object,m:int,author:User,mentioned:int[]}> Messages waiting for the end of the call */
+	/** @var array<int,array{c:object,m:int,author:User,mentioned:int[],call:bool}> Messages waiting for the end of the call */
 	protected static $queue = array();
 
 	/** @var DoliDB */
@@ -72,14 +72,15 @@ class DoliTalkPush
 	 * @param int    $messageId    Message
 	 * @param User   $author       Author
 	 * @param int[]  $mentioned    Users mentioned in it
+	 * @param bool   $call         The message of a call (lot T8)
 	 * @return void
 	 */
-	public static function queue($conversation, $messageId, User $author, array $mentioned)
+	public static function queue($conversation, $messageId, User $author, array $mentioned, $call = false)
 	{
 		if (!dolitalkWebPushActive()) {
 			return;
 		}
-		self::$queue[] = array('c' => $conversation, 'm' => (int) $messageId, 'author' => $author, 'mentioned' => array_map('intval', $mentioned));
+		self::$queue[] = array('c' => $conversation, 'm' => (int) $messageId, 'author' => $author, 'mentioned' => array_map('intval', $mentioned), 'call' => (bool) $call);
 	}
 
 	/**
@@ -103,7 +104,7 @@ class DoliTalkPush
 		$push = new self($db);
 		$n = 0;
 		foreach ($list as $q) {
-			$n += max(0, $push->notify($q['c'], $q['m'], $q['author'], $q['mentioned']));
+			$n += max(0, $push->notify($q['c'], $q['m'], $q['author'], $q['mentioned'], !empty($q['call'])));
 		}
 
 		return $n;
@@ -160,9 +161,10 @@ class DoliTalkPush
 	 * @param int    $messageId    Message
 	 * @param User   $author       Author
 	 * @param int[]  $mentioned    Users mentioned
+	 * @param bool   $call         The message of a call: « X calls you », urgent, short-lived
 	 * @return int                 Notifications accepted
 	 */
-	public function notify($conversation, $messageId, User $author, array $mentioned)
+	public function notify($conversation, $messageId, User $author, array $mentioned, $call = false)
 	{
 		$users = $this->recipients($conversation, $author, $mentioned);
 		if (!$users || !dolitalkWebPushActive()) {
@@ -212,14 +214,22 @@ class DoliTalkPush
 						'body' => $L->transnoentitiesnoconv('DoliTalkPushNew'),
 					),
 				);
+				if ($call) {
+					// A call: the same short text whatever the level (nothing of a message to hide)
+					$calling = $where !== '' ? $L->transnoentitiesnoconv('DoliTalkCallPushIn', $who, $where) : $L->transnoentitiesnoconv('DoliTalkCallPush', $who);
+					foreach (array_keys($payloads) as $lv) {
+						$payloads[$lv] = array('title' => 'DoliTalk', 'body' => $calling);
+					}
+				}
 				$count = $this->unreadTotal($uid);
 				foreach ($payloads as $level => $payload) {
 					// One notification per conversation (the next one replaces it), opened on it
 					$payload += array('tag' => 'talk-c'.$cid, 'renotify' => true, 'url' => $url, 'count' => $count, 'icon' => dol_buildpath('/dolitalk/img/app-192.png', 1));
 					$sent += max(0, (int) realtimeWebPushSend('talk', array($uid), $payload, array(
-						'ttl' => 12 * 3600,
+						// A call is worth nothing after its ring
+						'ttl' => $call ? 60 : 12 * 3600,
 						'topic' => 'talk-c'.$cid,
-						'urgency' => $isMentioned || $conversation->type === 'direct' ? 'high' : 'normal',
+						'urgency' => $call || $isMentioned || $conversation->type === 'direct' ? 'high' : 'normal',
 						'filter' => function ($sub) use ($level) {
 							return self::levelOf($sub) === $level;
 						},

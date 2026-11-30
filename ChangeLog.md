@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.11
+
+- NEW : Calls by a video service plugged in, Jitsi Meet first (lot T8) - 0.11.0 (reactivate the module: new table)
+  - Voice and video in direct conversations and groups, in a window of its own; a message with Join for 3 hours
+  - Ring of 30 s at one place with Join and Ignore, sound « Call », notification of the system DoliTalk closed
+  - Setup: service (none by default), Jitsi address, optional token (secret kept encrypted); hook for other services
+
 ## 0.10
 
 - FIX : Application page shown at once, without the animation of the panel growing from the bubble - 0.10.1

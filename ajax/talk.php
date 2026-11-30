@@ -32,6 +32,8 @@
  * GET  action=open|list&<target>[&before=|after=|msg=] messages
  * POST action=post&<target>&text=[&reply=]&token=      write (first message to a colleague: makes the conversation); files
  *                                                      in files[] (multipart), text optional then
+ * POST action=call&c=&video=0|1&token=                  start a call (direct conversation or group, lot T8): the message
+ * GET  action=calljoin&c=&call=                        address of the room for this user (signed token of the service)
  * POST action=react&<target>&msg=&r=&token=            his reaction to a message (r: like, love, laugh, wow, sad, thanks, '')
  * GET  action=file&<target>&file=[&thumb=1]            a file of the conversation (images shown, other files downloaded)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
@@ -186,7 +188,7 @@ if ($action === 'token') {
 	dolitalkReply(array('token' => $dolitalkDevice ? '' : currentToken()));
 }
 
-$write = in_array($action, array('pairstart', 'pairanswer', 'devicerevoke', 'devicerevokeall', 'wpsubscribe', 'wpunsubscribe', 'wptest', 'post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
+$write = in_array($action, array('call', 'pairstart', 'pairanswer', 'devicerevoke', 'devicerevokeall', 'wpsubscribe', 'wpunsubscribe', 'wptest', 'post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
@@ -660,6 +662,29 @@ switch ($action) {
 		}
 		$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
 		dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'refs' => (object) $msg->refs($user, $list['messages']), 'lastRead' => $mid, 'following' => $element !== ''));
+		// no break
+	case 'call':
+	case 'calljoin':
+		// Calls only in direct conversations and groups (never in the thread of a card), member checked by forUser()
+		require_once __DIR__.'/../class/dolitalkcall.class.php';
+		if ($isNew || $element !== '' || !in_array($conversation->type, array('direct', 'group'), true)) {
+			dolitalkReply(array('error' => 'forbidden'), 403);
+		}
+		$calls = new DoliTalkCall($db);
+		if ($action === 'call') {
+			if (!dolitalkCanReach($conversation)) {
+				dolitalkReply(array('error' => 'gone'), 403);
+			}
+			$mid = $calls->start($user, $conversation, GETPOSTINT('video') > 0);
+			if ($mid < 0) {
+				dolitalkReply(array('error' => $calls->error), $calls->error === 'no_provider' ? 503 : 403);
+			}
+			$list = $msg->listing((int) $conversation->rowid, 0, 0, $mid);
+			$call = $list['messages'][0]['call'];
+			dolitalkReply(array('conversation' => (int) $conversation->rowid, 'messages' => $list['messages'], 'authors' => (object) $msg->authors($list['messages']), 'lastRead' => $mid, 'url' => $calls->joinUrl($user, $conversation, $call['id'])));
+		}
+		$url = $calls->joinUrl($user, $conversation, GETPOSTINT('call'));
+		dolitalkReply($url !== '' ? array('url' => $url) : array('error' => $calls->error), $url !== '' ? 200 : 410);
 		// no break
 	case 'react':
 		if ($isNew) {

@@ -177,6 +177,46 @@ class DoliTalkMessage
 	}
 
 	/**
+	 * The message of a call (lot T8): no text, its call in llx_talk_call (made by DoliTalkCall::start(), in its
+	 * transaction). The author has read it. Rung by ringCall() once the call is saved.
+	 *
+	 * @param User   $user         Author
+	 * @param object $conversation Row of the conversation
+	 * @return int                 Id of the message, < 0 on error
+	 */
+	public function postCall(User $user, $conversation)
+	{
+		$this->error = '';
+		$p = $this->db->prefix();
+		$cid = (int) $conversation->rowid;
+		if (!$this->db->query("INSERT INTO ".$p."talk_message (fk_conversation, fk_user, body, datec) VALUES (".$cid.", ".((int) $user->id).", '', '".$this->db->idate(dol_now())."')")) {
+			$this->error = 'sql';
+			return -1;
+		}
+		$mid = (int) $this->db->last_insert_id($p.'talk_message');
+		$this->db->query("UPDATE ".$p."talk_conversation SET fk_last_message = ".$mid." WHERE rowid = ".$cid);
+		(new DoliTalkConversation($this->db))->markRead($cid, (int) $user->id, $mid);
+
+		return $mid;
+	}
+
+	/**
+	 * Ring the members of a call: event « msg » with cl = 1 (and v = 1 for a video), notifications of the system
+	 *
+	 * @param object $conversation Row of the conversation
+	 * @param int    $messageId    Message of the call
+	 * @param User   $author       Who calls
+	 * @param bool   $video        Video call
+	 * @return void
+	 */
+	public function ringCall($conversation, $messageId, User $author, $video)
+	{
+		$this->ring($conversation, 'msg', array('c' => (int) $conversation->rowid, 'm' => (int) $messageId, 'u' => (int) $author->id, 'cl' => 1, 'v' => $video ? 1 : 0), $author);
+		require_once __DIR__.'/dolitalkpush.class.php';
+		DoliTalkPush::queue($conversation, (int) $messageId, $author, array(), true);
+	}
+
+	/**
 	 * A message of a conversation
 	 *
 	 * @param int $conversationId Conversation
@@ -324,6 +364,8 @@ class DoliTalkMessage
 			$mids[] = (int) $r->rowid;
 		}
 		$files = (new DoliTalkFile($this->db))->forMessages($mids);
+		require_once __DIR__.'/dolitalkcall.class.php';
+		$calls = (new DoliTalkCall($this->db))->forMessages($mids);
 		$reactions = (new DoliTalkReaction($this->db))->forMessages($mids);
 		$out = array();
 		foreach ($rows as $r) {
@@ -336,6 +378,10 @@ class DoliTalkMessage
 				'edited' => !$deleted && $r->date_edit !== null,
 				'deleted' => $deleted,
 			);
+			if (!$deleted && isset($calls[(int) $r->rowid])) {
+				// The message of a call (lot T8): its card with « Join » while active
+				$item['call'] = $calls[(int) $r->rowid];
+			}
 			if (!$deleted && isset($files[(int) $r->rowid])) {
 				$item['files'] = $files[(int) $r->rowid];
 			}

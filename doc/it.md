@@ -43,6 +43,15 @@ Il pulsante **Membri** nell'intestazione di un gruppo apre la sua scheda: membri
 
 Ognuno può **lasciare** un gruppo. Questa scelta viene mantenuta: un gruppo che segue un gruppo di utenti non rimette dentro la persona. I gruppi lasciati e archiviati sono raccolti in fondo all'elenco delle conversazioni, con un pulsante **Rientrare** per tornare. Chi è stato tolto da un amministratore non può tornare da solo.
 
+## Chiamate
+
+Se l'amministratore ha scelto un **servizio video** (Jitsi Meet), i pulsanti **Chiamata vocale** e **Videochiamata** appaiono nell'intestazione di una conversazione diretta o di un gruppo (mai nel filo di una scheda).
+
+- La chiamata si apre in una **finestra a parte** presso il servizio: si continua a lavorare in Dolibarr. DoliTalk non trasporta né voce né video e non registra nulla.
+- Lascia un messaggio nella conversazione con **Unirsi**, valido 3 ore.
+- I membri collegati sentono uno **squillo** di circa 30 s, una sola volta, con Unirsi e Ignorare; con DoliTalk chiuso, una notifica di sistema (se attivata). Nulla con lo stato Occupato o In ferie, o per una conversazione silenziata.
+- Il suono « Chiamata » si regola come gli altri suoni.
+
 ## Impostazioni di ciascuno
 
 La rotella del pannello apre le tue impostazioni:
