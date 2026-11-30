@@ -2474,3 +2474,9 @@ p.dolitalk-paircode {
 .dolitalk-relatedhelp {
 	margin: 10px 10px 4px;
 }
+
+/* The theme greys and dims .fa-phone and .fa-mobile-alt (dark on the dark header): DoliTalk icons follow their text */
+.dolitalk-root .fa-phone, .dolitalk-root .fa-mobile-alt {
+	color: inherit;
+	opacity: 1;
+}

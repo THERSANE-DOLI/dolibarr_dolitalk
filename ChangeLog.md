@@ -2,6 +2,7 @@
 
 ## 0.12
 
+- FIX : the phone icons (voice call, phone settings) were nearly invisible, dimmed by the theme - 0.12.10
 - FIX : « Manage all the groups » never adds oneself to a group: an administrator of the group does it (audit DTALK-005) - 0.12.9
 - FIX : Refused mention: names given back only for the colleagues of the directory (audit DTALK-004) - 0.12.8
 - FIX : Group left: its last message before the departure in the list, never the ones after (audit DTALK-003) - 0.12.7
