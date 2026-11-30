@@ -108,7 +108,7 @@ No se da ningún permiso por defecto. Concédalos por usuario o por grupo de usu
 - **Usar la mensajería**: pestañas Conversaciones y Compañeros. Solo los usuarios con este permiso aparecen en Compañeros y pueden recibir un mensaje.
 - **Usar los hilos de las fichas**: leer y escribir el hilo de las fichas que el usuario puede abrir.
 - **Crear grupos**: botón Nuevo grupo; quien lo crea es su administrador.
-- **Gestionar todos los grupos**: botón Todos los grupos; renombrar, cambiar los miembros y archivar cualquier grupo, sin leer sus mensajes cuando no se es miembro.
+- **Gestionar todos los grupos**: botón Todos los grupos; renombrar, cambiar los miembros y archivar cualquier grupo, sin leer sus mensajes cuando no se es miembro; uno no se añade a sí mismo (lo hace un administrador del grupo).
 
 Un usuario vinculado a un tercero (cuenta de cliente o proveedor) nunca tiene acceso, ni siquiera con un permiso marcado. Si un compañero pierde su acceso, la conversación con él sigue siendo legible, pero ya no se puede responder.
 

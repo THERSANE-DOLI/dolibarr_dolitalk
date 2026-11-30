@@ -126,6 +126,11 @@ class DoliTalkPush
 		$now = $now ?: dol_now();
 		$conv = new DoliTalkConversation($this->db);
 		$ids = array_values(array_diff($conv->receivers((int) $conversation->rowid, (string) $conversation->type), array((int) $author->id)));
+		if ($ids && $conversation->type === 'object') {
+			// Thread of a card: only who may still read the object, as their card would check it (audit DTALK-001)
+			require_once __DIR__.'/dolitalkmessage.class.php';
+			$ids = (new DoliTalkMessage($this->db))->mentionable($conversation, $ids);
+		}
 		if (!$ids) {
 			return array();
 		}

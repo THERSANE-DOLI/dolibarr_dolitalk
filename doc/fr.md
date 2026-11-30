@@ -108,7 +108,7 @@ Aucun droit n'est donné par défaut. Accordez-les par utilisateur ou par groupe
 - **Utiliser la messagerie** : onglets Discussions et Collègues. Seuls les utilisateurs qui ont ce droit apparaissent dans Collègues et peuvent recevoir un message.
 - **Utiliser les fils des fiches** : lire et écrire le fil des fiches que l'utilisateur peut ouvrir.
 - **Créer des groupes** : bouton Nouveau groupe ; le créateur en est l'administrateur.
-- **Gérer tous les groupes** : bouton Tous les groupes ; renommer, changer les membres et archiver tout groupe, sans lire ses messages quand on n'en est pas membre.
+- **Gérer tous les groupes** : bouton Tous les groupes ; renommer, changer les membres et archiver tout groupe, sans lire ses messages quand on n'en est pas membre ; on ne s'y ajoute pas soi-même (un administrateur du groupe le fait).
 
 Un utilisateur rattaché à un tiers (compte client ou fournisseur) n'a jamais accès, même avec un droit coché. Si un collègue perd son accès, la discussion reste lisible mais on ne peut plus y répondre.
 

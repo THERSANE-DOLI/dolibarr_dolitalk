@@ -231,7 +231,8 @@ class DoliTalkConversation
 			." AND ((c.type = 'direct' AND m.date_left IS NULL AND c.fk_last_message > 0) OR (c.type = 'group' AND (m.date_left IS NULL OR m.left_reason = 'self'))"
 			// Threads of cards he follows (he wrote in them or was mentioned): their card is opened from the list
 			." OR (c.type = 'object' AND m.following = 1 AND m.date_left IS NULL AND c.fk_last_message > 0))"
-			." ORDER BY COALESCE(lm.datec, c.datec) DESC LIMIT ".max(1, min(500, (int) $limit)));
+			// A group he left: sorted at his departure, its later activity is not his any more (audit DTALK-003)
+			." ORDER BY COALESCE(m.date_left, lm.datec, c.datec) DESC LIMIT ".max(1, min(500, (int) $limit)));
 		$out = array();
 		$others = array();
 		$threads = DoliTalkAccess::can($user, 'threads');
@@ -253,9 +254,22 @@ class DoliTalkConversation
 			if ($with) {
 				$others[] = $with;
 			}
+			$left = $r->date_left !== null;
+			if ($left) {
+				// A group he left: the last message written before he left, never the ones after (audit DTALK-003)
+				$before = $this->db->getRow("SELECT rowid, fk_user, body, datec, date_delete FROM ".$p."talk_message WHERE fk_conversation = ".((int) $r->rowid)
+					// Strictly before: a message of the same second may be the first one after (the safe side)
+					." AND datec < '".$this->db->idate($this->db->jdate($r->date_left))."' ORDER BY rowid DESC");
+				$r->fk_last_message = is_object($before) ? (int) $before->rowid : 0;
+				$r->last_user = is_object($before) ? (int) $before->fk_user : 0;
+				$r->last_body = is_object($before) ? $before->body : null;
+				$r->last_date = is_object($before) ? $before->datec : null;
+				$r->last_deleted = is_object($before) ? $before->date_delete : null;
+				$r->last_files = 0;
+				$r->last_call = 0;
+			}
 			$deleted = $r->last_deleted !== null;
 			$text = $deleted ? '' : (string) $r->last_body;
-			$left = $r->date_left !== null;
 			$out[] = array(
 				'id' => (int) $r->rowid,
 				'type' => (string) $r->type,

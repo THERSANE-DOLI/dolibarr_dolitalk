@@ -108,7 +108,7 @@ No right is given by default. Grant them per user or per group of users:
 - **Use the messaging**: tabs Conversations and Colleagues. Only the users with this right appear in Colleagues and can receive a message.
 - **Use the threads of the cards**: read and write the thread of the cards the user can open.
 - **Create groups**: button New group; its creator is its administrator.
-- **Manage all groups**: button All the groups; rename, change the members and archive any group, without reading its messages when not a member.
+- **Manage all groups**: button All the groups; rename, change the members and archive any group, without reading its messages when not a member; one never adds oneself (an administrator of the group does it).
 
 A user linked to a third party (customer or supplier account) never has access, even with a right checked. If a colleague loses their access, the conversation with them can still be read but no longer answered.
 

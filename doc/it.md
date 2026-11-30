@@ -108,7 +108,7 @@ Nessun permesso è dato per impostazione predefinita. Concedili per utente o per
 - **Usare la messaggistica**: schede Conversazioni e Colleghi. Solo gli utenti con questo permesso compaiono in Colleghi e possono ricevere un messaggio.
 - **Usare i fili delle schede**: leggere e scrivere il filo delle schede che l'utente può aprire.
 - **Creare gruppi**: pulsante Nuovo gruppo; chi lo crea ne è l'amministratore.
-- **Gestire tutti i gruppi**: pulsante Tutti i gruppi; rinominare, cambiare i membri e archiviare qualsiasi gruppo, senza leggerne i messaggi se non se ne è membri.
+- **Gestire tutti i gruppi**: pulsante Tutti i gruppi; rinominare, cambiare i membri e archiviare qualsiasi gruppo, senza leggerne i messaggi se non se ne è membri; non ci si aggiunge da soli (lo fa un amministratore del gruppo).
 
 Un utente collegato a un soggetto terzo (account cliente o fornitore) non ha mai accesso, nemmeno con un permesso spuntato. Se un collega perde l'accesso, la conversazione con lui resta leggibile ma non si può più rispondere.
 

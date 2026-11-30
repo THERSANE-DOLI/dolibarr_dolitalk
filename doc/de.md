@@ -108,7 +108,7 @@ Standardmäßig wird kein Recht vergeben. Vergeben Sie sie pro Benutzer oder Ben
 - **Nachrichtendienst verwenden**: Reiter Unterhaltungen und Kollegen. Nur Benutzer mit diesem Recht erscheinen unter Kollegen und können Nachrichten empfangen.
 - **Verläufe der Karten verwenden**: den Verlauf der Karten lesen und schreiben, die der Benutzer öffnen kann.
 - **Gruppen erstellen**: Schaltfläche Neue Gruppe; wer sie erstellt, ist ihr Administrator.
-- **Alle Gruppen verwalten**: Schaltfläche Alle Gruppen; jede Gruppe umbenennen, ihre Mitglieder ändern und sie archivieren, ohne ihre Nachrichten zu lesen, wenn man kein Mitglied ist.
+- **Alle Gruppen verwalten**: Schaltfläche Alle Gruppen; jede Gruppe umbenennen, ihre Mitglieder ändern und sie archivieren, ohne ihre Nachrichten zu lesen, wenn man kein Mitglied ist; man fügt sich nicht selbst hinzu (das macht ein Administrator der Gruppe).
 
 Ein mit einem Geschäftspartner verknüpfter Benutzer (Kunden- oder Lieferantenkonto) hat nie Zugang, auch nicht mit einem angekreuzten Recht. Verliert ein Kollege seinen Zugang, bleibt die Unterhaltung lesbar, kann aber nicht mehr beantwortet werden.
 

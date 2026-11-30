@@ -571,7 +571,8 @@ function dolitalkRefused($msg)
 	global $db;
 
 	if ($msg->error === 'mention') {
-		dolitalkReply(array('error' => 'mention', 'denied' => $msg->denied, 'people' => (object) DoliTalkMessage::people($db, $msg->denied)), 400);
+		// Names of the colleagues of the directory only: an id typed by hand never tells who it is (audit DTALK-004)
+		dolitalkReply(array('error' => 'mention', 'denied' => $msg->denied, 'people' => (object) DoliTalkMessage::people($db, DoliTalkAccess::allowedUsers($db, $msg->denied, 'messaging'))), 400);
 	}
 	dolitalkReply(array('error' => $msg->error), $msg->error === 'rate' ? 429 : ($msg->error === 'not_found' ? 404 : ($msg->error === 'not_yours' ? 403 : 400)));
 }

@@ -2,6 +2,10 @@
 
 ## 0.12
 
+- FIX : « Manage all the groups » never adds oneself to a group: an administrator of the group does it (audit DTALK-005) - 0.12.9
+- FIX : Refused mention: names given back only for the colleagues of the directory (audit DTALK-004) - 0.12.8
+- FIX : Group left: its last message before the departure in the list, never the ones after (audit DTALK-003) - 0.12.7
+- FIX : Notifications of the thread of a card only to who may still read the object (audit DTALK-001) - 0.12.6
 - FIX : Pages of a phone (application, pairing) with a head of their own: no code of the other modules runs in them (audit RLTM-008) - 0.12.5
 - FIX : Phones refused when the module Real time is turned off, no path of its own to it (audit RLTM-003) - 0.12.4
 - FIX : Phone accepted on the computer by the number it shows, picked among 3, or « Not my phone » (audit RLTM-002) - 0.12.3

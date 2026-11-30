@@ -329,6 +329,11 @@ class DoliTalkGroup
 			$active += $r->date_left === null ? 1 : 0;
 		}
 		$ids = DoliTalkAccess::allowedUsers($this->db, $userIds, 'messaging');
+		// « Manage all the groups » administers a group, never reads it: a manager who is not a member does not add
+		// himself (an administrator of the group does it) (John, 2026-12-01, audit DTALK-005)
+		if (!isset($rows[(int) $user->id]) || $rows[(int) $user->id]->date_left !== null) {
+			$ids = array_values(array_diff($ids, array((int) $user->id)));
+		}
 		$added = array();
 		$this->db->begin();
 		foreach ($ids as $uid) {
