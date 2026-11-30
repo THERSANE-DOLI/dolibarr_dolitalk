@@ -151,6 +151,10 @@ class ActionsDoliTalk
 			// Installable application (lot T6a): its page, and the QR code to install it on a phone (on by default, Q25)
 			'talk.appUrl' => dol_buildpath('/dolitalk/app.php', 1),
 			'talk.qrInstall' => getDolGlobalInt('TALK_QR_INSTALL', 1) > 0 ? 1 : 0,
+			// Service worker of DoliTalk and its scope (the application, and the notifications of the system: lot T6b)
+			'talk.sw' => dol_buildpath('/dolitalk/sw.js', 1),
+			'talk.scope' => dol_buildpath('/dolitalk/', 1),
+			'talk.webpush' => dolitalkWebPushActive() ? 1 : 0,
 		) + $extra;
 
 		return '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"

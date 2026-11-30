@@ -280,3 +280,16 @@ DoliTalkAppNoScript = DoliTalk needs JavaScript.
 DoliTalkSetupQrInstall = Offer the installation on a phone by QR code
 DoliTalkSetupQrInstallHelp = Each user sees a QR code of the address of the application. The phone then logs in to Dolibarr as usual.
 DoliTalkInstallHelpDesktop = A window of its own, its icon in the task bar with the number of unread messages.
+
+# Notifications of the system (lot T6b)
+DoliTalkPushOn = Notify me on this device, even with DoliTalk closed
+DoliTalkPushContent = The notification shows
+DoliTalkPushFull = Who wrote and the start of the text
+DoliTalkPushWho = Who wrote only
+DoliTalkPushCount = « New message » only
+DoliTalkPushTest = Send a test
+DoliTalkPushTestFailed = The test was not accepted by the push service: ask your administrator (setup of the module Real time).
+DoliTalkPushHelp = The notification passes through the service of your browser (Google, Apple or Mozilla), encrypted: they cannot read it, they see when it arrives. It then shows on the screen of the device, locked screen included. Nothing while you are busy, on leave, or active in Dolibarr.
+DoliTalkPushWrote = %s wrote to you
+DoliTalkPushWroteIn = %s wrote in %s
+DoliTalkPushNew = New message

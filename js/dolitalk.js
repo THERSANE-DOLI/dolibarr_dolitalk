@@ -434,6 +434,8 @@
 				}
 				removeHead(conv.id);
 				renderCounts();
+				// Read here: its notification of the system goes away (this device)
+				closePushNotices(conv.id);
 			} catch (e) {
 				// tried again with the next message
 			}
@@ -3135,6 +3137,7 @@
 		});
 		// Notifications of the browser: off until the user asks for them (the browser asks him too)
 		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkNotifications')));
+		renderPushSettings(side);
 		if (!('Notification' in window)) {
 			side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkNotificationsUnsupported')));
 		} else {
@@ -4582,7 +4585,7 @@
 			e.preventDefault();
 			installPrompt = e;
 			renderAppBanner();
-			if (S.tab === 'settings') {
+			if (ui && S.tab === 'settings') {
 				renderSide();
 			}
 		});
@@ -4631,18 +4634,45 @@
 	function startApp() {
 		document.documentElement.classList.add('dolitalk-apphtml');
 		ui.root.classList.add('dolitalk-app');
-		if ('serviceWorker' in navigator && ctx('sw', '')) {
-			navigator.serviceWorker.register(String(ctx('sw', '')), { scope: String(ctx('scope', './')) }).catch(() => {});
-		}
+		swRegister().catch(() => null);
 		toggle(true);
 		renderAppBanner();
 		window.addEventListener('resize', () => layout());
+		// Opened by a notification on a conversation (app.php?c=), or told so by the worker when already open
+		const first = parseInt(ctx('openConv', 0), 10) || 0;
+		if (first) {
+			history.replaceState(null, '', window.location.pathname);
+			openFromNotice(first);
+		}
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.addEventListener('message', (e) => {
+				const d = e.data || {};
+				if (d.type === 'webpush:click' && d.url) {
+					const c = parseInt(new URL(d.url, window.location.href).searchParams.get('c'), 10) || 0;
+					if (c) {
+						openFromNotice(c);
+					}
+				}
+			});
+		}
+	}
+	async function openFromNotice(c) {
+		if (!S.summaryLoaded) {
+			await refreshSummary(false).catch(() => {});
+		}
+		if (summaryEntry(c)) {
+			openEntry(c);
+		}
 	}
 	/**
 	 * On a phone, in the browser (not installed yet): how to put DoliTalk on the home screen. The button of the browser
 	 * on Android; the steps on an iPhone (Share, then « Add to Home Screen »). Closed for good by its cross.
 	 */
 	function renderAppBanner() {
+		// The browser may offer the install before the panel is built: drawn at the start then
+		if (!ui) {
+			return;
+		}
 		let bar = ui.panel.querySelector('.dolitalk-appbanner');
 		const dismissed = local(store + '-appbanner', '') === '1';
 		const show = APP && !standalone() && !dismissed && (installPrompt || onIos());
@@ -4769,6 +4799,141 @@
 		svg.appendChild(path);
 		qr.appendChild(svg);
 		qr.appendChild(el('span', 'dolitalk-qrurl opacitymedium', r.url));
+	}
+
+	// ---------- Notifications of the system, DoliTalk closed (lot T6b, Web Push of the brick) ----------
+
+	/** The service worker of DoliTalk, with the handler of the notifications of the brick when it is there */
+	function swRegister() {
+		if (!('serviceWorker' in navigator) || !ctx('sw', '')) {
+			return Promise.resolve(null);
+		}
+		const W = Dolibarr.tools.webpush;
+		let src = String(ctx('sw', ''));
+		if (W && W.workerScript) {
+			src += '?wp=' + encodeURIComponent(W.workerScript);
+		}
+		return navigator.serviceWorker.register(src, { scope: String(ctx('scope', './')) });
+	}
+	/** The registration has an active worker (pushManager needs it); never serviceWorker.ready: another scope */
+	function swActive(reg) {
+		return new Promise((resolve) => {
+			const w = reg.installing || reg.waiting;
+			if (reg.active || !w) {
+				resolve(reg);
+				return;
+			}
+			w.addEventListener('statechange', () => {
+				if (w.state === 'activated') {
+					resolve(reg);
+				}
+			});
+		});
+	}
+	function pushReady() {
+		const W = Dolibarr.tools.webpush;
+		return can.messaging && !!parseInt(ctx('webpush', 0), 10) && !!W && W.supported();
+	}
+	async function closePushNotices(c) {
+		if (!('serviceWorker' in navigator) || !ctx('scope', '')) {
+			return;
+		}
+		try {
+			const reg = await navigator.serviceWorker.getRegistration(String(ctx('scope', '')));
+			if (reg) {
+				(await reg.getNotifications({ tag: 'talk-c' + c })).forEach(n => n.close());
+			}
+		} catch (e) {
+			// Nothing to close
+		}
+	}
+	/**
+	 * Settings of this device: notifications even with DoliTalk closed, and what they show (who and the start of the
+	 * text by default, John 2026-11-30), with the sentence that says where they pass. A test.
+	 */
+	function renderPushSettings(side) {
+		if (!pushReady()) {
+			return;
+		}
+		const W = Dolibarr.tools.webpush;
+		const box = el('div', 'dolitalk-pushset');
+		const row = el('label', 'dolitalk-setrow');
+		const on = el('input');
+		on.type = 'checkbox';
+		on.disabled = true;
+		row.appendChild(on);
+		row.appendChild(el('span', '', t('DoliTalkPushOn')));
+		box.appendChild(row);
+		const lev = el('label', 'dolitalk-setrow');
+		lev.appendChild(el('span', 'dolitalk-setlabel', t('DoliTalkPushContent')));
+		const sel = el('select', 'dolitalk-select');
+		[['full', 'DoliTalkPushFull'], ['who', 'DoliTalkPushWho'], ['count', 'DoliTalkPushCount']].forEach(([v, k]) => {
+			const o = el('option', '', t(k));
+			o.value = v;
+			sel.appendChild(o);
+		});
+		lev.appendChild(sel);
+		box.appendChild(lev);
+		const acts = el('div', 'dolitalk-setacts');
+		const test = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+		test.type = 'button';
+		test.appendChild(icon('fa-bell'));
+		test.appendChild(el('span', '', t('DoliTalkPushTest')));
+		acts.appendChild(test);
+		box.appendChild(acts);
+		const help = el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkPushHelp'));
+		box.appendChild(help);
+		side.appendChild(box);
+		let reg = null;
+		const show = (st) => {
+			on.checked = !!st.subscribed && st.module === 'talk';
+			on.disabled = false;
+			sel.value = (st.params && st.params.content) || 'full';
+			sel.disabled = !on.checked;
+			test.disabled = !on.checked;
+			if (st.permission === 'denied') {
+				help.textContent = t('DoliTalkNotificationsDenied');
+			}
+		};
+		const save = async () => {
+			on.disabled = true;
+			try {
+				if (on.checked) {
+					const ok = await W.subscribe(reg, 'talk', { content: sel.value });
+					if (!ok) {
+						help.textContent = t('DoliTalkNotificationsDenied');
+					}
+				} else {
+					await W.unsubscribe(reg);
+				}
+				show(await W.state(reg));
+			} catch (e) {
+				fail({ code: 'network' });
+				show(await W.state(reg).catch(() => ({})));
+			}
+		};
+		on.addEventListener('change', save);
+		sel.addEventListener('change', save);
+		test.addEventListener('click', async () => {
+			test.disabled = true;
+			try {
+				const r = await W.test(reg);
+				if (!r.sent && Dolibarr.tools.setEventMessage) {
+					Dolibarr.tools.setEventMessage(t('DoliTalkPushTestFailed'), 'warnings');
+				}
+			} catch (e) {
+				fail({ code: 'network' });
+			}
+			test.disabled = false;
+		});
+		swRegister().then(r => (r ? swActive(r) : null)).then(async (r) => {
+			reg = r;
+			if (!reg) {
+				box.remove();
+				return;
+			}
+			show(await W.state(reg));
+		}).catch(() => box.remove());
 	}
 
 	// ---------- « Is writing » ----------

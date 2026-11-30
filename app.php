@@ -85,8 +85,8 @@ print '<noscript>'.$langs->trans('DoliTalkAppNoScript').'</noscript>'."\n";
 // The script builds the application in the page, its panel taking the whole window
 print ActionsDoliTalk::clientScripts($db, $user, true, DoliTalkAccess::can($user, 'threads'), array(
 	'talk.app' => 1,
-	'talk.sw' => $base.'sw.js',
-	'talk.scope' => $base,
+	// Opened by a notification on a conversation
+	'talk.openConv' => GETPOSTINT('c'),
 ));
 // Scripts of the end of a page (the real time service prints its tool there)
 printCommonFooter('private');

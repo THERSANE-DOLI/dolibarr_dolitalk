@@ -280,3 +280,16 @@ DoliTalkAppNoScript = DoliTalk richiede JavaScript.
 DoliTalkSetupQrInstall = Proporre l'installazione sul telefono tramite codice QR
 DoliTalkSetupQrInstallHelp = Ogni utente vede un codice QR dell'indirizzo dell'applicazione. Il telefono accede poi a Dolibarr come al solito.
 DoliTalkInstallHelpDesktop = Una finestra propria, la sua icona nella barra delle applicazioni con il numero di messaggi non letti.
+
+# Notifications of the system (lot T6b)
+DoliTalkPushOn = Avvisarmi su questo dispositivo, anche con DoliTalk chiuso
+DoliTalkPushContent = La notifica mostra
+DoliTalkPushFull = Chi scrive e l'inizio del testo
+DoliTalkPushWho = Solo chi scrive
+DoliTalkPushCount = Solo « Nuovo messaggio »
+DoliTalkPushTest = Inviare una prova
+DoliTalkPushTestFailed = La prova non è stata accettata dal servizio push: si rivolga all'amministratore (configurazione del modulo Tempo reale).
+DoliTalkPushHelp = La notifica passa, cifrata, dal servizio del suo browser (Google, Apple o Mozilla): non possono leggerla, vedono quando arriva. Appare poi sullo schermo del dispositivo, anche bloccato. Nulla con lo stato Occupato o In ferie, né mentre usa Dolibarr.
+DoliTalkPushWrote = %s le ha scritto
+DoliTalkPushWroteIn = %s ha scritto in %s
+DoliTalkPushNew = Nuovo messaggio

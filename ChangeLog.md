@@ -1,5 +1,13 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.9
+
+- NEW : Notifications of the system, DoliTalk closed (lot T6b, Web Push of the module Real time 1.2) - 0.9.0
+  - Per device: who wrote and the start of the text (default), who wrote only, or « New message » only; a test
+  - One notification per conversation, closed when read, a click opens it; none while busy, on leave or active
+  - Sent after the answer to the author, in the language of each user; number of unread on the icon
+- FIX : Install banner offered before the panel was built (error in the console)
+
 ## 0.8
 
 - NEW : Installable application (lot T6a) - 0.8.0 (reactivate the module: new setting)

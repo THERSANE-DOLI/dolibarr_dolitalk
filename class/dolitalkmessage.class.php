@@ -169,6 +169,9 @@ class DoliTalkMessage
 			$data['mn'] = $mentioned;
 		}
 		$this->ring($conversation, 'msg', $data, $user);
+		// Notifications of the system of the devices (sent after the answer to the author)
+		require_once __DIR__.'/dolitalkpush.class.php';
+		DoliTalkPush::queue($conversation, $mid, $user, $mentioned);
 
 		return $mid;
 	}

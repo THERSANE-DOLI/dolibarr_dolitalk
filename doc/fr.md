@@ -62,7 +62,8 @@ DoliTalk s'ouvre aussi en **application** : une fenêtre à lui, sans les menus 
 - Menu de la bulle (clic droit) ou réglages : **Ouvrir l'application**, puis **Installer DoliTalk sur cet ordinateur** (Chrome ou Edge, sous Windows et Linux).
 - **Installer sur mon téléphone** : un QR code à scanner avec l'appareil photo. Android propose « Installer » ; sur iPhone (iOS 16.4 ou plus), Safari, bouton Partager, puis « Sur l'écran d'accueil ». Le téléphone se connecte à Dolibarr avec votre identifiant et votre mot de passe.
 - Une fiche (#référence, fil de fiche) s'ouvre dans le navigateur, pas dans l'application.
-- Limites pour l'instant : pas d'icône près de l'horloge ; les notifications arrivent tant que l'application ou un onglet de Dolibarr est ouvert (les notifications application fermée viendront avec la brique Temps réel).
+- **Notifications même DoliTalk fermé** (avec le module Temps réel 1.2 ou plus) : réglages, section Notifications, « Me prévenir sur cet appareil, même DoliTalk fermé », un appareil à la fois (ordinateur, téléphone). Au choix : qui écrit et le début du texte (par défaut), qui écrit seulement, ou « Nouveau message » seulement. Une notification par discussion, remplacée par la suivante, fermée quand vous lisez la discussion ; un clic ouvre la discussion. Rien en Occupé ou En congé, ni pendant que vous utilisez Dolibarr. La notification passe, chiffrée, par le service de votre navigateur (Google, Apple ou Mozilla). Bouton « Envoyer un essai ».
+- Limites : pas d'icône près de l'horloge ; il faut que le navigateur tourne (même sans fenêtre) ; sur iPhone, seulement depuis l'application ajoutée à l'écran d'accueil.
 
 ## Statut et présence
 

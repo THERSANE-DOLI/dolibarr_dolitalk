@@ -17,9 +17,19 @@
 /**
  * Service worker of the application DoliTalk (lot T6a), scope: the directory of the module only.
  * Nothing is kept in a cache (messages are never stored on the device): the application page asks the network, and
- * shows a short page when it cannot be reached. The notifications of Web Push come with lot T6b (brick dolirealtime).
+ * shows a short page when it cannot be reached. The notifications of Web Push (lot T6b) are shown by the handler of
+ * the brick dolirealtime, imported above.
  */
 'use strict';
+
+// Notifications of the system (lot T6b): the handler of the brick of real time, given in the address of this worker
+// (?wp=<path>). Only a path of this site ending by /webpush-sw.js is accepted.
+(() => {
+	const wp = new URL(self.location.href).searchParams.get('wp');
+	if (wp && /^\/(?!\/)[\w./-]*\/webpush-sw\.js$/.test(wp) && !wp.includes('..')) {
+		importScripts(wp);
+	}
+})();
 
 const OFFLINE = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
 	+ '<title>DoliTalk</title><style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'

@@ -62,7 +62,8 @@ DoliTalk öffnet sich auch als **Anwendung**: ein eigenes Fenster ohne die Menü
 - Menü der Blase (Rechtsklick) oder Einstellungen: **Anwendung öffnen**, dann **DoliTalk auf diesem Computer installieren** (Chrome oder Edge, unter Windows und Linux).
 - **Auf meinem Telefon installieren**: ein QR-Code zum Scannen mit der Kamera. Android bietet « Installieren » an; auf dem iPhone (iOS 16.4 oder neuer) Safari, Teilen, dann « Zum Home-Bildschirm ». Das Telefon meldet sich mit Ihrem Benutzernamen und Passwort bei Dolibarr an.
 - Eine Karte (#Referenz, Kartenverlauf) öffnet sich im Browser, nicht in der Anwendung.
-- Grenzen vorerst: kein Symbol neben der Uhr; Benachrichtigungen kommen, solange die Anwendung oder ein Tab von Dolibarr offen ist (Benachrichtigungen bei geschlossener Anwendung kommen mit dem Baustein Echtzeit).
+- **Benachrichtigungen auch bei geschlossenem DoliTalk** (mit dem Modul Echtzeit 1.2 oder neuer): Einstellungen, Abschnitt Benachrichtigungen, « Auf diesem Gerät benachrichtigen, auch wenn DoliTalk geschlossen ist », Gerät für Gerät (Computer, Telefon). Zur Wahl: wer schreibt und der Anfang des Textes (Standard), nur wer schreibt, oder nur « Neue Nachricht ». Eine Benachrichtigung pro Unterhaltung, durch die nächste ersetzt, geschlossen beim Lesen; ein Klick öffnet die Unterhaltung. Nichts mit dem Status Beschäftigt oder Im Urlaub, oder solange Sie Dolibarr nutzen. Die Benachrichtigung läuft verschlüsselt über den Dienst Ihres Browsers (Google, Apple oder Mozilla). Schaltfläche « Test senden ».
+- Grenzen: kein Symbol neben der Uhr; der Browser muss laufen (auch ohne Fenster); auf dem iPhone nur aus der zum Home-Bildschirm hinzugefügten Anwendung.
 
 ## Status und Anwesenheit
 

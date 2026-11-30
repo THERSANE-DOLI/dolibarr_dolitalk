@@ -44,6 +44,27 @@ function dolitalkRealtimeActive($forget = false)
 }
 
 /**
+ * Web Push of the brick can be used (lot T6b): its contract loaded, keys made. Independent of the mode of the real time
+ * service (the notifications of the system need no live connection).
+ *
+ * @return bool
+ */
+function dolitalkWebPushActive()
+{
+	global $conf;
+
+	static $active = null;
+	if ($active !== null) {
+		return $active;
+	}
+	$parts = isset($conf->modules_parts['realtime']) && is_array($conf->modules_parts['realtime']) ? $conf->modules_parts['realtime'] : array();
+	$path = isset($parts['realtime']) ? $parts['realtime'] : reset($parts);
+	$active = $path && dol_include_once($path) && function_exists('realtimeWebPushAvailable') && function_exists('realtimeWebPushSend') && realtimeWebPushAvailable();
+
+	return $active;
+}
+
+/**
  * Tabs of the setup pages
  *
  * @return array<array{0:string,1:string,2:string}>

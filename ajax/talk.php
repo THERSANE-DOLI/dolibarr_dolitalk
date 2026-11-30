@@ -134,6 +134,14 @@ function dolitalkReply($data, $code = 200)
 
 	http_response_code($code);
 	print json_encode($data);
+	// Notifications of the system of a new message: after the answer, the author does not wait for the push services
+	if (class_exists('DoliTalkPush') && DoliTalkPush::pending() && is_object($db)) {
+		if (function_exists('fastcgi_finish_request')) {
+			fastcgi_finish_request();
+		}
+		ignore_user_abort(true);
+		DoliTalkPush::flush($db);
+	}
 	if (is_object($db)) {
 		$db->close();
 	}

@@ -62,7 +62,8 @@ DoliTalk also opens as an **application**: a window of its own, without the menu
 - Menu of the bubble (right click) or settings: **Open the application**, then **Install DoliTalk on this computer** (Chrome or Edge, on Windows and Linux).
 - **Install on my phone**: a QR code to scan with the camera. Android offers « Install »; on an iPhone (iOS 16.4 or later), Safari, Share button, then « Add to Home Screen ». The phone logs in to Dolibarr with your login and password.
 - A card (#reference, thread of a card) opens in the browser, not in the application.
-- Limits for now: no icon near the clock; notifications come while the application or a tab of Dolibarr is open (notifications with the application closed will come with the brick Real time).
+- **Notifications even with DoliTalk closed** (with the module Real time 1.2 or later): settings, section Notifications, « Notify me on this device, even with DoliTalk closed », one device at a time (computer, phone). Your choice: who wrote and the start of the text (default), who wrote only, or « New message » only. One notification per conversation, replaced by the next one, closed when you read the conversation; a click opens the conversation. Nothing while busy or on leave, nor while you use Dolibarr. The notification passes, encrypted, through the service of your browser (Google, Apple or Mozilla). Button « Send a test ».
+- Limits: no icon near the clock; the browser must run (even without a window); on an iPhone, only from the application added to the home screen.
 
 ## Status and presence
 
