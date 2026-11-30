@@ -24,6 +24,17 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 - **Fenster geschlossen**: Das Porträt Ihres Kollegen erscheint über der Blase, mit der Zahl seiner Nachrichten. Beim Überfahren fächern sich die Porträts auf und zeigen die Namen; ein Klick öffnet die Unterhaltung. Um ein Porträt ohne Lesen zu schließen, bleiben Sie eine Sekunde darauf (oder drücken Sie Umschalt) und klicken auf das Kreuz: Die Unterhaltung bleibt ungelesen. Die Porträts bleiben von Seite zu Seite.
 - **Ton**: Ein Ton meldet eine Nachricht, die Sie nicht ankommen sehen. Er erklingt nur einmal, im Tab, den Sie ansehen (sonst im zuletzt benutzten), auch mit mehreren offenen Dolibarr-Tabs. Der Browser spielt einen Ton erst nach einem ersten Klick in der Seite.
 
+## Gruppen
+
+Mit dem Recht **Gruppen erstellen** legt die Schaltfläche **Neue Gruppe** im Reiter Unterhaltungen eine Unterhaltung mit mehreren Personen an: Geben Sie ihr einen Namen, dann
+
+- **wählen Sie Kollegen aus**: die Mitglieder sind fest, die Administratoren der Gruppe fügen später Personen hinzu oder entfernen sie;
+- oder **folgen Sie einer Benutzergruppe** von Dolibarr: wer in diese Benutzergruppe kommt, tritt der Unterhaltung bei, wer sie verlässt, tritt aus. Ein geplanter Auftrag holt den Rest stündlich nach (Recht erteilt oder entzogen, Benutzer wieder aktiviert).
+
+Die Schaltfläche **Mitglieder** im Kopf einer Gruppe öffnet ihre Karte: Mitglieder, umbenennen, Mitglieder hinzufügen, weitere Administratoren ernennen, jemanden entfernen, archivieren. Eine archivierte Gruppe bleibt lesbar, aber niemand schreibt mehr darin; sie kann wiederhergestellt werden.
+
+Jeder kann eine Gruppe **verlassen**. Diese Wahl bleibt bestehen: eine Gruppe, die einer Benutzergruppe folgt, nimmt die Person nicht wieder auf. Verlassene und archivierte Gruppen sind unten in der Liste der Unterhaltungen eingeklappt, mit einer Schaltfläche **Beitreten** zur Rückkehr. Wer von einem Administrator entfernt wurde, kann nicht von selbst zurückkehren.
+
 ## Einstellungen jedes Benutzers
 
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:
@@ -66,7 +77,8 @@ Standardmäßig wird kein Recht vergeben. Vergeben Sie sie pro Benutzer oder Ben
 
 - **Nachrichtendienst verwenden**: Reiter Unterhaltungen und Kollegen. Nur Benutzer mit diesem Recht erscheinen unter Kollegen und können Nachrichten empfangen.
 - **Verläufe der Karten verwenden**: den Verlauf der Karten lesen und schreiben, die der Benutzer öffnen kann.
-- **Gruppen erstellen**, **Alle Gruppen verwalten**: für die Gruppen (nächste Version).
+- **Gruppen erstellen**: Schaltfläche Neue Gruppe; wer sie erstellt, ist ihr Administrator.
+- **Alle Gruppen verwalten**: Schaltfläche Alle Gruppen; jede Gruppe umbenennen, ihre Mitglieder ändern und sie archivieren, ohne ihre Nachrichten zu lesen, wenn man kein Mitglied ist.
 
 Ein mit einem Geschäftspartner verknüpfter Benutzer (Kunden- oder Lieferantenkonto) hat nie Zugang, auch nicht mit einem angekreuzten Recht. Verliert ein Kollege seinen Zugang, bleibt die Unterhaltung lesbar, kann aber nicht mehr beantwortet werden.
 

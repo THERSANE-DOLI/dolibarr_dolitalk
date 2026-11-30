@@ -24,6 +24,17 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 - **Panneau fermé** : le portrait de votre collègue apparaît au-dessus de la bulle, avec son nombre de messages. Au survol, les portraits s'écartent et montrent les noms ; un clic ouvre la discussion. Pour fermer un portrait sans lire, restez une seconde dessus (ou appuyez sur Maj) et cliquez sur la croix : la discussion reste non lue. Les portraits restent d'une page à l'autre.
 - **Son** : un son prévient d'un message que vous ne voyez pas arriver. Il ne sonne qu'une fois, dans l'onglet que vous regardez (sinon le dernier utilisé), même avec plusieurs onglets Dolibarr ouverts. Le navigateur ne joue un son qu'après un premier clic dans la page.
 
+## Groupes
+
+Avec le droit **Créer des groupes**, le bouton **Nouveau groupe** de l'onglet Discussions crée une discussion à plusieurs : donnez-lui un nom, puis
+
+- **choisissez des collègues** : les membres sont fixes, les administrateurs du groupe en ajoutent ou en retirent ensuite ;
+- ou **suivez un groupe d'utilisateurs** de Dolibarr : qui entre dans ce groupe d'utilisateurs rejoint la discussion, qui en sort la quitte. Une tâche planifiée rattrape le reste chaque heure (droit donné ou retiré, utilisateur réactivé).
+
+Le bouton **Membres** de l'en-tête d'un groupe ouvre sa fiche : membres, renommer, ajouter des membres, nommer d'autres administrateurs, retirer quelqu'un, archiver. Un groupe archivé reste lisible mais plus personne n'y écrit ; il peut être désarchivé.
+
+Chacun peut **quitter** un groupe. Ce choix est retenu : un groupe qui suit un groupe d'utilisateurs ne le remet pas dedans. Les groupes quittés et archivés sont repliés en bas de la liste des discussions, avec un bouton **Rejoindre** pour revenir. Quelqu'un retiré par un administrateur ne peut pas revenir de lui-même.
+
 ## Réglages de chacun
 
 La roue dentée du panneau ouvre vos réglages :
@@ -66,7 +77,8 @@ Aucun droit n'est donné par défaut. Accordez-les par utilisateur ou par groupe
 
 - **Utiliser la messagerie** : onglets Discussions et Collègues. Seuls les utilisateurs qui ont ce droit apparaissent dans Collègues et peuvent recevoir un message.
 - **Utiliser les fils des fiches** : lire et écrire le fil des fiches que l'utilisateur peut ouvrir.
-- **Créer des groupes**, **Gérer tous les groupes** : pour les groupes (version suivante).
+- **Créer des groupes** : bouton Nouveau groupe ; le créateur en est l'administrateur.
+- **Gérer tous les groupes** : bouton Tous les groupes ; renommer, changer les membres et archiver tout groupe, sans lire ses messages quand on n'en est pas membre.
 
 Un utilisateur rattaché à un tiers (compte client ou fournisseur) n'a jamais accès, même avec un droit coché. Si un collègue perd son accès, la discussion avec lui reste lisible mais on ne peut plus lui répondre.
 

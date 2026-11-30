@@ -39,6 +39,17 @@
  * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
+ * GET  action=usergroups                               groups of users a group may follow (right Create groups)
+ * GET  action=groupinfo&c=                             name, link, members of a group (member, or right Manage all)
+ * GET  action=groupsall                                every group of the entity (right Manage all the groups)
+ * POST action=groupnew&label=&users=1,2|usergroup=&token= make a group (right Create groups)
+ * POST action=grouprename&c=&label=&token=             rename (administrator of the group or right Manage all)
+ * POST action=groupadd&c=&users=1,2&token=             add members (same)
+ * POST action=groupremove&c=&u=&token=                 take a member out (same)
+ * POST action=grouprole&c=&u=&role=admin|member&token= administrator of the group or not (same)
+ * POST action=grouparchive&c=&on=0|1&token=            archive or bring back (same)
+ * POST action=groupleave&c=&token=                     leave a group
+ * POST action=groupjoin&c=&token=                      join again a group left by himself
  *
  * Names of the actions: never create, update, set, delete (restrictedArea() would check the rights to write the object).
  */
@@ -102,6 +113,7 @@ if (!$res) {
 require_once __DIR__.'/../class/dolitalkmessage.class.php';
 require_once __DIR__.'/../class/dolitalkprefs.class.php';
 require_once __DIR__.'/../class/dolitalkpresence.class.php';
+require_once __DIR__.'/../class/dolitalkgroup.class.php';
 
 /**
  * @param array<string,mixed> $data Answer
@@ -134,7 +146,7 @@ if ($action === 'token') {
 	dolitalkReply(array('token' => currentToken()));
 }
 
-$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'typing', 'prefs', 'alive', 'status'), true);
+$write = in_array($action, array('post', 'change', 'erase', 'read', 'mute', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
@@ -256,6 +268,74 @@ if ($action === 'prefs') {
 	dolitalkReply(array('ok' => 1, 'value' => $value === '' ? null : json_decode($value, true)));
 }
 
+// ---------- Groups ----------
+
+if (strpos($action, 'group') === 0 || $action === 'usergroups') {
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$groups = new DoliTalkGroup($db);
+	$gid = GETPOSTINT('c');
+	$ids = array_filter(array_map('intval', explode(',', (string) GETPOST('users', 'alphanohtml'))));
+	switch ($action) {
+		case 'usergroups':
+			if (!DoliTalkAccess::can($user, 'groups_create')) {
+				dolitalkReply(array('error' => 'forbidden'), 403);
+			}
+			dolitalkReply(array('usergroups' => $groups->userGroups()));
+			// no break
+		case 'groupinfo':
+			$info = $groups->info($user, $gid);
+			if (!$info) {
+				dolitalkReply(array('error' => 'forbidden'), 403);
+			}
+			$people = array();
+			foreach ($info['members'] as $m) {
+				$people[] = $m['id'];
+			}
+			dolitalkReply(array('group' => $info, 'people' => (object) DoliTalkMessage::people($db, $people), 'presence' => (object) dolitalkPresenceOf($people)));
+			// no break
+		case 'groupsall':
+			$all = $groups->allGroups($user);
+			if ($all === null) {
+				dolitalkReply(array('error' => 'forbidden'), 403);
+			}
+			dolitalkReply(array('groups' => $all));
+			// no break
+		case 'groupnew':
+			$r = $groups->create($user, (string) GETPOST('label', 'alphanohtml'), $ids, GETPOSTINT('usergroup'));
+			break;
+		case 'grouprename':
+			$r = $groups->rename($user, $gid, (string) GETPOST('label', 'alphanohtml'));
+			break;
+		case 'groupadd':
+			$r = $groups->addMembers($user, $gid, $ids);
+			break;
+		case 'groupremove':
+			$r = $groups->removeMember($user, $gid, GETPOSTINT('u'));
+			break;
+		case 'grouprole':
+			$r = $groups->setRole($user, $gid, GETPOSTINT('u'), GETPOST('role', 'aZ09'));
+			break;
+		case 'grouparchive':
+			$r = $groups->archive($user, $gid, GETPOSTINT('on') > 0);
+			break;
+		case 'groupleave':
+			$r = $groups->leave($user, $gid);
+			break;
+		case 'groupjoin':
+			$r = $groups->rejoin($user, $gid);
+			break;
+		default:
+			dolitalkReply(array('error' => 'unknown_action'), 400);
+	}
+	if ($r < 0) {
+		$code = in_array($groups->error, array('forbidden', 'self'), true) ? 403 : ($groups->error === 'not_found' ? 404 : ($groups->error === 'sql' ? 500 : 400));
+		dolitalkReply(array('error' => $groups->error), $code);
+	}
+	dolitalkReply(array('ok' => 1, 'c' => $action === 'groupnew' ? $r : $gid, 'n' => $r));
+}
+
 // ---------- The conversation of the call ----------
 
 $element = (string) GETPOST('element', 'aZ09');
@@ -307,7 +387,7 @@ switch ($action) {
 	case 'open':
 	case 'list':
 		if ($isNew) {
-			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'gone' => false));
+			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'gone' => false, 'archived' => false));
 		}
 		$cidNow = (int) $conversation->rowid;
 		$list = $msg->listing($cidNow, GETPOSTINT('before'), GETPOSTINT('after'), GETPOSTINT('msg'));
@@ -324,6 +404,8 @@ switch ($action) {
 			'muted' => $member && (int) $member->muted > 0,
 			// The colleague lost his access: read only
 			'gone' => !dolitalkCanReach($conversation),
+			// Archived group: read only
+			'archived' => (int) $conversation->archived > 0,
 		));
 		// no break
 	case 'post':
@@ -340,6 +422,8 @@ switch ($action) {
 			$conversation = $conv->forUser($user, $made);
 		} elseif (!dolitalkCanReach($conversation)) {
 			dolitalkReply(array('error' => 'gone'), 403);
+		} elseif ((int) $conversation->archived) {
+			dolitalkReply(array('error' => 'archived'), 403);
 		}
 		if (!$conversation) {
 			dolitalkReply(array('error' => 'sql'), 500);
@@ -355,6 +439,9 @@ switch ($action) {
 	case 'erase':
 		if ($isNew) {
 			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		if ((int) $conversation->archived) {
+			dolitalkReply(array('error' => 'archived'), 403);
 		}
 		$mid = GETPOSTINT('msg');
 		$r = $action === 'change' ? $msg->change($user, $conversation, $mid, GETPOST('text', 'none')) : $msg->erase($user, $conversation, $mid);

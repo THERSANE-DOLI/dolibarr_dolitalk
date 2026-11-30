@@ -24,6 +24,17 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 - **Panel closed**: the portrait of your colleague appears above the bubble, with their number of messages. On hover the portraits spread out and show the names; a click opens the conversation. To close a portrait without reading, stay a second on it (or press Shift) and click the cross: the conversation stays unread. The portraits stay from one page to the next.
 - **Sound**: a sound tells of a message you do not see arrive. It plays only once, in the tab you look at (else the last one used), even with several Dolibarr tabs open. The browser plays a sound only after a first click in the page.
 
+## Groups
+
+With the right **Create groups**, the button **New group** of the tab Conversations makes a conversation with several people: give it a name, then
+
+- **pick colleagues**: the members are fixed, the administrators of the group add or remove people later;
+- or **follow a group of users** of Dolibarr: who is put in that group of users joins the conversation, who is taken out leaves it. A planned job catches up the rest every hour (right given or taken, user enabled again).
+
+The button **Members** in the header of a group opens its card: members, rename, add members, name other administrators, take someone out, archive. An archived group can still be read but nobody writes in it any more; it can be brought back.
+
+Everyone can **leave** a group. This choice is kept: a group following a group of users does not put them back. Groups left and archived are folded at the bottom of the list of conversations, with a button **Join** to come back. Someone taken out by an administrator cannot come back by themselves.
+
 ## Settings of each user
 
 The cog of the panel opens your settings:
@@ -66,7 +77,8 @@ No right is given by default. Grant them per user or per group of users:
 
 - **Use the messaging**: tabs Conversations and Colleagues. Only the users with this right appear in Colleagues and can receive a message.
 - **Use the threads of the cards**: read and write the thread of the cards the user can open.
-- **Create groups**, **Manage all groups**: for the groups (next version).
+- **Create groups**: button New group; its creator is its administrator.
+- **Manage all groups**: button All the groups; rename, change the members and archive any group, without reading its messages when not a member.
 
 A user linked to a third party (customer or supplier account) never has access, even with a right checked. If a colleague loses their access, the conversation with them can still be read but no longer answered.
 

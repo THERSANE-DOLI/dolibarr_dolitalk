@@ -51,13 +51,15 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '0.3.2';
+		$this->version = '0.4.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-comments_fas_#2a9d8f';
 
 		$this->module_parts = array(
 			'css' => array('/dolitalk/css/dolitalk.css'),
+			// Groups linked to a group of users follow it (USER_MODIFY, USERGROUP_DELETE)
+			'triggers' => 1,
 			'hooks' => array(
 				'data' => array('globalcard', 'toprightmenu'),
 				'entity' => '0',
@@ -81,7 +83,24 @@ class modDoliTalk extends DolibarrModules
 		$this->tabs = array();
 		$this->dictionaries = array();
 		$this->boxes = array();
-		$this->cronjobs = array();
+		// Catch-up of the groups linked to a group of users: rights given or taken, users enabled again, changes made
+		// while the module was off (the trigger does the rest at once)
+		$this->cronjobs = array(
+			0 => array(
+				'label' => 'DoliTalkCronSyncGroups',
+				'jobtype' => 'method',
+				'class' => '/dolitalk/class/dolitalkgroup.class.php',
+				'objectname' => 'DoliTalkGroup',
+				'method' => 'syncAll',
+				'parameters' => '',
+				'comment' => 'DoliTalkCronSyncGroupsHelp',
+				'frequency' => 1,
+				'unitfrequency' => 3600,
+				'status' => 1,
+				'test' => 'isModEnabled("dolitalk")',
+				'priority' => 50,
+			),
+		);
 
 		// Permissions: none given by default, the administrator grants them by user or by group of users
 		$this->rights = array();
@@ -154,8 +173,43 @@ class modDoliTalk extends DolibarrModules
 		if ($result <= 0 || !is_dir(dol_buildpath('/dolitalk/sql/', 0))) {
 			return -1;
 		}
+		// Columns added after the first version: Dolibarr 18 does not run the update files of a module
+		if ($this->addMissingColumns() < 0) {
+			return -1;
+		}
 
 		return $this->_init(array(), $options);
+	}
+
+	/**
+	 * Add the columns of later versions to tables made by an older one. Replayable.
+	 *
+	 * @return int 1 if OK, -1 on error
+	 */
+	protected function addMissingColumns()
+	{
+		$columns = array(
+			// 0.4.0: why a member left a group (self, removed, usergroup)
+			array('talk_member', 'left_reason', 'varchar(16) DEFAULT NULL'),
+		);
+		foreach ($columns as $c) {
+			list($table, $column, $type) = $c;
+			// DDLDescTable(): known by every database driver of Dolibarr
+			$res = $this->db->DDLDescTable($this->db->prefix().$table, $column);
+			if (!$res) {
+				$this->error = $this->db->lasterror();
+				return -1;
+			}
+			if ($this->db->num_rows($res) > 0) {
+				continue;
+			}
+			if (!$this->db->query("ALTER TABLE ".$this->db->prefix().$table." ADD COLUMN ".$column." ".$type)) {
+				$this->error = $this->db->lasterror();
+				return -1;
+			}
+		}
+
+		return 1;
 	}
 
 	/**

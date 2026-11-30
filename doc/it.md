@@ -24,6 +24,17 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 - **Pannello chiuso**: il ritratto del collega appare sopra la bolla, con il numero dei suoi messaggi. Al passaggio i ritratti si aprono a ventaglio e mostrano i nomi; un clic apre la conversazione. Per chiudere un ritratto senza leggere, resta un secondo sopra (o premi Maiusc) e clicca sulla croce: la conversazione resta non letta. I ritratti restano da una pagina all'altra.
 - **Suono**: un suono avvisa di un messaggio che non vedi arrivare. Suona una sola volta, nella scheda che stai guardando (altrimenti l'ultima usata), anche con più schede di Dolibarr aperte. Il browser riproduce un suono solo dopo un primo clic nella pagina.
 
+## Gruppi
+
+Con il permesso **Creare gruppi**, il pulsante **Nuovo gruppo** della scheda Conversazioni crea una conversazione a più persone: le dia un nome, poi
+
+- **scelga dei colleghi**: i membri sono fissi, gli amministratori del gruppo ne aggiungono o tolgono in seguito;
+- oppure **segua un gruppo di utenti** di Dolibarr: chi entra in quel gruppo di utenti si unisce alla conversazione, chi ne esce la lascia. Un lavoro pianificato recupera il resto ogni ora (permesso dato o tolto, utente riattivato).
+
+Il pulsante **Membri** nell'intestazione di un gruppo apre la sua scheda: membri, rinominare, aggiungere membri, nominare altri amministratori, togliere qualcuno, archiviare. Un gruppo archiviato resta leggibile ma nessuno ci scrive più; può essere ripristinato.
+
+Ognuno può **lasciare** un gruppo. Questa scelta viene mantenuta: un gruppo che segue un gruppo di utenti non rimette dentro la persona. I gruppi lasciati e archiviati sono raccolti in fondo all'elenco delle conversazioni, con un pulsante **Rientrare** per tornare. Chi è stato tolto da un amministratore non può tornare da solo.
+
 ## Impostazioni di ciascuno
 
 La rotella del pannello apre le tue impostazioni:
@@ -66,7 +77,8 @@ Nessun permesso è dato per impostazione predefinita. Concedili per utente o per
 
 - **Usare la messaggistica**: schede Conversazioni e Colleghi. Solo gli utenti con questo permesso compaiono in Colleghi e possono ricevere un messaggio.
 - **Usare i fili delle schede**: leggere e scrivere il filo delle schede che l'utente può aprire.
-- **Creare gruppi**, **Gestire tutti i gruppi**: per i gruppi (versione successiva).
+- **Creare gruppi**: pulsante Nuovo gruppo; chi lo crea ne è l'amministratore.
+- **Gestire tutti i gruppi**: pulsante Tutti i gruppi; rinominare, cambiare i membri e archiviare qualsiasi gruppo, senza leggerne i messaggi se non se ne è membri.
 
 Un utente collegato a un soggetto terzo (account cliente o fornitore) non ha mai accesso, nemmeno con un permesso spuntato. Se un collega perde l'accesso, la conversazione con lui resta leggibile ma non si può più rispondere.
 

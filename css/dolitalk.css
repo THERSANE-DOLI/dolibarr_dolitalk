@@ -1601,3 +1601,210 @@
 		transition: visibility 0s linear 0.3s;
 	}
 }
+
+/* ---------- Groups (lot T3) ---------- */
+
+/* Buttons above the list of conversations */
+.dolitalk-talksbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--dolitalk-soft);
+}
+/* Small pill: archived, administrator */
+.dolitalk-tag {
+	flex: 0 0 auto;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--dolitalk-soft);
+	color: var(--dolitalk-text);
+	font-size: 0.78em;
+	white-space: nowrap;
+}
+.dolitalk-tag-admin {
+	background: var(--dolitalk-mine);
+	color: var(--dolitalk-accent);
+	font-weight: 600;
+}
+/* Archived groups and groups left: folded at the bottom of the list */
+.dolitalk-oldtalks > summary {
+	padding: 8px 10px;
+	cursor: pointer;
+	font-size: 0.9em;
+	list-style-position: inside;
+}
+.dolitalk-oldtalks > summary:hover {
+	background: var(--dolitalk-soft);
+}
+
+/* Screens of the groups */
+.dolitalk-fieldlabel {
+	font-weight: 600;
+}
+.dolitalk-groupform .dolitalk-setrow.dolitalk-fieldlabel {
+	padding-top: 8px;
+}
+.dolitalk-wayicon {
+	width: 18px;
+	text-align: center;
+	color: var(--dolitalk-accent);
+}
+.dolitalk-pickbox {
+	display: flex;
+	flex-direction: column;
+	margin: 0 10px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 8px;
+	overflow: hidden;
+}
+.dolitalk-pickbox[hidden] {
+	display: none;
+}
+.dolitalk-pickbox .dolitalk-search {
+	margin: 8px;
+}
+.dolitalk-picker {
+	display: flex;
+	flex-direction: column;
+}
+.dolitalk-picklist {
+	max-height: 220px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.dolitalk-picklist .dolitalk-empty {
+	margin: 12px 16px;
+}
+.dolitalk-pickrow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border-top: 1px solid var(--dolitalk-soft);
+	cursor: pointer;
+}
+.dolitalk-pickrow:hover {
+	background: var(--dolitalk-soft);
+}
+.dolitalk-pickrow .dolitalk-photo, .dolitalk-pickrow .dolitalk-photo img, .dolitalk-pickrow .dolitalk-photo .dolitalk-avatar,
+.dolitalk-memberrow .dolitalk-photo, .dolitalk-memberrow .dolitalk-photo img, .dolitalk-memberrow .dolitalk-photo .dolitalk-avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 30px;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	overflow: hidden;
+	object-fit: cover;
+}
+.dolitalk-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 8px 8px 0;
+}
+.dolitalk-chips[hidden] {
+	display: none;
+}
+.dolitalk-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 6px 3px 10px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--dolitalk-mine);
+	color: var(--dolitalk-text);
+	font: inherit;
+	font-size: 0.88em;
+	cursor: pointer;
+}
+.dolitalk-chip .fas {
+	font-size: 0.85em;
+	opacity: 0.6;
+}
+.dolitalk-chip:hover .fas, .dolitalk-chip:focus-visible .fas {
+	opacity: 1;
+}
+.dolitalk-addbox {
+	margin-bottom: 6px;
+}
+.dolitalk-addbox .dolitalk-setacts {
+	padding: 8px;
+	border-top: 1px solid var(--dolitalk-soft);
+}
+
+.dolitalk-grouphead {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 10px 6px;
+}
+.dolitalk-grouphead .dolitalk-photo {
+	flex: 0 0 42px;
+	width: 42px;
+	height: 42px;
+	font-size: 17px;
+}
+.dolitalk-groupname {
+	flex: 1;
+	min-width: 0;
+	font-size: 1.1em;
+	overflow-wrap: anywhere;
+}
+.dolitalk-renamefield {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-weight: 600;
+}
+.dolitalk-linked {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+.dolitalk-linked .fas {
+	margin-top: 3px;
+	color: var(--dolitalk-accent);
+}
+.dolitalk-archivednote {
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--dolitalk-soft);
+}
+.dolitalk-memberlist {
+	display: flex;
+	flex-direction: column;
+}
+.dolitalk-memberrow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--dolitalk-soft);
+}
+.dolitalk-membertools {
+	display: inline-flex;
+	gap: 2px;
+	opacity: 0;
+	transition: opacity 0.12s ease;
+}
+.dolitalk-memberrow:hover .dolitalk-membertools, .dolitalk-memberrow:focus-within .dolitalk-membertools {
+	opacity: 1;
+}
+@media (hover: none) {
+	.dolitalk-membertools {
+		opacity: 1;
+	}
+}
+.dolitalk-btn-leave .fas {
+	opacity: 0.7;
+}
+/* Picture of a group in the lists and on its screen: a round like the portraits */
+.dolitalk-side .dolitalk-photo-icon {
+	border-radius: 50%;
+	background: var(--dolitalk-soft);
+	color: var(--dolitalk-accent);
+}

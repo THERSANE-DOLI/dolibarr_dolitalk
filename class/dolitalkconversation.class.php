@@ -24,7 +24,8 @@
 require_once __DIR__.'/dolitalkaccess.class.php';
 
 /**
- * A conversation: the thread of a card (type object), a direct conversation (direct) or a group (group, T3).
+ * A conversation: the thread of a card (type object), a direct conversation (direct) or a group (group, see
+ * DoliTalkGroup).
  *
  * Thread of a card: no member row for every possible reader; a row is made at the first action of a user (read,
  * write): his read state, and he receives the events of the thread from then on.
@@ -204,8 +205,8 @@ class DoliTalkConversation
 	}
 
 	/**
-	 * The conversations of the tab « Conversations »: direct conversations and groups of the user with at least one
-	 * message, the last message, the unread count
+	 * The conversations of the tab « Conversations »: direct conversations of the user with at least one message, his
+	 * groups (archived or left by himself included), the last message, the unread count
 	 *
 	 * @param User $user  User
 	 * @param int  $limit Conversations at most
@@ -217,12 +218,15 @@ class DoliTalkConversation
 
 		$p = $this->db->prefix();
 		$me = (int) $user->id;
-		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.label, c.fk_last_message, m.fk_last_read, m.muted, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
+		// Groups are listed from their creation (even without a message), archived ones and the ones he left by himself
+		// too (read only, « Join » for the latter)
+		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
 			." (SELECT COUNT(x.rowid) FROM ".$p."talk_message as x WHERE x.fk_conversation = c.rowid AND x.rowid > m.fk_last_read AND x.fk_user <> ".$me." AND x.date_delete IS NULL) AS unread"
 			." FROM ".$p."talk_member as m INNER JOIN ".$p."talk_conversation as c ON c.rowid = m.fk_conversation"
 			." LEFT JOIN ".$p."talk_message as lm ON lm.rowid = c.fk_last_message"
-			." WHERE m.fk_user = ".$me." AND m.date_left IS NULL AND c.entity = ".((int) $conf->entity)." AND c.type IN ('direct', 'group') AND c.archived = 0 AND c.fk_last_message > 0"
-			." ORDER BY c.fk_last_message DESC LIMIT ".max(1, min(500, (int) $limit)));
+			." WHERE m.fk_user = ".$me." AND c.entity = ".((int) $conf->entity)
+			." AND ((c.type = 'direct' AND m.date_left IS NULL AND c.fk_last_message > 0) OR (c.type = 'group' AND (m.date_left IS NULL OR m.left_reason = 'self')))"
+			." ORDER BY COALESCE(lm.datec, c.datec) DESC LIMIT ".max(1, min(500, (int) $limit)));
 		$out = array();
 		$others = array();
 		foreach (is_array($rows) ? $rows : array() as $r) {
@@ -232,17 +236,23 @@ class DoliTalkConversation
 			}
 			$deleted = $r->last_deleted !== null;
 			$text = $deleted ? '' : (string) $r->last_body;
+			$left = $r->date_left !== null;
 			$out[] = array(
 				'id' => (int) $r->rowid,
 				'type' => (string) $r->type,
 				'label' => (string) $r->label,
 				'with' => $with,
-				'unread' => (int) $r->unread,
+				// Nothing new is counted in a group he left
+				'unread' => $left ? 0 : (int) $r->unread,
 				'muted' => (int) $r->muted > 0,
+				'archived' => (int) $r->archived > 0,
+				'left' => $left,
+				'admin' => !$left && $r->role === 'admin',
 				'last' => array(
 					'id' => (int) $r->fk_last_message,
 					'u' => (int) $r->last_user,
-					'at' => (int) $this->db->jdate($r->last_date),
+					// A group without a message yet: its creation
+					'at' => (int) $this->db->jdate($r->last_date !== null ? $r->last_date : $r->datec),
 					// A preview: the message itself is read when the conversation opens
 					'text' => dol_trunc(preg_replace('/\s+/u', ' ', $text), 120, 'right', 'UTF-8', 1),
 					'deleted' => $deleted,

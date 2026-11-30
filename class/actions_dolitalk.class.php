@@ -113,6 +113,9 @@ class ActionsDoliTalk
 			'talk.langStamp' => self::version().'-'.((int) @filemtime($langFile)),
 			'talk.messaging' => $messaging ? 1 : 0,
 			'talk.threads' => $threads ? 1 : 0,
+			// Buttons of the groups only: every change is checked again by the server
+			'talk.groupsCreate' => $messaging && DoliTalkAccess::can($user, 'groups_create') ? 1 : 0,
+			'talk.groupsManage' => $messaging && DoliTalkAccess::can($user, 'groups_manage') ? 1 : 0,
 			// The context vars hold strings, numbers and booleans only: objects as JSON
 			'talk.place' => json_encode(DoliTalkPrefs::adminPlace()),
 			'talk.canMove' => DoliTalkPrefs::canMove() ? 1 : 0,

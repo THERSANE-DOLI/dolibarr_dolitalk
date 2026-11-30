@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.4
+
+- NEW : Groups (lot T3) - 0.4.0 (reactivate the module: new column)
+  - New group by picking colleagues or following a group of users of Dolibarr (joins and leaves with it)
+  - Members screen: rename, add, remove, administrators, archive (read only), leave and join again
+  - Right Manage all the groups: every group of the company, without reading their messages
+
 ## 0.3
 
 - FIX : Folded bubble, Escape held, buttons of the panel - 0.3.2

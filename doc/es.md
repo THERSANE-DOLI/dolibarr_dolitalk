@@ -24,6 +24,17 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 - **Panel cerrado**: el retrato de su compañero aparece encima de la burbuja, con su número de mensajes. Al pasar el ratón los retratos se abren en abanico y muestran los nombres; un clic abre la conversación. Para cerrar un retrato sin leer, quédese un segundo encima (o pulse Mayús) y haga clic en la cruz: la conversación sigue sin leer. Los retratos se mantienen de una página a otra.
 - **Sonido**: un sonido avisa de un mensaje que no ve llegar. Suena una sola vez, en la pestaña que mira (si no, la última usada), incluso con varias pestañas de Dolibarr abiertas. El navegador solo reproduce un sonido después de un primer clic en la página.
 
+## Grupos
+
+Con el permiso **Crear grupos**, el botón **Nuevo grupo** de la pestaña Conversaciones crea una conversación con varias personas: dele un nombre y luego
+
+- **elija compañeros**: los miembros son fijos, los administradores del grupo añaden o quitan personas después;
+- o **siga un grupo de usuarios** de Dolibarr: quien entra en ese grupo de usuarios se une a la conversación, quien sale la abandona. Una tarea programada recupera el resto cada hora (permiso dado o quitado, usuario reactivado).
+
+El botón **Miembros** de la cabecera de un grupo abre su ficha: miembros, renombrar, añadir miembros, nombrar otros administradores, quitar a alguien, archivar. Un grupo archivado sigue siendo legible pero ya nadie escribe en él; se puede desarchivar.
+
+Cada uno puede **salir** de un grupo. Esta elección se conserva: un grupo que sigue un grupo de usuarios no vuelve a añadir a la persona. Los grupos abandonados y archivados se agrupan al final de la lista de conversaciones, con un botón **Unirse** para volver. Quien ha sido quitado por un administrador no puede volver por sí mismo.
+
 ## Ajustes de cada uno
 
 La rueda dentada del panel abre sus ajustes:
@@ -66,7 +77,8 @@ No se da ningún permiso por defecto. Concédalos por usuario o por grupo de usu
 
 - **Usar la mensajería**: pestañas Conversaciones y Compañeros. Solo los usuarios con este permiso aparecen en Compañeros y pueden recibir un mensaje.
 - **Usar los hilos de las fichas**: leer y escribir el hilo de las fichas que el usuario puede abrir.
-- **Crear grupos**, **Gestionar todos los grupos**: para los grupos (próxima versión).
+- **Crear grupos**: botón Nuevo grupo; quien lo crea es su administrador.
+- **Gestionar todos los grupos**: botón Todos los grupos; renombrar, cambiar los miembros y archivar cualquier grupo, sin leer sus mensajes cuando no se es miembro.
 
 Un usuario vinculado a un tercero (cuenta de cliente o proveedor) nunca tiene acceso, ni siquiera con un permiso marcado. Si un compañero pierde su acceso, la conversación con él sigue siendo legible, pero ya no se puede responder.
 

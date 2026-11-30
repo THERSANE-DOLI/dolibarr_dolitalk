@@ -87,4 +87,6 @@ require_once DOL_DOCUMENT_ROOT.'/user/class/usergroup.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkmessage.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkprefs.class.php';
 require_once dirname(__DIR__, 2).'/class/dolitalkpresence.class.php';
+require_once dirname(__DIR__, 2).'/class/dolitalkgroup.class.php';
+require_once dirname(__DIR__, 2).'/core/triggers/interface_99_modDoliTalk_DoliTalkTriggers.class.php';
 require_once __DIR__.'/DoliTalkTestCase.php';

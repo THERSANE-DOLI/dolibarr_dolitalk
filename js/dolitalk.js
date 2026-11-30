@@ -52,7 +52,13 @@
 	const me = parseInt(ctx('userId', 0), 10) || 0;
 	const entity = parseInt(ctx('entity', 1), 10) || 1;
 	const url = String(ctx('ajax', ''));
-	const can = { messaging: !!parseInt(ctx('messaging', 0), 10), threads: !!parseInt(ctx('threads', 0), 10), move: !!parseInt(ctx('canMove', 1), 10) };
+	const can = {
+		messaging: !!parseInt(ctx('messaging', 0), 10),
+		threads: !!parseInt(ctx('threads', 0), 10),
+		move: !!parseInt(ctx('canMove', 1), 10),
+		groupsCreate: !!parseInt(ctx('groupsCreate', 0), 10),
+		groupsManage: !!parseInt(ctx('groupsManage', 0), 10),
+	};
 	const POLL_OPEN_MS = 20000;
 	const POLL_SUMMARY_MS = 60000;
 	const SIZE = 44;
@@ -65,6 +71,8 @@
 	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
 	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
 	const store = 'dolitalk-' + entity + '-' + me;
+	// Screens shown in place of the lists (not tabs): settings, status, a group, a new group, all the groups
+	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall'];
 
 	const S = {
 		token: String(ctx('token', '')),
@@ -98,6 +106,9 @@
 		escShort: false,
 		big: false,
 		extraTabs: [],
+		// Screen of a group: its id, what the server said, where « Back » goes (talks, groupsall, conv)
+		group: { id: 0, info: null, back: 'talks', conv: null },
+		oldTalksOpen: false,
 	};
 	let ui = null;
 
@@ -189,6 +200,8 @@
 		const code = err && err.code ? err.code : '';
 		const msg = code === 'expired' ? t('DoliTalkErrorExpired') : code === 'rate' ? t('DoliTalkErrorRate') : code === 'too_long' ? t('DoliTalkErrorTooLong')
 			: code === 'session_expired' ? t('DoliTalkErrorSession') : code === 'gone' ? t('DoliTalkGone')
+				: code === 'archived' ? t('DoliTalkGroupArchivedNote') : code === 'label' ? t('DoliTalkErrorGroupName')
+				: code === 'no_member' ? t('DoliTalkErrorNoMember') : code === 'last_admin' ? t('DoliTalkErrorLastAdmin')
 				: code === 'object' || code === 'forbidden' ? t('DoliTalkErrorForbidden') : t('DoliTalkErrorNetwork');
 		if (code === 'session_expired') {
 			// Nothing more can work on this page
@@ -205,7 +218,7 @@
 	function newConv(o) {
 		return Object.assign({
 			kind: 'direct', id: 0, with: 0, messages: new Map(), authors: {}, lastId: 0, firstId: 0, more: false,
-			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false,
+			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false, archived: false,
 		}, o);
 	}
 	/** Parameters telling the server which conversation: never trusted, checked again there */
@@ -256,7 +269,7 @@
 		if (typeof r.unread === 'number') {
 			conv.unread = r.unread;
 		}
-		['member', 'muted', 'gone'].forEach(k => {
+		['member', 'muted', 'gone', 'archived'].forEach(k => {
 			if (typeof r[k] === 'boolean') {
 				conv[k] = r[k];
 			}
@@ -316,6 +329,7 @@
 			if (conv) {
 				conv.muted = c.muted;
 				conv.gone = c.gone;
+				conv.archived = !!c.archived;
 			}
 			// Without the real time service, the summary tells the new messages
 			if (notifyNew && !first && c.last.u !== me && c.unread > 0 && c.last.id > (before.get(c.id) || 0)) {
@@ -533,6 +547,12 @@
 			renderHeader();
 		});
 		RT.on('talk', 'typing', (e) => showTyping(parseInt(e.data.c, 10) || 0, parseInt(e.data.u, 10) || 0));
+		// A group changed: name, members, roles, archive; the user may have been added or taken out
+		RT.on('talk', 'member', async (e) => {
+			const c = parseInt(e.data.c, 10) || 0;
+			await refreshSummary(false).catch(() => {});
+			groupChanged(c);
+		});
 		RT.on('talk', 'presence', (e) => {
 			const u = parseInt(e.data.u, 10) || 0;
 			if (u === me) {
@@ -921,6 +941,662 @@
 		});
 		side.appendChild(form);
 	}
+	// ---------- Groups (§3.6 of the analysis) ----------
+
+	function isScreen(id) {
+		return SCREENS.includes(id);
+	}
+	function screenTitle() {
+		switch (S.tab) {
+			case 'settings':
+				return t('DoliTalkSettings');
+			case 'status':
+				return t('DoliTalkMyStatus');
+			case 'group':
+				return S.group.info ? S.group.info.label : ((summaryEntry(S.group.id) || {}).label || t('DoliTalkGroup'));
+			case 'groupnew':
+				return t('DoliTalkNewGroup');
+			case 'groupsall':
+				return t('DoliTalkAllGroups');
+		}
+		return 'DoliTalk';
+	}
+	/** Back from a screen of the groups: to the conversation, to all the groups, or to the list */
+	function screenBack() {
+		const g = S.group;
+		if (S.tab === 'group' && g.back === 'conv' && g.conv && g.conv.id === g.id && !(summaryEntry(g.id) || {}).left) {
+			openConv(g.conv);
+			return;
+		}
+		if (S.tab === 'group' && g.back === 'groupsall') {
+			selectTab('groupsall');
+			return;
+		}
+		selectTab(S.listTab);
+	}
+	/** A confirmation in the <dialog> of the panel: Cancel on the left, the red action on the right */
+	function ask(text, label) {
+		return new Promise((resolve) => {
+			let done = false;
+			ui.dialogText.textContent = text;
+			ui.confirm.textContent = label;
+			ui.confirm.onclick = () => {
+				done = true;
+				ui.dialog.close();
+				resolve(true);
+			};
+			ui.dialog.addEventListener('close', () => {
+				if (!done) {
+					resolve(false);
+				}
+			}, { once: true });
+			ui.dialog.showModal();
+			ui.confirm.focus();
+		});
+	}
+	async function openGroup(id, back) {
+		S.group = { id, info: null, back: back || 'talks', conv: back === 'conv' ? S.conv : null };
+		selectTab('group');
+		await loadGroup();
+	}
+	async function loadGroup() {
+		const id = S.group.id;
+		const entry = summaryEntry(id);
+		if (entry && entry.left) {
+			// He left it: only its name and « Join » (the server tells him nothing more)
+			S.group.info = null;
+		} else {
+			try {
+				const r = await call('groupinfo', { c: id });
+				if (S.group.id !== id) {
+					return;
+				}
+				S.group.info = r.group;
+				Object.assign(S.people, r.people || {});
+				takePresence(r.presence);
+			} catch (e) {
+				fail(e);
+				if (S.group.id === id && S.tab === 'group') {
+					screenBack();
+				}
+				return;
+			}
+		}
+		if (S.tab === 'group' && S.group.id === id) {
+			renderSide();
+			renderHeader();
+		}
+	}
+	/** A group changed (event « member », or a change made here): the open conversation and screen follow */
+	function groupChanged(c) {
+		const entry = summaryEntry(c);
+		const conv = convById(c);
+		if (conv) {
+			if (!entry || entry.left) {
+				// Taken out or left: nothing more to read here
+				conv.loaded = false;
+				conv.member = false;
+				if (S.conv === conv) {
+					showList();
+					if (Dolibarr.tools.setEventMessage) {
+						Dolibarr.tools.setEventMessage(t('DoliTalkGroupNotMember', entry ? entry.label : ''), 'warnings');
+					}
+				}
+			} else {
+				conv.archived = !!entry.archived;
+				if (S.conv === conv) {
+					renderHeader();
+					renderCompose();
+					renderMessages(false);
+				}
+			}
+		}
+		if (S.tab === 'group' && S.group.id === c) {
+			loadGroup();
+		} else if (S.tab === 'groupsall') {
+			renderSide();
+		}
+	}
+	/** A change of a group by the user: done, then everything that shows it follows */
+	async function groupAct(action, params) {
+		const id = S.group.id;
+		let r;
+		try {
+			r = await call(action, Object.assign({ c: id }, params || {}), true);
+		} catch (e) {
+			fail(e);
+			return null;
+		}
+		await refreshSummary(false).catch(() => {});
+		groupChanged(id);
+		return r;
+	}
+
+	/**
+	 * Colleagues to pick, searched in the directory (users who may use the messaging): chips of the picked ones on top,
+	 * a list with check boxes under the search field
+	 */
+	function colleaguePicker(selected, exclude, onChange) {
+		const box = el('div', 'dolitalk-picker');
+		const chips = el('div', 'dolitalk-chips');
+		const field = el('input', 'dolitalk-search');
+		field.type = 'search';
+		field.placeholder = t('DoliTalkSearchColleague');
+		field.setAttribute('aria-label', t('DoliTalkSearchColleague'));
+		const list = el('div', 'dolitalk-picklist');
+		let found = [];
+		const drawChips = () => {
+			chips.textContent = '';
+			selected.forEach(id => {
+				const c = el('button', 'dolitalk-chip');
+				c.type = 'button';
+				c.title = t('DoliTalkUnpick', person(id).name);
+				c.setAttribute('aria-label', c.title);
+				c.appendChild(el('span', '', person(id).name));
+				c.appendChild(icon('fa-times'));
+				c.addEventListener('click', () => {
+					selected.delete(id);
+					drawChips();
+					drawList();
+					onChange();
+				});
+				chips.appendChild(c);
+			});
+			chips.hidden = !selected.size;
+		};
+		const drawList = () => {
+			list.textContent = '';
+			const rows = found.filter(c => !exclude.has(c.id));
+			if (!rows.length) {
+				list.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoColleague')));
+				return;
+			}
+			rows.forEach(c => {
+				const lab = el('label', 'dolitalk-pickrow');
+				const cb = el('input');
+				cb.type = 'checkbox';
+				cb.checked = selected.has(c.id);
+				cb.addEventListener('change', () => {
+					if (cb.checked) {
+						selected.add(c.id);
+					} else {
+						selected.delete(c.id);
+					}
+					drawChips();
+					onChange();
+				});
+				lab.appendChild(cb);
+				lab.appendChild(photoWithDot(c.photo, c.id));
+				const mid = el('span', 'dolitalk-rowmain');
+				mid.appendChild(el('span', 'dolitalk-rowname', c.name));
+				if (c.job) {
+					mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', c.job));
+				}
+				lab.appendChild(mid);
+				list.appendChild(lab);
+			});
+		};
+		const search = async (text) => {
+			try {
+				const r = await call('colleagues', { search: text });
+				found = r.colleagues || [];
+				takePresence(r.presence);
+				found.forEach(c => {
+					S.people[c.id] = { name: c.name, photo: c.photo };
+				});
+				drawList();
+			} catch (e) {
+				fail(e);
+			}
+		};
+		let timer = 0;
+		field.addEventListener('input', () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => search(field.value.trim()), 250);
+		});
+		// Enter searches, it never sends the form
+		field.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+			}
+		});
+		box.appendChild(chips);
+		box.appendChild(field);
+		box.appendChild(list);
+		drawChips();
+		search('');
+		box.focusField = () => field.focus();
+		return box;
+	}
+	/** Footer of a screen: Cancel (or Back) on the left, the main action on the right */
+	function screenFooter(left, right) {
+		const acts = el('div', 'dolitalk-footer');
+		const back = el('button', 'dolitalk-btn dolitalk-btn-secondary', left || t('DoliTalkCancel'));
+		back.type = 'button';
+		back.addEventListener('click', () => screenBack());
+		acts.appendChild(back);
+		if (right) {
+			acts.appendChild(right);
+		}
+		return acts;
+	}
+
+	/** New group: a name, then colleagues picked or a group of users of Dolibarr followed */
+	function renderGroupNew() {
+		const side = ui.side;
+		const form = el('form', 'dolitalk-statusform dolitalk-groupform');
+		const nameLab = el('label', 'dolitalk-setrow dolitalk-setcol');
+		nameLab.appendChild(el('span', 'dolitalk-fieldlabel', t('DoliTalkGroupName')));
+		const name = el('input', 'dolitalk-search');
+		name.type = 'text';
+		name.maxLength = 100;
+		name.autocomplete = 'off';
+		name.placeholder = t('DoliTalkGroupNameHint');
+		nameLab.appendChild(name);
+		form.appendChild(nameLab);
+
+		const ways = el('div', 'dolitalk-statuslist dolitalk-ways');
+		ways.setAttribute('role', 'radiogroup');
+		ways.setAttribute('aria-label', t('DoliTalkGroupWho'));
+		form.appendChild(el('span', 'dolitalk-setrow dolitalk-fieldlabel', t('DoliTalkGroupWho')));
+		[['pick', 'fa-user-check', 'DoliTalkGroupWayPick'], ['usergroup', 'fa-sitemap', 'DoliTalkGroupWayUsergroup']].forEach(([v, ic, key], i) => {
+			const lab = el('label', 'dolitalk-statusrow');
+			const r = el('input');
+			r.type = 'radio';
+			r.name = 'dolitalk-way';
+			r.value = v;
+			r.checked = i === 0;
+			lab.appendChild(r);
+			const ico = icon(ic);
+			ico.classList.add('dolitalk-wayicon');
+			lab.appendChild(ico);
+			const txt = el('span', 'dolitalk-statuslabel');
+			txt.appendChild(el('strong', '', t(key)));
+			txt.appendChild(el('span', 'opacitymedium', t(key + 'Help')));
+			lab.appendChild(txt);
+			ways.appendChild(lab);
+		});
+		form.appendChild(ways);
+
+		const selected = new Set();
+		const pickBox = el('div', 'dolitalk-pickbox');
+		pickBox.appendChild(colleaguePicker(selected, new Set(), () => sync()));
+		form.appendChild(pickBox);
+
+		// Groups of users: a short list filtered by typing, one chosen
+		const ugBox = el('div', 'dolitalk-pickbox');
+		ugBox.hidden = true;
+		const ugField = el('input', 'dolitalk-search');
+		ugField.type = 'search';
+		ugField.placeholder = t('DoliTalkSearchUsergroup');
+		ugField.setAttribute('aria-label', t('DoliTalkSearchUsergroup'));
+		ugField.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+			}
+		});
+		const ugList = el('div', 'dolitalk-picklist');
+		ugList.setAttribute('role', 'radiogroup');
+		ugBox.appendChild(ugField);
+		ugBox.appendChild(ugList);
+		form.appendChild(ugBox);
+		let usergroups = null;
+		let ugChosen = 0;
+		const drawUg = () => {
+			ugList.textContent = '';
+			if (!usergroups) {
+				ugList.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
+				return;
+			}
+			const q = ugField.value.trim().toLowerCase();
+			const rows = usergroups.filter(g => !q || g.label.toLowerCase().includes(q));
+			if (!rows.length) {
+				ugList.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoUsergroup')));
+				return;
+			}
+			rows.forEach(g => {
+				const lab = el('label', 'dolitalk-pickrow' + (g.count ? '' : ' dolitalk-row-gone'));
+				const r = el('input');
+				r.type = 'radio';
+				r.name = 'dolitalk-usergroup';
+				r.value = String(g.id);
+				r.checked = ugChosen === g.id;
+				// Nobody in it may use the messaging: nothing to follow
+				r.disabled = !g.count;
+				r.addEventListener('change', () => {
+					ugChosen = g.id;
+					if (!name.value.trim()) {
+						name.value = g.label;
+					}
+					sync();
+				});
+				lab.appendChild(r);
+				const mid = el('span', 'dolitalk-rowmain');
+				mid.appendChild(el('span', 'dolitalk-rowname', g.label));
+				mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', g.count ? t('DoliTalkUsergroupCount', g.count) : t('DoliTalkUsergroupNobody')));
+				lab.appendChild(mid);
+				ugList.appendChild(lab);
+			});
+		};
+		ugField.addEventListener('input', drawUg);
+
+		const create = el('button', 'dolitalk-btn dolitalk-btn-primary', t('DoliTalkCreateGroup'));
+		create.type = 'submit';
+		form.appendChild(screenFooter(t('DoliTalkCancel'), create));
+		const way = () => (form.querySelector('input[name="dolitalk-way"]:checked') || {}).value || 'pick';
+		const sync = () => {
+			const w = way();
+			pickBox.hidden = w !== 'pick';
+			ugBox.hidden = w !== 'usergroup';
+			create.disabled = !name.value.trim() || (w === 'pick' ? !selected.size : !ugChosen);
+		};
+		ways.addEventListener('change', async () => {
+			sync();
+			if (way() === 'usergroup' && !usergroups) {
+				drawUg();
+				try {
+					usergroups = (await call('usergroups')).usergroups || [];
+				} catch (e) {
+					usergroups = [];
+					fail(e);
+				}
+				drawUg();
+			}
+		});
+		name.addEventListener('input', sync);
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			if (create.disabled) {
+				return;
+			}
+			create.disabled = true;
+			const w = way();
+			try {
+				const r = await call('groupnew', { label: name.value.trim(), users: w === 'pick' ? Array.from(selected).join(',') : '', usergroup: w === 'usergroup' ? ugChosen : 0 }, true);
+				await refreshSummary(false).catch(() => {});
+				openConv(convFor(parseInt(r.c, 10) || 0, 0));
+			} catch (err) {
+				fail(err);
+				sync();
+			}
+		});
+		sync();
+		side.appendChild(form);
+		name.focus();
+	}
+
+	/** Screen of a group: name, link, members and what the user may do. Never its messages. */
+	function renderGroup() {
+		const side = ui.side;
+		const box = el('div', 'dolitalk-statusform dolitalk-groupscreen');
+		side.appendChild(box);
+		const g = S.group.info;
+		const entry = summaryEntry(S.group.id);
+		if (!g) {
+			if (entry && entry.left) {
+				// Left by himself: he may come back (not into an archived group)
+				box.appendChild(groupHead(entry.label, false));
+				box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t(entry.archived ? 'DoliTalkGroupLeftArchived' : 'DoliTalkGroupLeftText')));
+				let join = null;
+				if (!entry.archived) {
+					join = el('button', 'dolitalk-btn dolitalk-btn-primary', t('DoliTalkGroupJoin'));
+					join.type = 'button';
+					join.addEventListener('click', async () => {
+						join.disabled = true;
+						if (await groupAct('groupjoin')) {
+							openConv(convFor(S.group.id, 0));
+						} else {
+							join.disabled = false;
+						}
+					});
+				}
+				box.appendChild(screenFooter(t('DoliTalkBack'), join));
+			} else {
+				box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
+			}
+			return;
+		}
+		const mine = g.me;
+		const editable = mine.manage && !g.archived;
+		box.appendChild(groupHead(g.label, editable));
+		if (g.usergroup) {
+			const p = el('p', 'dolitalk-sethelp dolitalk-linked');
+			p.appendChild(icon('fa-sitemap'));
+			p.appendChild(el('span', '', t('DoliTalkGroupLinked', g.usergroup.label)));
+			box.appendChild(p);
+		}
+		if (g.archived) {
+			box.appendChild(el('p', 'dolitalk-sethelp dolitalk-archivednote', t('DoliTalkGroupArchivedNote')));
+		}
+		if (!mine.member) {
+			box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkGroupManagerNote')));
+		}
+
+		// Actions of an administrator of the group (or of a manager)
+		if (mine.manage) {
+			const acts = el('div', 'dolitalk-setacts');
+			if (!g.archived) {
+				const add = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+				add.type = 'button';
+				add.appendChild(icon('fa-user-plus'));
+				add.appendChild(el('span', '', t('DoliTalkGroupAdd')));
+				add.addEventListener('click', () => {
+					addBox.hidden = !addBox.hidden;
+					if (!addBox.hidden && addBox.firstChild && addBox.firstChild.focusField) {
+						addBox.firstChild.focusField();
+					}
+				});
+				acts.appendChild(add);
+			}
+			const arch = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+			arch.type = 'button';
+			arch.appendChild(icon(g.archived ? 'fa-box-open' : 'fa-archive'));
+			arch.appendChild(el('span', '', t(g.archived ? 'DoliTalkGroupUnarchive' : 'DoliTalkGroupArchive')));
+			arch.addEventListener('click', async () => {
+				if (!g.archived && !(await ask(t('DoliTalkGroupArchiveConfirm', g.label), t('DoliTalkGroupArchive')))) {
+					return;
+				}
+				groupAct('grouparchive', { on: g.archived ? 0 : 1 });
+			});
+			acts.appendChild(arch);
+			box.appendChild(acts);
+		}
+		// Adding members: the picker, the members already there left out
+		const addBox = el('div', 'dolitalk-pickbox dolitalk-addbox');
+		addBox.hidden = true;
+		if (editable) {
+			const picked = new Set();
+			const addNow = el('button', 'dolitalk-btn dolitalk-btn-primary dolitalk-btn-small', t('DoliTalkGroupAddPicked'));
+			addNow.type = 'button';
+			addNow.disabled = true;
+			addBox.appendChild(colleaguePicker(picked, new Set(g.members.map(m => m.id).concat([me])), () => {
+				addNow.disabled = !picked.size;
+			}));
+			const row = el('div', 'dolitalk-setacts dolitalk-setacts-end');
+			row.appendChild(addNow);
+			addBox.appendChild(row);
+			addNow.addEventListener('click', async () => {
+				addNow.disabled = true;
+				await groupAct('groupadd', { users: Array.from(picked).join(',') });
+			});
+			box.appendChild(addBox);
+		}
+
+		box.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkGroupMembers', g.members.length)));
+		const list = el('div', 'dolitalk-memberlist');
+		const sorted = g.members.slice().sort((a, b) => ((a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1)) || person(a.id).name.localeCompare(person(b.id).name));
+		sorted.forEach(m => list.appendChild(memberRow(g, m)));
+		box.appendChild(list);
+
+		// Leave (on the left, it is his own choice), open the conversation (on the right)
+		const foot = el('div', 'dolitalk-footer');
+		if (mine.member) {
+			const leave = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-leave');
+			leave.type = 'button';
+			leave.appendChild(icon('fa-sign-out-alt'));
+			leave.appendChild(el('span', '', t('DoliTalkGroupLeave')));
+			leave.addEventListener('click', async () => {
+				const text = t(g.usergroup ? 'DoliTalkGroupLeaveConfirmLinked' : 'DoliTalkGroupLeaveConfirm', g.label);
+				if (await ask(text, t('DoliTalkGroupLeave'))) {
+					const conv = convById(g.id);
+					if (await groupAct('groupleave') && S.tab === 'group') {
+						if (conv) {
+							conv.loaded = false;
+						}
+						selectTab(S.listTab);
+					}
+				}
+			});
+			foot.appendChild(leave);
+			const open = el('button', 'dolitalk-btn dolitalk-btn-primary', t('DoliTalkGroupOpen'));
+			open.type = 'button';
+			open.addEventListener('click', () => openConv(convFor(g.id, 0)));
+			foot.appendChild(open);
+		} else {
+			const back = el('button', 'dolitalk-btn dolitalk-btn-secondary', t('DoliTalkBack'));
+			back.type = 'button';
+			back.addEventListener('click', () => screenBack());
+			foot.appendChild(back);
+		}
+		box.appendChild(foot);
+	}
+	/** Picture and name of a group, the name changed in place by its administrators */
+	function groupHead(label, editable) {
+		const head = el('div', 'dolitalk-grouphead');
+		head.appendChild(groupPhoto());
+		const name = el('strong', 'dolitalk-groupname', label);
+		head.appendChild(name);
+		if (editable) {
+			const pen = toolButton('', 'far fa-edit', t('DoliTalkGroupRename'), 'rename');
+			pen.addEventListener('click', () => {
+				const input = el('input', 'dolitalk-search dolitalk-renamefield');
+				input.type = 'text';
+				input.maxLength = 100;
+				input.value = label;
+				input.setAttribute('aria-label', t('DoliTalkGroupName'));
+				let done = false;
+				const finish = async (keep) => {
+					if (done) {
+						return;
+					}
+					done = true;
+					const v = input.value.trim();
+					if (keep && v && v !== label) {
+						await groupAct('grouprename', { label: v });
+					} else {
+						renderSide();
+					}
+				};
+				input.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter') {
+						e.preventDefault();
+						finish(true);
+					} else if (e.key === 'Escape') {
+						// Gives up the change only: the panel stays open
+						e.stopPropagation();
+						finish(false);
+					}
+				});
+				input.addEventListener('keyup', (e) => {
+					if (e.key === 'Escape') {
+						e.stopPropagation();
+					}
+				});
+				input.addEventListener('blur', () => finish(true));
+				name.replaceWith(input);
+				pen.hidden = true;
+				input.focus();
+				input.select();
+			});
+			head.appendChild(pen);
+		}
+		return head;
+	}
+	/** A member of the group: portrait, status, role, and the tools of an administrator */
+	function memberRow(g, m) {
+		const p = person(m.id);
+		const row = el('div', 'dolitalk-memberrow' + (m.gone ? ' dolitalk-row-gone' : ''));
+		row.appendChild(photoWithDot(p.photo, m.id));
+		const mid = el('span', 'dolitalk-rowmain');
+		mid.appendChild(el('span', 'dolitalk-rowname', m.id === me ? t('DoliTalkMeInList', p.name) : p.name));
+		const sub = [];
+		if (m.gone) {
+			sub.push(t('DoliTalkMemberGone'));
+		} else if (m.source === 'usergroup' && g.usergroup) {
+			sub.push(t('DoliTalkMemberByUsergroup', g.usergroup.label));
+		}
+		if (sub.length) {
+			mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', sub.join(' · ')));
+		}
+		row.appendChild(mid);
+		if (m.role === 'admin') {
+			row.appendChild(el('span', 'dolitalk-tag dolitalk-tag-admin', t('DoliTalkGroupAdmin')));
+		}
+		if (g.me.manage && !g.archived && m.id !== me) {
+			const tools = el('span', 'dolitalk-membertools');
+			const admin = m.role === 'admin';
+			const role = toolButton('', admin ? 'fas fa-user' : 'fas fa-user-shield', t(admin ? 'DoliTalkGroupUnsetAdmin' : 'DoliTalkGroupSetAdmin', p.name), 'role');
+			role.addEventListener('click', () => groupAct('grouprole', { u: m.id, role: admin ? 'member' : 'admin' }));
+			tools.appendChild(role);
+			const out = toolButton('dolitalk-tool-danger', 'fas fa-user-minus', t('DoliTalkGroupRemove', p.name), 'remove');
+			out.addEventListener('click', async () => {
+				const text = t(m.source === 'usergroup' && g.usergroup ? 'DoliTalkGroupRemoveConfirmLinked' : 'DoliTalkGroupRemoveConfirm', p.name, g.label);
+				if (await ask(text, t('DoliTalkGroupRemoveShort'))) {
+					groupAct('groupremove', { u: m.id });
+				}
+			});
+			tools.appendChild(out);
+			row.appendChild(tools);
+		}
+		return row;
+	}
+
+	/** All the groups of the entity, for the users with the right « Manage all the groups » */
+	async function renderGroupsAll() {
+		const side = ui.side;
+		const box = el('div', 'dolitalk-statusform');
+		box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkAllGroupsHelp')));
+		const rows = el('div', 'dolitalk-rows');
+		rows.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkLoading')));
+		box.appendChild(rows);
+		box.appendChild(screenFooter(t('DoliTalkBack'), null));
+		side.appendChild(box);
+		let list;
+		try {
+			list = (await call('groupsall')).groups || [];
+		} catch (e) {
+			fail(e);
+			return;
+		}
+		if (S.tab !== 'groupsall' || !rows.isConnected) {
+			return;
+		}
+		rows.textContent = '';
+		if (!list.length) {
+			rows.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoGroup')));
+			return;
+		}
+		list.forEach(g => {
+			const b = rowButton(g.archived ? ' dolitalk-row-gone' : '', { 'data-group': String(g.id) });
+			b.appendChild(groupPhoto());
+			const mid = el('span', 'dolitalk-rowmain');
+			mid.appendChild(el('span', 'dolitalk-rowname', g.label));
+			const sub = [t('DoliTalkMembersCount', g.members)];
+			if (g.usergroup) {
+				sub.push(g.usergroup);
+			}
+			if (g.mine) {
+				sub.push(t('DoliTalkYouAreMember'));
+			}
+			mid.appendChild(el('span', 'dolitalk-rowtext opacitymedium', sub.join(' · ')));
+			b.appendChild(mid);
+			if (g.archived) {
+				b.appendChild(el('span', 'dolitalk-tag', t('DoliTalkArchived')));
+			}
+			rows.appendChild(b);
+		});
+	}
+
 	/** Writing to a colleague who is busy or on leave: he will read later */
 	function renderNotice() {
 		if (!ui) {
@@ -1551,10 +2227,13 @@
 		const statusBtn = el('button', 'dolitalk-hbtn dolitalk-statusbtn');
 		statusBtn.type = 'button';
 		const mute = iconButton('dolitalk-hbtn dolitalk-mute', 'fa-bell', t('DoliTalkMute'));
+		// Group: its members, its name, leave it
+		const members = iconButton('dolitalk-hbtn dolitalk-membersbtn', 'fa-users', t('DoliTalkGroupInfo'));
+		members.hidden = true;
 		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
 		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
 		const close = iconButton('dolitalk-hbtn', 'fa-times', t('DoliTalkClose'));
-		[back, headAvatar, titleBox, statusBtn, mute, settings, wide, close].forEach(n => head.appendChild(n));
+		[back, headAvatar, titleBox, statusBtn, members, mute, settings, wide, close].forEach(n => head.appendChild(n));
 		// The open panel is moved by its header (§5.7)
 		head.tabIndex = 0;
 		head.setAttribute('aria-roledescription', t('DoliTalkPanelHeader'));
@@ -1630,7 +2309,8 @@
 		document.body.appendChild(menu);
 
 		const dialog = el('dialog', 'dolitalk-dialog');
-		dialog.appendChild(el('p', '', t('DoliTalkConfirmErase')));
+		const dialogText = el('p', '', t('DoliTalkConfirmErase'));
+		dialog.appendChild(dialogText);
 		const actions = el('div', 'dolitalk-dialog-actions');
 		const cancel = el('button', 'dolitalk-btn dolitalk-btn-secondary', t('DoliTalkCancel'));
 		cancel.type = 'button';
@@ -1650,7 +2330,12 @@
 			toggle();
 		});
 		close.addEventListener('click', () => toggle(false));
-		back.addEventListener('click', () => showList());
+		back.addEventListener('click', () => (isScreen(S.tab) ? screenBack() : showList()));
+		members.addEventListener('click', () => {
+			if (S.conv && S.conv.kind === 'group' && S.conv.id) {
+				openGroup(S.conv.id, 'conv');
+			}
+		});
 		settings.addEventListener('click', () => selectTab(S.tab === 'settings' ? S.listTab : 'settings'));
 		statusBtn.addEventListener('click', () => selectTab(S.tab === 'status' ? S.listTab : 'status'));
 		// « Enlarge »: a shortcut between his usual size and a large one, where the panel is
@@ -1743,7 +2428,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, mute, wide, tabs, body, side, view, list, typing, gone, notice, form, input, send, dialog, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, tabs, body, side, view, list, typing, gone, notice, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -1803,11 +2488,11 @@
 	}
 	function selectTab(id) {
 		const tab = tabList().find(x => x.id === id);
-		if (!tab && id !== 'settings' && id !== 'status') {
+		if (!tab && !isScreen(id)) {
 			return;
 		}
 		S.tab = id;
-		if (id !== 'settings' && id !== 'status') {
+		if (!isScreen(id)) {
 			local(store + '-tab', '', id);
 		}
 		if (id === 'talks' || id === 'people') {
@@ -1852,6 +2537,12 @@
 			renderSettings();
 		} else if (id === 'status') {
 			renderStatus();
+		} else if (id === 'group') {
+			renderGroup();
+		} else if (id === 'groupnew') {
+			renderGroupNew();
+		} else if (id === 'groupsall') {
+			renderGroupsAll();
 		} else if (id === 'people') {
 			const field = el('input', 'dolitalk-search');
 			field.type = 'search';
@@ -1883,40 +2574,92 @@
 			return;
 		}
 		box.textContent = '';
-		if (S.summaryLoaded && !S.summary.length) {
+		// Groups: make one, or see all of them (right « Manage all the groups »)
+		if (can.groupsCreate || can.groupsManage) {
+			const bar = el('div', 'dolitalk-talksbar');
+			if (can.groupsCreate) {
+				const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+				b.type = 'button';
+				b.setAttribute('data-side-act', 'groupnew');
+				b.appendChild(icon('fa-plus'));
+				b.appendChild(el('span', '', t('DoliTalkNewGroup')));
+				bar.appendChild(b);
+			}
+			if (can.groupsManage) {
+				const b = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small');
+				b.type = 'button';
+				b.setAttribute('data-side-act', 'groupsall');
+				b.appendChild(icon('fa-users-cog'));
+				b.appendChild(el('span', '', t('DoliTalkAllGroups')));
+				bar.appendChild(b);
+			}
+			box.appendChild(bar);
+		}
+		const active = S.summary.filter(c => !c.archived && !c.left);
+		const old = S.summary.filter(c => c.archived || c.left);
+		if (S.summaryLoaded && !active.length && !old.length) {
 			box.appendChild(el('p', 'dolitalk-empty opacitymedium', t('DoliTalkNoTalks')));
 			return;
 		}
 		// Unread first, then the most recent
-		const list = S.summary.slice().sort((a, b) => ((b.unread > 0) - (a.unread > 0)) || (b.last.id - a.last.id));
-		list.forEach(c => {
-			const who = person(c.with);
-			const b = rowButton((c.unread > 0 ? ' dolitalk-unread' : '') + (S.conv && S.conv.id === c.id ? ' dolitalk-row-on' : '') + (c.gone ? ' dolitalk-row-gone' : ''), { 'data-conv': String(c.id) });
-			b.appendChild(c.type === 'direct' ? photoWithDot(who.photo, c.with) : photo(''));
-			const mid = el('span', 'dolitalk-rowmain');
-			const top = el('span', 'dolitalk-rowtop');
-			top.appendChild(el('span', 'dolitalk-rowname', c.type === 'group' ? c.label : who.name));
-			top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(c.last.at)));
-			const preview = el('span', 'dolitalk-rowtext opacitymedium');
-			if (c.last.deleted) {
-				preview.textContent = t('DoliTalkRemoved');
-			} else {
-				preview.textContent = (c.last.u === me ? t('DoliTalkYou') + ' : ' : '') + c.last.text;
-			}
-			mid.appendChild(top);
-			mid.appendChild(preview);
-			b.appendChild(mid);
-			if (c.muted) {
-				const mu = icon('fa-bell-slash');
-				mu.classList.add('opacitymedium');
-				mu.title = t('DoliTalkMuted');
-				b.appendChild(mu);
-			}
-			if (c.unread > 0) {
-				b.appendChild(el('span', 'dolitalk-count' + (c.muted ? ' dolitalk-count-muted' : ''), c.unread > 99 ? '99+' : String(c.unread)));
-			}
-			box.appendChild(b);
-		});
+		const byDate = (a, b) => (b.last.at - a.last.at) || (b.id - a.id);
+		active.slice().sort((a, b) => ((b.unread > 0) - (a.unread > 0)) || byDate(a, b)).forEach(c => box.appendChild(talkRow(c)));
+		// Archived groups and the ones he left: read only or to join again, folded at the bottom
+		if (old.length) {
+			const more = el('details', 'dolitalk-oldtalks');
+			more.open = S.oldTalksOpen;
+			more.addEventListener('toggle', () => {
+				S.oldTalksOpen = more.open;
+			});
+			more.appendChild(el('summary', 'opacitymedium', t('DoliTalkOldTalks', old.length)));
+			old.slice().sort(byDate).forEach(c => more.appendChild(talkRow(c)));
+			box.appendChild(more);
+		}
+	}
+	/** Round picture of a group */
+	function groupPhoto() {
+		const ph = el('span', 'dolitalk-photo dolitalk-photo-icon');
+		ph.appendChild(icon('fa-users'));
+		return ph;
+	}
+	/** A row of the list « Conversations » */
+	function talkRow(c) {
+		const who = person(c.with);
+		// A group left: its screen (« Join »), never its messages
+		const attrs = c.left ? { 'data-group': String(c.id) } : { 'data-conv': String(c.id) };
+		const b = rowButton((c.unread > 0 ? ' dolitalk-unread' : '') + (S.conv && S.conv.id === c.id ? ' dolitalk-row-on' : '') + (c.gone || c.left ? ' dolitalk-row-gone' : ''), attrs);
+		b.appendChild(c.type === 'direct' ? photoWithDot(who.photo, c.with) : groupPhoto());
+		const mid = el('span', 'dolitalk-rowmain');
+		const top = el('span', 'dolitalk-rowtop');
+		top.appendChild(el('span', 'dolitalk-rowname', c.type === 'group' ? c.label : who.name));
+		top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(c.last.at)));
+		const preview = el('span', 'dolitalk-rowtext opacitymedium');
+		if (c.left) {
+			preview.textContent = t('DoliTalkGroupLeftShort');
+		} else if (!c.last.id) {
+			preview.textContent = t('DoliTalkGroupNoMessage');
+		} else if (c.last.deleted) {
+			preview.textContent = t('DoliTalkRemoved');
+		} else {
+			const author = c.last.u === me ? t('DoliTalkYou') : (c.type === 'group' ? person(c.last.u).name.split(' ')[0] : '');
+			preview.textContent = (author ? author + ' : ' : '') + c.last.text;
+		}
+		mid.appendChild(top);
+		mid.appendChild(preview);
+		b.appendChild(mid);
+		if (c.archived) {
+			b.appendChild(el('span', 'dolitalk-tag', t('DoliTalkArchived')));
+		}
+		if (c.muted) {
+			const mu = icon('fa-bell-slash');
+			mu.classList.add('opacitymedium');
+			mu.title = t('DoliTalkMuted');
+			b.appendChild(mu);
+		}
+		if (c.unread > 0) {
+			b.appendChild(el('span', 'dolitalk-count' + (c.muted ? ' dolitalk-count-muted' : ''), c.unread > 99 ? '99+' : String(c.unread)));
+		}
+		return b;
 	}
 	async function searchColleagues(text) {
 		S.search = String(text || '').trim();
@@ -1957,8 +2700,18 @@
 		});
 	}
 	function onSideClick(e) {
+		const act = e.target.closest('[data-side-act]');
+		if (act) {
+			selectTab(act.getAttribute('data-side-act'));
+			return;
+		}
 		const b = e.target.closest('.dolitalk-row');
 		if (!b) {
+			return;
+		}
+		const g = parseInt(b.getAttribute('data-group'), 10) || 0;
+		if (g) {
+			openGroup(g, S.tab === 'groupsall' ? 'groupsall' : 'talks');
 			return;
 		}
 		const c = parseInt(b.getAttribute('data-conv'), 10) || 0;
@@ -2048,7 +2801,7 @@
 			return;
 		}
 		const small = window.innerWidth <= SMALL;
-		const inConv = !!S.conv && S.tab !== 'settings' && S.tab !== 'status' && !S.extraTabs.some(x => x.id === S.tab);
+		const inConv = !!S.conv && !isScreen(S.tab) && !S.extraTabs.some(x => x.id === S.tab);
 		// Two columns (list and conversation) as soon as the panel is wide enough: S.wide follows its size
 		S.wide = twoColumns();
 		// The thread of the card is a tab of its own, with nothing to choose beside it: always one column (John)
@@ -2056,7 +2809,7 @@
 		ui.panel.classList.toggle('dolitalk-wide', wide);
 		ui.panel.classList.toggle('dolitalk-in-conv', inConv);
 		ui.view.hidden = !inConv && !wide;
-		ui.side.hidden = inConv && !wide && S.tab !== 'settings' && S.tab !== 'status';
+		ui.side.hidden = inConv && !wide && !isScreen(S.tab);
 		if (wide && !S.conv) {
 			ui.view.hidden = true;
 		}
@@ -2078,11 +2831,16 @@
 		}
 		const conv = S.conv;
 		const inConv = !!conv && ui.panel.classList.contains('dolitalk-in-conv');
-		ui.back.hidden = !inConv || S.wide || S.tab === 'card';
-		ui.title.textContent = inConv ? titleOf(conv) : (S.tab === 'settings' ? t('DoliTalkSettings') : S.tab === 'status' ? t('DoliTalkMyStatus') : 'DoliTalk');
-		// Status of the colleague of a direct conversation under his name
+		// Back: from a conversation to its list (narrow panel), from the screens of the groups to where they came from
+		const groupScreen = S.tab === 'group' || S.tab === 'groupnew' || S.tab === 'groupsall';
+		ui.back.hidden = groupScreen ? false : (!inConv || S.wide || S.tab === 'card');
+		ui.title.textContent = inConv ? titleOf(conv) : screenTitle();
+		// Status of the colleague of a direct conversation under his name; a group says it is one (archived or not)
 		const st = inConv && conv.kind === 'direct' ? presenceOf(conv.with) : null;
-		const sub = st ? statusText(st) : (inConv && conv.kind === 'object' && conv.label ? t('DoliTalkThread') : '');
+		let sub = st ? statusText(st) : (inConv && conv.kind === 'object' && conv.label ? t('DoliTalkThread') : '');
+		if (inConv && conv.kind === 'group') {
+			sub = t('DoliTalkGroup') + (conv.archived ? ' · ' + t('DoliTalkArchived') : '');
+		}
 		ui.subtitle.hidden = !sub;
 		ui.subtitle.textContent = sub;
 		ui.head.classList.toggle('dolitalk-head-conv', inConv);
@@ -2099,6 +2857,7 @@
 			}
 		}
 		ui.statusBtn.hidden = inConv;
+		ui.members.hidden = !(inConv && conv.kind === 'group' && conv.id > 0);
 		// The field says who will receive what is typed
 		ui.input.placeholder = inConv ? (conv.kind === 'object' ? t('DoliTalkWriteOn', titleOf(conv)) : t('DoliTalkWriteTo', titleOf(conv))) : t('DoliTalkWrite');
 		ui.input.setAttribute('aria-label', ui.input.placeholder);
@@ -2539,7 +3298,7 @@
 			ui.button.focus();
 			return;
 		}
-		if (!S.tab || S.tab === 'settings' || S.tab === 'status' || !tabList().some(x => x.id === S.tab)) {
+		if (!S.tab || isScreen(S.tab) || !tabList().some(x => x.id === S.tab)) {
 			S.tab = defaultTab();
 		}
 		if (S.tab === 'card') {
@@ -2571,7 +3330,7 @@
 			ui.button.setAttribute('aria-expanded', 'true');
 			renderHeads(false);
 		}
-		if (conv !== S.card && S.tab === 'card') {
+		if (conv !== S.card && (S.tab === 'card' || isScreen(S.tab))) {
 			S.tab = S.listTab;
 		}
 		S.conv = conv;
@@ -2608,8 +3367,11 @@
 	function renderCompose() {
 		const conv = S.conv;
 		const gone = !!conv && conv.gone;
-		ui.gone.hidden = !gone;
-		ui.form.hidden = gone;
+		// Archived group: read only, the same place says why
+		const archived = !!conv && conv.archived;
+		ui.gone.textContent = archived ? t('DoliTalkGroupArchivedNote') : t('DoliTalkGone');
+		ui.gone.hidden = !gone && !archived;
+		ui.form.hidden = gone || archived;
 		renderNotice();
 	}
 	function renderCounts() {
@@ -2654,6 +3416,8 @@
 		let txt;
 		if (conv.kind === 'object') {
 			txt = empty ? t('DoliTalkEmpty') : t('DoliTalkIntroThread');
+		} else if (conv.kind === 'group') {
+			txt = empty ? t('DoliTalkFirstGroupMessage', titleOf(conv)) : t('DoliTalkIntroGroup', titleOf(conv));
 		} else {
 			txt = empty ? t('DoliTalkFirstMessage', titleOf(conv)) : t('DoliTalkIntroDirect', titleOf(conv));
 		}
@@ -2708,7 +3472,7 @@
 				}
 			}
 			row.appendChild(bubble);
-			if (mine && !m.deleted) {
+			if (mine && !m.deleted && !conv.archived) {
 				// Small floating bar on the top corner of the bubble: on hover or focus with a mouse, from the « ⋯ »
 				// button on a touch screen. Buttons « low emphasis » of Dolibarr, outlined icons.
 				bubble.classList.add('dolitalk-hastools');
@@ -2828,8 +3592,10 @@
 		if (act === 'change') {
 			startChange(row, id);
 		} else if (act === 'erase') {
-			ui.confirm.onclick = async () => {
-				ui.dialog.close();
+			ask(t('DoliTalkConfirmErase'), t('DoliTalkErase')).then(async (yes) => {
+				if (!yes) {
+					return;
+				}
 				try {
 					const r = await call('erase', Object.assign(target(conv), { msg: id }), true);
 					take(conv, r);
@@ -2837,9 +3603,7 @@
 				} catch (err) {
 					fail(err);
 				}
-			};
-			ui.dialog.showModal();
-			ui.confirm.focus();
+			});
 		}
 	}
 	function startChange(row, id) {
@@ -3088,7 +3852,7 @@
 	 * @returns {boolean} False when refused (bad or taken id)
 	 */
 	function addTab(tab) {
-		if (!tab || !/^[a-z0-9_-]{1,32}$/.test(String(tab.id)) || typeof tab.render !== 'function' || ['card', 'talks', 'people', 'settings'].includes(tab.id) || S.extraTabs.some(x => x.id === tab.id)) {
+		if (!tab || !/^[a-z0-9_-]{1,32}$/.test(String(tab.id)) || typeof tab.render !== 'function' || ['card', 'talks', 'people'].concat(SCREENS).includes(tab.id) || S.extraTabs.some(x => x.id === tab.id)) {
 			return false;
 		}
 		S.extraTabs.push({ id: tab.id, label: String(tab.label || tab.id), icon: tab.icon || 'fa-circle', count: typeof tab.count === 'function' ? tab.count : () => 0, render: tab.render });

@@ -23,6 +23,7 @@ CREATE TABLE llx_talk_member(
 	source varchar(16) DEFAULT 'manual' NOT NULL,
 	date_join datetime NOT NULL,
 	date_left datetime DEFAULT NULL,
+	left_reason varchar(16) DEFAULT NULL,
 	fk_last_read integer DEFAULT 0 NOT NULL,
 	muted smallint DEFAULT 0 NOT NULL,
 	following smallint DEFAULT 0 NOT NULL

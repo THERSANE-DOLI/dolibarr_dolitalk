@@ -102,6 +102,10 @@ abstract class DoliTalkTestCase extends TestCase
 		$this->db->query("DELETE FROM ".$p."holiday WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."user_param WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."user_rights WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%')");
+		// Groups of users of the tests (lot T3)
+		$this->db->query("DELETE FROM ".$p."usergroup_user WHERE fk_user IN (SELECT rowid FROM ".$p."user WHERE login LIKE 'dttest%') OR fk_usergroup IN (SELECT rowid FROM ".$p."usergroup WHERE nom LIKE 'dttest%')");
+		$this->db->query("DELETE FROM ".$p."usergroup_rights WHERE fk_usergroup IN (SELECT rowid FROM ".$p."usergroup WHERE nom LIKE 'dttest%')");
+		$this->db->query("DELETE FROM ".$p."usergroup WHERE nom LIKE 'dttest%'");
 		$this->db->query("DELETE FROM ".$p."user WHERE login LIKE 'dttest%'");
 		$this->db->query("DELETE FROM ".$p."talk_conversation WHERE type = 'object' AND elementtype = 'societe' AND fk_element IN (SELECT rowid FROM ".$p."societe WHERE nom LIKE 'dttest%')");
 		$this->db->query("DELETE FROM ".$p."societe WHERE nom LIKE 'dttest%'");
