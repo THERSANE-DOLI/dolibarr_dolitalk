@@ -36,7 +36,9 @@
  * GET  action=related&<thread>                         threads of the objects linked to this card (each one checked)
  * GET  action=calljoin&c=&call=                        address of the room for this user (signed token of the service)
  * POST action=react&<target>&msg=&r=&token=            his reaction to a message (r: like, love, laugh, wow, sad, thanks, '')
- * GET  action=file&<target>&file=[&thumb=1]            a file of the conversation (images shown, other files downloaded)
+ * GET  action=file&<target>&file=[&thumb=1|inline=1]   a file of the conversation (images shown, other files downloaded,
+ *                                                      a PDF shown with inline=1)
+ * GET  action=viewers&<target>&file=                   viewers of other modules for a file (hook dolitalkFileViewers)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
  * POST action=read&<target>&msg=&token=                read up to this message
  * POST action=mute&c=&on=&token=                       mute a conversation or not
@@ -47,6 +49,7 @@
  * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
+ * GET  action=photo&u=&v=                              photo of a user, small size (any user of the entity, like Dolibarr)
  * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
  * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
  * POST action=pairstart&token=                         QR code of pairing of a phone (session only): id, cells, address
@@ -130,6 +133,7 @@ if (!$res) {
 /**
  * @var Conf $conf
  * @var DoliDB $db
+ * @var HookManager $hookmanager
  * @var Translate $langs
  * @var User $user
  */
@@ -262,6 +266,26 @@ if ($action === 'status') {
 	}
 	$presence->ring($user);
 	dolitalkReply(array('me' => $presence->states(array((int) $user->id), true)[(int) $user->id]));
+}
+if ($action === 'photo') {
+	// Photo of a user for the pages of DoliTalk: a trusted device has no session for viewimage.php. Like Dolibarr (the
+	// photos of the users are shown to any connected user): users of this entity, images only, nothing else of the disk
+	$row = $db->getRow("SELECT rowid, photo FROM ".$db->prefix()."user WHERE rowid = ".((int) GETPOSTINT('u'))." AND entity IN (0, ".getEntity('user').")");
+	$path = $row ? DoliTalkMessage::photoFile((int) $row->rowid, (string) $row->photo) : '';
+	$type = $path !== '' ? DoliTalkMessage::PHOTO_TYPES[strtolower(pathinfo($path, PATHINFO_EXTENSION))] : '';
+	$info = $type !== '' ? @getimagesize($path) : false;
+	if (!$info || $info['mime'] !== $type) {
+		dolitalkReply(array('error' => 'not_found'), 404);
+	}
+	$db->close();
+	header('Content-Type: '.$type);
+	header('Content-Disposition: inline; filename="photo.'.strtolower(pathinfo($path, PATHINFO_EXTENSION)).'"');
+	header("Content-Security-Policy: default-src 'none'; sandbox");
+	// The address changes with the photo (v=time of the file)
+	header('Cache-Control: private, max-age=2592000');
+	header('Content-Length: '.((int) filesize($path)));
+	readfile($path);
+	exit;
 }
 if ($action === 'presence') {
 	if (!$canMessaging) {
@@ -718,15 +742,52 @@ switch ($action) {
 			dolitalkReply(array('error' => 'not_found'), 404);
 		}
 		$inline = (int) $file->is_image && in_array((string) $file->mimetype, DoliTalkFile::INLINE_TYPES, true);
+		// A PDF asked for the preview (inline=1, viewer of the browser when no other module shows it): a real PDF only
+		$pdf = !$thumb && GETPOSTINT('inline') > 0 && strtolower(pathinfo((string) $file->filename, PATHINFO_EXTENSION)) === 'pdf'
+			&& (string) file_get_contents($path, false, null, 0, 5) === '%PDF-';
 		$db->close();
-		header('Content-Type: '.($inline ? $file->mimetype : 'application/octet-stream'));
-		// Only images are shown; every other file is downloaded, and nothing sent here may run as a page
-		header('Content-Disposition: '.($inline ? 'inline' : 'attachment').'; filename="'.str_replace(array('"', "\r", "\n"), '', dol_sanitizeFileName($file->filename)).'"; filename*=UTF-8\'\''.rawurlencode($file->filename));
-		header("Content-Security-Policy: default-src 'none'; sandbox");
+		header('Content-Type: '.($inline ? $file->mimetype : ($pdf ? 'application/pdf' : 'application/octet-stream')));
+		// Only images and the PDF of the preview are shown; every other file is downloaded, nothing sent here may run
+		// as a page (the PDF viewer of the browser refuses a sandboxed document: no sandbox for it, scripts still off)
+		header('Content-Disposition: '.($inline || $pdf ? 'inline' : 'attachment').'; filename="'.str_replace(array('"', "\r", "\n"), '', dol_sanitizeFileName($file->filename)).'"; filename*=UTF-8\'\''.rawurlencode($file->filename));
+		header("Content-Security-Policy: default-src 'none'".($pdf ? "; frame-ancestors 'self'" : '; sandbox'));
 		header('Cache-Control: private, max-age=86400');
 		header('Content-Length: '.((int) filesize($path)));
 		readfile($path);
 		exit;
+	case 'viewers':
+		// Viewers of other modules for a file (hook dolitalkFileViewers): array('dolitalkFileViewers' => array(array(
+		// 'code' => ..., 'label' => ..., 'url' => '/relative?...'))), the first one opened. Only relative addresses of
+		// this site are kept. The module reads the file with DoliTalkFileAccess (read only, rights checked again).
+		// A trusted device has no session of Dolibarr: the pages of the other modules would not open, none offered.
+		$file = $isNew ? null : (new DoliTalkFile($db))->fetchFile((int) $conversation->rowid, GETPOSTINT('file'));
+		if (!$file) {
+			dolitalkReply(array('error' => 'not_found'), 404);
+		}
+		$viewers = array();
+		if (!$dolitalkDevice) {
+			require_once __DIR__.'/../class/dolitalkfileaccess.class.php';
+			$params = $element !== '' ? array('element' => $element, 'id' => GETPOSTINT('id'), 'key' => (string) GETPOST('key', 'alphanohtml')) : array('c' => (int) $conversation->rowid);
+			$params['file'] = (int) $file->rowid;
+			$hookmanager->initHooks(array('dolitalkfile'));
+			$parameters = array(
+				'params' => $params,
+				'file' => array('name' => (string) $file->filename, 'extension' => strtolower(pathinfo((string) $file->filename, PATHINFO_EXTENSION)), 'size' => (int) $file->filesize),
+			);
+			$hookAction = 'viewers';
+			$hookObject = null;
+			$hookmanager->executeHooks('dolitalkFileViewers', $parameters, $hookObject, $hookAction);
+			$found = isset($hookmanager->resArray['dolitalkFileViewers']) && is_array($hookmanager->resArray['dolitalkFileViewers']) ? $hookmanager->resArray['dolitalkFileViewers'] : array();
+			foreach ($found as $v) {
+				$u = is_array($v) && isset($v['url']) ? (string) $v['url'] : '';
+				if ($u === '' || $u[0] !== '/' || (isset($u[1]) && ($u[1] === '/' || $u[1] === '\\')) || preg_match('/[\r\n]/', $u) || empty($v['label'])) {
+					continue;
+				}
+				$viewers[] = array('code' => preg_replace('/[^a-z0-9_]/', '', (string) ($v['code'] ?? '')), 'label' => dol_trunc((string) $v['label'], 80), 'url' => $u);
+			}
+		}
+		dolitalkReply(array('viewers' => $viewers));
+		// no break
 	case 'change':
 	case 'erase':
 		if ($isNew) {

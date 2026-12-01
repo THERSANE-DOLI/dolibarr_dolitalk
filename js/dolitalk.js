@@ -21,7 +21,7 @@
  *   (directory, a click opens the direct conversation). Another module may add a tab (addTab, event dolitalk:tabs).
  * - Every call is checked by the server (ajax/talk.php): user, right, membership; thread of a card: its signed key.
  * - Text only: built with textContent, links http(s) made clickable, new lines kept by CSS. Never innerHTML for a text
- *   (the photos are made by Dolibarr on the server).
+ *   (the photos are made on the server).
  * - Real time (module Real time): events « talk » with numbers only (msg, edit, del, read, mute, typing), then the
  *   message is read again by the API. Without it: the open conversation every 20 s, the unread counts every 60 s
  *   (visible tab).
@@ -2326,7 +2326,7 @@
 		b.appendChild(i);
 		return b;
 	}
-	/** Photo made by Dolibarr on the server (Form::showphoto), never a text of a user */
+	/** Photo made on the server (DoliTalkMessage::people(), action=photo), never a text of a user */
 	function photo(html) {
 		const ph = el('span', 'dolitalk-photo');
 		if (html) {
@@ -4503,18 +4503,26 @@
 		}
 		return 'fa-file';
 	}
-	/** Files of a message: images as thumbnails (opened in a new tab), other files as cards to download */
+	/** Files of a message: images as thumbnails, other files as cards; a click shows them in the viewer (openFile) */
 	function filesOf(conv, files) {
 		const box = el('div', 'dolitalk-files');
 		const images = files.filter(f => f.image);
+		// A plain click opens the viewer, Ctrl or middle click keeps the link of the browser (new tab)
+		const plain = e => e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
 		if (images.length) {
 			const grid = el('div', 'dolitalk-images dolitalk-images-' + Math.min(images.length, 3));
-			images.forEach(f => {
+			images.forEach((f, i) => {
 				const a = el('a', 'dolitalk-image');
 				a.href = fileUrl(conv, f, false);
 				a.target = '_blank';
 				a.rel = 'noopener';
 				a.title = f.name;
+				a.addEventListener('click', (e) => {
+					if (plain(e)) {
+						e.preventDefault();
+						openFile(conv, images, i);
+					}
+				});
 				const img = el('img');
 				img.src = fileUrl(conv, f, true);
 				img.alt = f.name;
@@ -4532,21 +4540,194 @@
 			box.appendChild(grid);
 		}
 		files.filter(f => !f.image).forEach(f => {
-			const a = el('a', 'dolitalk-filecard');
-			a.href = fileUrl(conv, f, false);
-			a.setAttribute('download', f.name);
-			a.title = t('DoliTalkDownload', f.name);
+			const card = el('div', 'dolitalk-filecard');
+			const open = el('a', 'dolitalk-fileopen');
+			open.href = fileUrl(conv, f, false);
+			open.title = t('DoliTalkOpenFile', f.name);
 			const ic = icon(fileIcon(f));
 			ic.classList.add('dolitalk-fileicon');
-			a.appendChild(ic);
+			open.appendChild(ic);
 			const txt = el('span', 'dolitalk-filetxt');
 			txt.appendChild(el('span', 'dolitalk-filename', f.name));
 			txt.appendChild(el('span', 'dolitalk-filesize opacitymedium', sizeText(f.size)));
-			a.appendChild(txt);
-			a.appendChild(icon('fa-download'));
-			box.appendChild(a);
+			open.appendChild(txt);
+			const dl = el('a', 'dolitalk-filedl');
+			dl.href = fileUrl(conv, f, false);
+			dl.setAttribute('download', f.name);
+			dl.title = t('DoliTalkDownload', f.name);
+			dl.setAttribute('aria-label', dl.title);
+			dl.appendChild(icon('fa-download'));
+			open.addEventListener('click', (e) => {
+				if (plain(e)) {
+					e.preventDefault();
+					openFile(conv, [f], 0, () => dl.click());
+				}
+			});
+			card.appendChild(open);
+			card.appendChild(dl);
+			box.appendChild(card);
 		});
 		return box;
+	}
+
+	// ---------- Viewer of the files ----------
+
+	/** Viewers of other modules per file (hook dolitalkFileViewers), asked once */
+	const viewersCache = new Map();
+	function viewersOf(conv, f) {
+		const k = (conv.id || conv.element + conv.objectId) + ':' + f.id;
+		if (!viewersCache.has(k)) {
+			viewersCache.set(k, DEVICE ? Promise.resolve([]) : call('viewers', Object.assign(target(conv), { file: f.id }))
+				.then(r => r.viewers || [], () => []));
+		}
+		return viewersCache.get(k);
+	}
+	function isPdf(f) {
+		return /\.pdf$/i.test(String(f.name || ''));
+	}
+	/** Address of the file shown by the browser itself: an image, or a PDF asked inline */
+	function inlineUrl(conv, f) {
+		return fileUrl(conv, f, false) + (isPdf(f) ? '&inline=1' : '');
+	}
+	/**
+	 * Show a file over the page: the first viewer of another module (DocStudio...) when one answers, else the image,
+	 * else the PDF in the viewer of the browser; anything else goes to fallback (download)
+	 * @param {object}   conv     Conversation
+	 * @param {object[]} files    Files that the arrows go through (the images of the message)
+	 * @param {number}   index    File shown first
+	 * @param {Function} fallback Nothing can show the file
+	 */
+	async function openFile(conv, files, index, fallback) {
+		const f = files[index];
+		const viewers = await viewersOf(conv, f);
+		// On a phone, the browser often downloads a PDF instead of showing it in a page
+		const native = f.image || (isPdf(f) && !DEVICE);
+		if (!viewers.length && !native) {
+			if (fallback) {
+				fallback();
+			}
+			return;
+		}
+		const v = fileViewer();
+		v.show(conv, files, index, viewers);
+	}
+	let viewerUi = null;
+	function fileViewer() {
+		if (viewerUi) {
+			return viewerUi;
+		}
+		const dialog = el('dialog', 'dolitalk-viewer');
+		const bar = el('div', 'dolitalk-viewer-bar');
+		const name = el('span', 'dolitalk-viewer-name');
+		const pick = el('select', 'dolitalk-viewer-pick');
+		pick.setAttribute('aria-label', t('DoliTalkOpenWith'));
+		const tab = el('a', 'dolitalk-hbtn dolitalk-viewer-tab');
+		tab.target = '_blank';
+		tab.rel = 'noopener';
+		tab.title = t('DoliTalkOpenInTab');
+		tab.setAttribute('aria-label', tab.title);
+		tab.appendChild(icon('fa-external-link-alt'));
+		const dl = el('a', 'dolitalk-hbtn dolitalk-viewer-dl');
+		dl.appendChild(icon('fa-download'));
+		const close = iconButton('dolitalk-hbtn dolitalk-viewer-close', 'fa-times', t('DoliTalkClose'));
+		bar.appendChild(name);
+		bar.appendChild(pick);
+		bar.appendChild(tab);
+		bar.appendChild(dl);
+		bar.appendChild(close);
+		const stage = el('div', 'dolitalk-viewer-stage');
+		const prev = iconButton('dolitalk-viewer-nav dolitalk-viewer-prev', 'fa-chevron-left', t('DoliTalkPrevious'));
+		const next = iconButton('dolitalk-viewer-nav dolitalk-viewer-next', 'fa-chevron-right', t('DoliTalkNext'));
+		dialog.appendChild(bar);
+		dialog.appendChild(stage);
+		dialog.appendChild(prev);
+		dialog.appendChild(next);
+		document.body.appendChild(dialog);
+
+		const st = { conv: null, files: [], index: 0, viewers: [] };
+		function fill(viewer) {
+			const f = st.files[st.index];
+			stage.textContent = '';
+			let shown;
+			if (viewer) {
+				shown = el('iframe', 'dolitalk-viewer-frame');
+				shown.src = viewer.url;
+				shown.title = f.name;
+				tab.href = viewer.url.replace(/([?&])embed=2(&|$)/, '$1').replace(/[?&]$/, '');
+			} else if (f.image) {
+				shown = el('img', 'dolitalk-viewer-img');
+				shown.src = fileUrl(st.conv, f, false);
+				shown.alt = f.name;
+				tab.href = shown.src;
+			} else {
+				shown = el('iframe', 'dolitalk-viewer-frame');
+				shown.src = inlineUrl(st.conv, f);
+				shown.title = f.name;
+				tab.href = shown.src;
+			}
+			stage.appendChild(shown);
+		}
+		async function showIndex(i) {
+			st.index = i;
+			const f = st.files[i];
+			name.textContent = f.name;
+			dialog.setAttribute('aria-label', f.name);
+			dl.href = fileUrl(st.conv, f, false);
+			dl.setAttribute('download', f.name);
+			dl.title = t('DoliTalkDownload', f.name);
+			dl.setAttribute('aria-label', dl.title);
+			prev.hidden = next.hidden = st.files.length < 2;
+			st.viewers = i === st.first ? st.viewers : await viewersOf(st.conv, f);
+			st.first = -1;
+			pick.textContent = '';
+			st.viewers.forEach((v, k) => {
+				const o = el('option', '', v.label);
+				o.value = String(k);
+				pick.appendChild(o);
+			});
+			// The choice only when there is one: the first viewer is the one of the user, else of the administrator
+			pick.hidden = st.viewers.length < 2;
+			fill(st.viewers[0] || null);
+		}
+		function step(d) {
+			if (st.files.length > 1) {
+				showIndex((st.index + d + st.files.length) % st.files.length);
+			}
+		}
+		pick.addEventListener('change', () => fill(st.viewers[parseInt(pick.value, 10)] || null));
+		close.addEventListener('click', () => dialog.close());
+		prev.addEventListener('click', () => step(-1));
+		next.addEventListener('click', () => step(1));
+		dialog.addEventListener('keydown', (e) => {
+			if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.tagName !== 'SELECT') {
+				e.preventDefault();
+				step(e.key === 'ArrowLeft' ? -1 : 1);
+			}
+		});
+		// A click on the dark around the file closes
+		dialog.addEventListener('click', (e) => {
+			if (e.target === dialog || e.target === stage) {
+				dialog.close();
+			}
+		});
+		// Nothing keeps loading once closed (a video, a large PDF)
+		dialog.addEventListener('close', () => {
+			stage.textContent = '';
+		});
+		viewerUi = {
+			show(conv, files, index, viewers) {
+				st.conv = conv;
+				st.files = files;
+				st.viewers = viewers;
+				st.first = index;
+				if (!dialog.open) {
+					dialog.showModal();
+				}
+				showIndex(index);
+				close.focus();
+			},
+		};
+		return viewerUi;
 	}
 	/** Reactions under a bubble: emoji and number, his own one stressed, the names on hover */
 	function reactionsOf(conv, m) {

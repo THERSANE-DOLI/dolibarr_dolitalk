@@ -1,5 +1,13 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.13
+
+- FIX : photos of the colleagues missing on a paired phone (no session for viewimage.php): served by DoliTalk - 0.13.1
+- NEW : images and files opened over the page in a viewer, DocStudio when installed - 0.13.0
+  - a click on an image or a PDF shows it (arrows between the images of the message, download, new tab)
+  - other modules may offer their viewers (hook dolitalkFileViewers, read-only access DoliTalkFileAccess)
+  - the theme no longer dims the pictos of DoliTalk (link, at, share)
+
 ## 0.12
 
 - FIX : the phone icons (voice call, phone settings) were nearly invisible, dimmed by the theme - 0.12.10

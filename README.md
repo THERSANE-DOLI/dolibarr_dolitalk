@@ -36,6 +36,20 @@ implementation (`applyPlace()`), meant to become a tool of the JS context (`Doli
 Another module may add a tab to the bubble: `Dolibarr.tools.talk.addTab({id, label, icon, count, render})`, or on the
 event `dolitalk:tabs` (`event.detail.add(tab)`). `render(container)` fills the panel; `count()` gives its badge.
 
+## Viewers of other modules for the files
+
+A click on an image or a file of a message asks the server for the viewers of other modules (hook
+`dolitalkFileViewers`, context `dolitalkfile`, `ajax/talk.php?action=viewers`). A module answers in its results
+`array('dolitalkFileViewers' => array(array('code' => ..., 'label' => ..., 'url' => '/relative?...')))`: DoliTalk
+opens the first one in a frame over the page (with the name, the download and the opening in a tab: `embed=2` is
+removed for the tab), the others in « Open with ». Only relative addresses of this site are kept.
+
+The parameters of the hook give the file (`name`, `extension`, `size`) and the parameters that find it again
+(`c`, or `element`, `id`, `key` for the thread of a card, and `file`). The module reads the file with
+`DoliTalkFileAccess` (read only), which checks the rights again on every load, as the download does. No viewer is asked
+on a trusted device (no session of Dolibarr for the pages of the other modules). Without any viewer, DoliTalk shows
+the images and the PDF itself (PDF with the viewer of the browser, `action=file&inline=1`), and downloads the rest.
+
 ## Tests
 
 ```shell

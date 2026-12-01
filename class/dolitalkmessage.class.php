@@ -562,6 +562,9 @@ class DoliTalkMessage
 		}
 	}
 
+	/** Types of the photos of the users served by DoliTalk (action=photo), by extension */
+	const PHOTO_TYPES = array('jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp');
+
 	/** Colours of the initials: white text readable on each (contrast 4.5:1 at least) */
 	const INITIALS_COLOURS = array('#1f6f8b', '#a93226', '#6c3483', '#1d7a46', '#9a4a00', '#2e4053', '#8e2a5c', '#0f6b62');
 
@@ -584,6 +587,34 @@ class DoliTalkMessage
 		$colour = self::INITIALS_COLOURS[((int) $u->id) % count(self::INITIALS_COLOURS)];
 
 		return '<span class="dolitalk-avatar dolitalk-initials" style="background-color: '.$colour.'">'.dol_escape_htmltag($letters).'</span>';
+	}
+
+	/**
+	 * File of the photo of a user, small size (the original when Dolibarr made no small one): images only
+	 *
+	 * @param int    $id    User
+	 * @param string $photo Name of his photo (llx_user.photo)
+	 * @return string       Full path, '' when none
+	 */
+	public static function photoFile($id, $photo)
+	{
+		global $conf, $db;
+
+		$photo = basename((string) $photo);
+		if ((int) $id <= 0 || $photo === '' || empty($conf->user->dir_output) || !isset(self::PHOTO_TYPES[strtolower(pathinfo($photo, PATHINFO_EXTENSION))])) {
+			return '';
+		}
+		// Same directory as Form::showphoto('userphoto')
+		$u = new User($db);
+		$u->id = (int) $id;
+		$dir = $conf->user->dir_output.'/'.get_exdir(0, 0, 0, 0, $u, 'user').'photos/';
+		foreach (array($dir.getImageFileNameForSize($photo, '_small'), $dir.$photo) as $path) {
+			if (isset(self::PHOTO_TYPES[strtolower(pathinfo($path, PATHINFO_EXTENSION))]) && is_file($path)) {
+				return $path;
+			}
+		}
+
+		return '';
 	}
 
 	/**
@@ -613,9 +644,6 @@ class DoliTalkMessage
 		if (!$rows) {
 			return array();
 		}
-		if (!class_exists('Form')) {
-			include_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
-		}
 		$out = array();
 		foreach ($rows as $r) {
 			$u = new User($db);
@@ -628,8 +656,12 @@ class DoliTalkMessage
 			$u->email = (string) $r->email;
 			$u->statut = (int) $r->statut;
 			$name = trim($u->getFullName($langs));
-			// No photo: his initials on a colour of his own, rather than the grey silhouette
-			$photo = $u->photo !== '' ? Form::showphoto('userphoto', $u, 0, 0, 0, 'dolitalk-avatar', 'small', 0, 1) : self::initials($u);
+			// Served by DoliTalk (action=photo): a trusted device has no session for viewimage.php. No photo: his
+			// initials on a colour of his own, rather than the grey silhouette
+			$file = self::photoFile($u->id, $u->photo);
+			$photo = $file !== ''
+				? '<img alt="" class="photouserphoto dolitalk-avatar" src="'.dol_escape_htmltag(dol_buildpath('/dolitalk/ajax/talk.php', 1).'?action=photo&u='.((int) $u->id).'&v='.((int) filemtime($file))).'">'
+				: self::initials($u);
 			$out[$u->id] = array('name' => $name !== '' ? $name : $u->login, 'photo' => $photo);
 		}
 

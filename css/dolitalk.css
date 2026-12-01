@@ -2113,12 +2113,39 @@ button.dolitalk-quote:hover {
 	color: inherit;
 	text-decoration: none;
 }
-a.dolitalk-filecard:hover {
+div.dolitalk-filecard {
+	padding: 0;
+	gap: 0;
+}
+div.dolitalk-filecard:hover {
 	background: color-mix(in srgb, var(--dolitalk-text) 12%, transparent);
+}
+.dolitalk-fileopen {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 4px 6px 8px;
+	color: inherit;
 	text-decoration: none;
 }
-.dolitalk-filecard > .fa-download {
+.dolitalk-fileopen:hover {
+	text-decoration: none;
+}
+.dolitalk-filedl {
+	flex: 0 0 auto;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	padding: 0 10px;
+	border-radius: 0 8px 8px 0;
+	color: inherit;
 	opacity: 0.6;
+}
+.dolitalk-filedl:hover {
+	opacity: 1;
+	background: color-mix(in srgb, var(--dolitalk-text) 8%, transparent);
 }
 .dolitalk-fileicon {
 	flex: 0 0 auto;
@@ -2475,8 +2502,135 @@ p.dolitalk-paircode {
 	margin: 10px 10px 4px;
 }
 
-/* The theme greys and dims .fa-phone and .fa-mobile-alt (dark on the dark header): DoliTalk icons follow their text */
-.dolitalk-root .fa-phone, .dolitalk-root .fa-mobile-alt {
+/* The theme greys and dims some pictos (.fa-phone, .fa-external-link-alt...: dark on the dark header): DoliTalk icons
+   follow their text */
+.dolitalk-root :is(.fa-phone, .fa-mobile-alt, .fa-at, .fa-external-link-alt, .fa-share-alt, .fa-link, .fa-play),
+.dolitalk-viewer :is(.fa-phone, .fa-mobile-alt, .fa-at, .fa-external-link-alt, .fa-share-alt, .fa-link, .fa-play) {
 	color: inherit;
 	opacity: 1;
+}
+
+/* ---------- Viewer of the files: over the whole page, the file on a dark background ---------- */
+
+dialog.dolitalk-viewer {
+	--dolitalk-accent: var(--colorbackhmenu1, #263c5c);
+	position: fixed;
+	inset: 0;
+	width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #fff;
+	font-size: 0.95em;
+	overflow: hidden;
+}
+dialog.dolitalk-viewer[open] {
+	display: flex;
+	flex-direction: column;
+}
+dialog.dolitalk-viewer::backdrop {
+	background: rgba(12, 16, 24, 0.88);
+}
+.dolitalk-viewer-bar {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	background: rgba(0, 0, 0, 0.35);
+}
+.dolitalk-viewer-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+.dolitalk-viewer .dolitalk-hbtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 32px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 16px;
+	color: #fff;
+	text-decoration: none;
+	font-size: 1.1em;
+}
+.dolitalk-viewer .dolitalk-hbtn:hover, .dolitalk-viewer .dolitalk-hbtn:focus-visible {
+	background: rgba(255, 255, 255, 0.18);
+}
+.dolitalk-viewer-pick {
+	max-width: 220px;
+	padding: 3px 6px;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 3px;
+	background: rgba(0, 0, 0, 0.4);
+	color: #fff;
+}
+.dolitalk-viewer-pick[hidden], .dolitalk-viewer-nav[hidden] {
+	display: none;
+}
+.dolitalk-viewer-stage {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 12px 60px 20px;
+}
+.dolitalk-viewer-img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	border-radius: 4px;
+	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+	background: #fff;
+}
+.dolitalk-viewer-frame {
+	width: 100%;
+	max-width: 1200px;
+	height: 100%;
+	border: 0;
+	border-radius: 4px;
+	background: #fff;
+}
+.dolitalk-viewer-nav {
+	position: absolute;
+	top: 50%;
+	width: 44px;
+	height: 44px;
+	margin-top: -22px;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.14);
+	color: #fff;
+	font-size: 1.2em;
+	cursor: pointer;
+}
+.dolitalk-viewer-nav:hover, .dolitalk-viewer-nav:focus-visible {
+	background: rgba(255, 255, 255, 0.28);
+}
+.dolitalk-viewer-prev {
+	left: 10px;
+}
+.dolitalk-viewer-next {
+	right: 10px;
+}
+@media (max-width: 600px) {
+	.dolitalk-viewer-stage {
+		padding: 6px;
+	}
+	.dolitalk-viewer-nav {
+		top: auto;
+		bottom: 14px;
+		margin-top: 0;
+	}
 }
