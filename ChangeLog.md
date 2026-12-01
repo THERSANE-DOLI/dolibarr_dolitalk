@@ -2,6 +2,7 @@
 
 ## 0.13
 
+- FIX : unread counted twice, on the portrait and on the button: the button counts only the others - 0.13.3
 - FIX : phone installing « Dolibarr » instead of DoliTalk: a page of DoliTalk when not connected - 0.13.2
   - not connected (no session, no device): page of DoliTalk with its manifest, log in or pair, never the login page of Dolibarr
   - opened in the browser of another application (QR code scanner): told to open it in Chrome, before the pairing too

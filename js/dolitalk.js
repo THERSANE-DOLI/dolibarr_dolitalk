@@ -94,6 +94,8 @@
 	const S = {
 		token: String(ctx('token', '')),
 		open: false,
+		// Unread shown on the visible heads (left out of the badge of the button)
+		headsUnread: 0,
 		wide: false,
 		tab: '',
 		listTab: 'talks',
@@ -426,8 +428,9 @@
 			const c = summaryEntry(h.c);
 			return c && c.unread === 0;
 		}).forEach(h => removeHead(h.c));
-		renderCounts();
+		// Heads first: the badge of the button leaves out their unread (no flash of a count taken back)
 		renderHeads(false);
+		renderCounts();
 		if (S.open && S.tab === 'talks') {
 			renderTalks();
 		}
@@ -3812,8 +3815,9 @@
 		}
 		ui.root.classList.toggle('dolitalk-open', S.open);
 		ui.button.setAttribute('aria-expanded', S.open ? 'true' : 'false');
-		renderCounts();
+		// Heads first: the badge of the button leaves out their unread (no flash of a count taken back)
 		renderHeads(false);
+		renderCounts();
 		if (!S.open) {
 			clearTimeout(S.timers.view);
 			ui.button.focus();
@@ -3905,7 +3909,8 @@
 			return;
 		}
 		const total = talksUnread() + (S.card && !(S.card.id && summaryEntry(S.card.id)) ? S.card.unread : 0);
-		const n = S.open ? 0 : total;
+		// Without what the visible heads already show (the full count stays for the screen readers and the icon)
+		const n = S.open ? 0 : Math.max(0, total - (S.headsUnread || 0));
 		const before = parseInt(ui.badge.getAttribute('data-n'), 10) || 0;
 		ui.badge.hidden = n <= 0;
 		ui.badge.textContent = n > 99 ? '99+' : String(n);
@@ -5721,6 +5726,15 @@
 		}).reverse();
 		const show = !S.open && !S.moving && list.length > 0 && window.innerWidth > SMALL;
 		box.hidden = !show;
+		// Unread shown on the heads: the badge of the button counts only the others (never twice the same message)
+		const onHeads = show ? list.slice(0, HEADS_MAX).reduce((n, h) => {
+			const c = summaryEntry(h.c);
+			return n + (c && c.unread > 0 ? c.unread : 0);
+		}, 0) : 0;
+		if (onHeads !== S.headsUnread) {
+			S.headsUnread = onHeads;
+			renderCounts();
+		}
 		if (!show) {
 			return;
 		}
@@ -5868,8 +5882,9 @@
 			first.push(refreshSummary(false).catch(() => {}));
 		}
 		await Promise.all(first);
-		renderCounts();
+		// Heads first: the badge of the button leaves out their unread (no flash of a count taken back)
 		renderHeads(false);
+		renderCounts();
 		scheduleSummary();
 		scheduleCard();
 		if (APP) {
