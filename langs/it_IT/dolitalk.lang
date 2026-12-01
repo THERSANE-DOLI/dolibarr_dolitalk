@@ -377,3 +377,22 @@ DoliTalkRelatedThisCard = Questa scheda
 DoliTalkRelatedLinked = Scheda collegata
 DoliTalkRelatedBack = Torna a %s
 DoliTalkRelatedCount = Fili collegati (%s)
+
+# Preview of a new message beside its portrait (0.15)
+DoliTalkPreview = Anteprima dei messaggi accanto ai ritratti
+DoliTalkPreviewAll = Tutte le conversazioni
+DoliTalkPreviewDirect = Conversazioni dirette e menzioni
+DoliTalkPreviewNever = Mai
+DoliTalkPreviewHelp = Un nuovo messaggio appare in una nuvoletta accanto al suo ritratto mentre DoliTalk è chiuso, se è l'unico non letto. Gruppi e fili delle schede: solo quando la menzionano, con « Conversazioni dirette e menzioni ». Clic destro su un ritratto: le sue opzioni.
+DoliTalkPreviewOffList = Conversazioni senza anteprima
+DoliTalkPreviewBack = Mostra di nuovo
+DoliTalkPreviewOff = Non mostrare più l'anteprima dei messaggi
+DoliTalkPreviewClose = Chiudi e segna come letto
+DoliTalkPreviewIn = %s, in « %s »
+DoliTalkSetupPreviewDefault = Anteprima dei messaggi accanto ai ritratti
+DoliTalkSetupPreviewDefaultHelp = Scelta degli utenti che non hanno scelto nelle loro impostazioni. Un nuovo messaggio appare in una nuvoletta accanto al suo ritratto, se è l'unico non letto.
+
+DoliTalkHeadOpen = Apri la conversazione
+DoliTalkHeadRead = Segna come letto
+DoliTalkPreviewShow = Mostra l'anteprima dei messaggi
+DoliTalkCloseHeadMenu = Chiudi il ritratto

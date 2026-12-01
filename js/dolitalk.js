@@ -67,6 +67,8 @@
 	const ALIGN = 12;
 	const GAP = 12;
 	const HEADS_MAX = 5;
+	// Held down this long (mouse, pen), the bubble is grabbed and follows the pointer
+	const HOLD_MS = 450;
 	const SMALL = 600;
 	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
 	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
@@ -111,7 +113,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -2122,6 +2124,47 @@
 	}
 	function bindMove() {
 		const b = ui.button;
+		// Held down for a moment (mouse, pen): the bubble follows the pointer at once, dropped where it is released.
+		// A touch screen keeps its long press for the menu.
+		let hold = null;
+		b.addEventListener('pointerdown', (e) => {
+			if (S.moving || !can.move || e.button !== 0 || e.pointerType === 'touch' || currentPlace().fold) {
+				return;
+			}
+			const start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+			hold = start;
+			hold.timer = setTimeout(() => {
+				if (hold !== start) {
+					return;
+				}
+				hold = null;
+				startMove();
+				if (!S.moving) {
+					return;
+				}
+				S.moving.drag = { dx: start.x - S.moving.left, dy: start.y - S.moving.top };
+				try {
+					b.setPointerCapture(start.id);
+				} catch (e) {
+					// Pointer already released: the drag ends with it
+				}
+				ui.root.classList.add('dolitalk-grabbing');
+			}, HOLD_MS);
+		});
+		const cancelHold = () => {
+			if (hold) {
+				clearTimeout(hold.timer);
+				hold = null;
+			}
+		};
+		b.addEventListener('pointermove', (e) => {
+			// Moved before the end of the wait: a plain click or a selection, not a grab
+			if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) {
+				cancelHold();
+			}
+		});
+		b.addEventListener('pointerup', cancelHold);
+		b.addEventListener('pointercancel', cancelHold);
 		b.addEventListener('pointerdown', (e) => {
 			if (!S.moving) {
 				return;
@@ -2137,6 +2180,7 @@
 		});
 		b.addEventListener('pointerup', (e) => {
 			if (S.moving && S.moving.drag) {
+				ui.root.classList.remove('dolitalk-grabbing');
 				b.releasePointerCapture(e.pointerId);
 				// The click that follows the drop does not open the panel
 				S.droppedAt = Date.now();
@@ -2184,6 +2228,11 @@
 				items.push(['phone', 'DoliTalkPhone', 'fa-mobile-alt']);
 			}
 		}
+		S.menuHead = 0;
+		fillMenu(items, x, y);
+	}
+	/** The menu, near the pointer: items [action, key of the text, picto] */
+	function fillMenu(items, x, y) {
 		const menu = ui.menu;
 		menu.textContent = '';
 		items.forEach(([act, key, ic]) => {
@@ -2211,6 +2260,10 @@
 	}
 	function menuAction(act) {
 		closeMenu();
+		if (act.startsWith('h-')) {
+			headAction(act, S.menuHead);
+			return;
+		}
 		if (act === 'move') {
 			startMove();
 		} else if (act === 'fold') {
@@ -2235,6 +2288,39 @@
 			return;
 		}
 		if (act !== 'move') {
+			ui.button.focus();
+		}
+	}
+	/** Action of the menu of a portrait */
+	function headAction(act, id) {
+		const c = summaryEntry(id);
+		const back = () => {
+			const h = ui.headsBox.querySelector('[data-head="' + id + '"]');
+			(h || ui.button).focus();
+		};
+		if (act === 'h-open') {
+			removeHead(id);
+			S.tab = 'talks';
+			S.listTab = 'talks';
+			openEntry(id);
+			return;
+		}
+		if (act === 'h-close') {
+			// The conversation stays unread
+			removeHead(id);
+			ui.button.focus();
+			return;
+		}
+		if (!c) {
+			return;
+		}
+		if (act === 'h-read') {
+			readFromPreview(c).then(back);
+		} else if (act === 'h-preview-off' || act === 'h-preview-on') {
+			setPreviewOff(id, act === 'h-preview-off');
+			back();
+		} else if (act === 'h-mute' || act === 'h-unmute') {
+			muteEntry(c, act === 'h-mute');
 			ui.button.focus();
 		}
 	}
@@ -2279,7 +2365,8 @@
 			const i = items.indexOf(document.activeElement);
 			if (e.key === 'Escape') {
 				closeMenu();
-				b.focus();
+				const h = S.menuHead ? ui.headsBox.querySelector('[data-head="' + S.menuHead + '"]') : null;
+				(h || b).focus();
 			} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();
 				items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
@@ -3262,6 +3349,7 @@
 				saveSounds();
 			});
 		}
+		renderPreviewSettings(side);
 		renderAppSettings(side);
 		// His trusted devices (lot RT6b): filled when the server answers
 		if (can.messaging) {
@@ -3922,6 +4010,8 @@
 			ui.badge.classList.add('dolitalk-bump');
 		}
 		ui.button.setAttribute('aria-label', 'DoliTalk' + (total > 0 ? ' (' + total + ')' : ''));
+		// Other modules showing who writes to him (CollabTrack): Dolibarr.tools.talk.unreadFrom(user)
+		document.dispatchEvent(new CustomEvent('dolitalk:unread', { detail: { total } }));
 		if (APP) {
 			appBadge(total);
 		}
@@ -5050,6 +5140,54 @@
 		});
 		bar.appendChild(x);
 	}
+	/** Preview of the new messages beside the portraits: for which conversations, and the ones taken out */
+	function renderPreviewSettings(side) {
+		if (!can.messaging) {
+			return;
+		}
+		const p = S.prefs.preview;
+		const box = el('div', 'dolitalk-previewset');
+		box.setAttribute('role', 'radiogroup');
+		box.setAttribute('aria-label', t('DoliTalkPreview'));
+		box.appendChild(el('p', 'dolitalk-setlabel', t('DoliTalkPreview')));
+		[['all', 'DoliTalkPreviewAll'], ['direct', 'DoliTalkPreviewDirect'], ['never', 'DoliTalkPreviewNever']].forEach(([mode, key]) => {
+			const row = el('label', 'dolitalk-setrow');
+			const radio = el('input');
+			radio.type = 'radio';
+			radio.name = 'dolitalk-preview';
+			radio.value = mode;
+			radio.checked = p.mode === mode;
+			radio.addEventListener('change', () => {
+				p.mode = mode;
+				savePreview();
+				renderHeads(false);
+			});
+			row.appendChild(radio);
+			row.appendChild(el('span', '', t(key)));
+			box.appendChild(row);
+		});
+		box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkPreviewHelp')));
+		// Taken out from their bubble: each one can come back
+		const off = (p.off || []).map(id => summaryEntry(id)).filter(Boolean);
+		if (off.length) {
+			box.appendChild(el('p', 'dolitalk-setlabel', t('DoliTalkPreviewOffList')));
+			off.forEach(c => {
+				const row = el('div', 'dolitalk-setrow dolitalk-previewoff');
+				row.appendChild(el('span', '', c.type === 'direct' ? person(c.with).name : c.label));
+				const back = el('button', 'dolitalk-btn dolitalk-btn-secondary dolitalk-btn-small', t('DoliTalkPreviewBack'));
+				back.type = 'button';
+				back.addEventListener('click', () => {
+					p.off = p.off.filter(id => id !== c.id);
+					savePreview();
+					row.remove();
+					renderHeads(false);
+				});
+				row.appendChild(back);
+				box.appendChild(row);
+			});
+		}
+		side.appendChild(box);
+	}
 	/** Section « Application » of the settings */
 	function renderAppSettings(side) {
 		if (!APP_URL || !can.messaging) {
@@ -5713,6 +5851,108 @@
 
 	// ---------- Heads (portraits of who writes while the panel is closed) ----------
 
+	/** Preview of the last message beside its portrait: allowed by his choice for this conversation */
+	function previewAllowed(c) {
+		const p = S.prefs.preview;
+		if (!c || p.mode === 'never' || (p.off || []).includes(c.id)) {
+			return false;
+		}
+		// « Direct conversations and mentions »: a group or a thread only when it mentions him
+		return p.mode === 'all' || c.type === 'direct' || String(c.last.text || '').includes('@{' + me + '}');
+	}
+	/** One new message, not a call, not his own, and he is not busy nor on holiday */
+	function previewable(c) {
+		return !!c && c.unread === 1 && !c.last.call && !c.last.deleted && c.last.u !== me && !quiet() && previewAllowed(c);
+	}
+	function savePreview() {
+		call('prefs', { name: 'preview', value: JSON.stringify(S.prefs.preview) }, true).catch(fail);
+	}
+	/** The new message read from its preview: the portrait stays, to answer */
+	async function readFromPreview(c) {
+		try {
+			const r = await call('read', { c: c.id, msg: c.last.id }, true);
+			c.unread = r.unread || 0;
+			const conv = convById(c.id);
+			if (conv) {
+				conv.lastRead = Math.max(conv.lastRead, r.lastRead || 0);
+				conv.unread = c.unread;
+			}
+			closePushNotices(c.id);
+		} catch (e) {
+			fail(e);
+		}
+		renderHeads(false);
+		renderCounts();
+	}
+	/** Preview of one conversation turned off or on again (menu of its portrait, settings) */
+	function setPreviewOff(id, off) {
+		const p = S.prefs.preview;
+		p.off = (p.off || []).filter(x => x !== id).concat(off ? [id] : []);
+		savePreview();
+		renderHeads(false);
+	}
+	/** Mute of a conversation from its portrait (the open one has its own button) */
+	async function muteEntry(c, on) {
+		c.muted = on;
+		const conv = convById(c.id);
+		if (conv) {
+			conv.muted = on;
+		}
+		renderHeads(false);
+		renderCounts();
+		try {
+			await call('mute', { c: c.id, on: on ? 1 : 0 }, true);
+		} catch (e) {
+			c.muted = !on;
+			if (conv) {
+				conv.muted = !on;
+			}
+			renderHeads(false);
+			renderCounts();
+			fail(e);
+		}
+	}
+	/** Menu of a portrait (right click, long press, context key): open, read, preview, mute, close */
+	function openHeadMenu(id, x, y) {
+		const c = summaryEntry(id);
+		const items = [['h-open', 'DoliTalkHeadOpen', 'fa-comment']];
+		if (c && c.unread > 0) {
+			items.push(['h-read', 'DoliTalkHeadRead', 'fa-check']);
+		}
+		if (c) {
+			const off = (S.prefs.preview.off || []).includes(id);
+			items.push(off ? ['h-preview-on', 'DoliTalkPreviewShow', 'fa-comment-dots'] : ['h-preview-off', 'DoliTalkPreviewOff', 'fa-comment-slash']);
+			if (c.type !== 'object') {
+				items.push(c.muted ? ['h-unmute', 'DoliTalkUnmute', 'fa-bell'] : ['h-mute', 'DoliTalkMute', 'fa-bell-slash']);
+			}
+		}
+		items.push(['h-close', 'DoliTalkCloseHeadMenu', 'fa-times']);
+		S.menuHead = id;
+		fillMenu(items, x, y);
+	}
+	/** Bubble of the new message beside its portrait: its text (cut by the style), × marks it read */
+	function previewBubble(c, animate) {
+		const bub = el('div', 'dolitalk-preview' + (animate && motion() ? ' dolitalk-pop' : ''));
+		bub.setAttribute('role', 'status');
+		const stop = (e) => e.stopPropagation();
+		// Clicks and keys of the bubble are its own: never the opening of the head under it
+		bub.addEventListener('keydown', stop);
+		if (c.type !== 'direct') {
+			bub.appendChild(el('span', 'dolitalk-preview-who', t('DoliTalkPreviewIn', person(c.last.u).name, c.label)));
+		}
+		// The summary gives the first 120 characters: a longer message ends with « … »
+		const cut = String(c.last.text || '').length >= 120 ? '\u2026' : '';
+		const text = c.last.text ? plainText(c.last.text) + cut : (c.last.files ? '\u{1F4CE} ' + t('DoliTalkFilesCount', c.last.files) : '');
+		bub.appendChild(el('span', 'dolitalk-preview-text', text));
+		const x = iconButton('dolitalk-preview-x', 'fa-times', t('DoliTalkPreviewClose'));
+		x.addEventListener('click', (e) => {
+			e.stopPropagation();
+			readFromPreview(c);
+		});
+		bub.appendChild(x);
+		return bub;
+	}
+
 	function renderHeads(animate) {
 		if (!ui) {
 			return;
@@ -5743,6 +5983,8 @@
 		}
 		box.setAttribute('aria-label', t('DoliTalkHeads'));
 		const shown = list.slice(0, HEADS_MAX);
+		// One preview at most: the most recent head whose conversation has one new message
+		const previewed = shown.find(h => previewable(summaryEntry(h.c)));
 		shown.forEach((h, i) => {
 			const c = summaryEntry(h.c);
 			const who = person(c ? c.with || c.last.u : 0);
@@ -5761,6 +6003,9 @@
 			const x = iconButton('dolitalk-headx', 'fa-times', t('DoliTalkCloseHead'));
 			x.tabIndex = -1;
 			b.appendChild(x);
+			if (previewed === h) {
+				b.appendChild(previewBubble(c, animate === h.c));
+			}
 			bindHead(b, h.c);
 			box.appendChild(b);
 		});
@@ -5819,8 +6064,33 @@
 			}
 			open();
 		});
+		// Its menu: right click (on the portrait or its preview), context key, long press on a touch screen
+		b.addEventListener('contextmenu', (e) => {
+			e.preventDefault();
+			clearTimeout(timer);
+			openHeadMenu(c, e.clientX, e.clientY);
+		});
+		let press = 0;
+		b.addEventListener('touchstart', (e) => {
+			const touch = e.touches[0];
+			press = setTimeout(() => {
+				press = -1;
+				openHeadMenu(c, touch.clientX, touch.clientY);
+			}, 600);
+		}, { passive: true });
+		['touchend', 'touchmove', 'touchcancel'].forEach(ev => b.addEventListener(ev, (e) => {
+			if (press === -1 && ev === 'touchend') {
+				e.preventDefault();
+			}
+			clearTimeout(press);
+			press = 0;
+		}));
 		b.addEventListener('keydown', (e) => {
-			if (e.key === 'Enter' || e.key === ' ') {
+			if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+				e.preventDefault();
+				const r = b.getBoundingClientRect();
+				openHeadMenu(c, r.right + 4, r.top);
+			} else if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
 				open();
 			} else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -5937,6 +6207,12 @@
 				S.listTab = 'people';
 				openConv(convFor(known ? known.id : 0, known ? 0 : id));
 			}
+		},
+		/** Unread messages of the direct conversation with a colleague (0 when none, or no right to the messaging) */
+		unreadFrom(userId) {
+			const id = parseInt(userId, 10) || 0;
+			const c = can.messaging && id > 0 ? S.summary.find(x => x.type === 'direct' && x.with === id) : null;
+			return c && !c.muted ? c.unread : 0;
 		},
 		addTab,
 		/** Refresh the counts (after a change made outside the bubble) */

@@ -377,3 +377,22 @@ DoliTalkRelatedThisCard = Esta ficha
 DoliTalkRelatedLinked = Ficha vinculada
 DoliTalkRelatedBack = Volver a %s
 DoliTalkRelatedCount = Hilos vinculados (%s)
+
+# Preview of a new message beside its portrait (0.15)
+DoliTalkPreview = Vista previa de los mensajes junto a los retratos
+DoliTalkPreviewAll = Todas las conversaciones
+DoliTalkPreviewDirect = Conversaciones directas y menciones
+DoliTalkPreviewNever = Nunca
+DoliTalkPreviewHelp = Un mensaje nuevo aparece en una burbuja junto a su retrato mientras DoliTalk está cerrado, si es el único no leído. Grupos e hilos de fichas: solo cuando le mencionan, con « Conversaciones directas y menciones ». Clic derecho en un retrato: sus opciones.
+DoliTalkPreviewOffList = Conversaciones sin vista previa
+DoliTalkPreviewBack = Volver a mostrar
+DoliTalkPreviewOff = No mostrar más la vista previa de los mensajes
+DoliTalkPreviewClose = Cerrar y marcar como leído
+DoliTalkPreviewIn = %s, en « %s »
+DoliTalkSetupPreviewDefault = Vista previa de los mensajes junto a los retratos
+DoliTalkSetupPreviewDefaultHelp = Elección de los usuarios que no han elegido en sus ajustes. Un mensaje nuevo aparece en una burbuja junto a su retrato, si es el único no leído.
+
+DoliTalkHeadOpen = Abrir la conversación
+DoliTalkHeadRead = Marcar como leído
+DoliTalkPreviewShow = Mostrar la vista previa de los mensajes
+DoliTalkCloseHeadMenu = Cerrar el retrato

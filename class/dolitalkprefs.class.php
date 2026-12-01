@@ -28,9 +28,12 @@
  * - TALK_SOUNDS: sounds on or off, volume of each sound (0 to 100, 0 = silent).
  * - TALK_PANEL: place of the open panel when he moved it (corner and distances, like the bubble; missing: beside the
  *   bubble) and its size when he changed it (width, height; missing: the default size).
+ * - TALK_PREVIEW: preview of a new message beside its portrait (all, direct: direct conversations and mentions, never)
+ *   and the conversations without preview. Missing: the choice of the administrator (TALK_PREVIEW_DEFAULT).
  *
  * Settings of the administrator (whole instance): TALK_BUBBLE_X and TALK_BUBBLE_Y, distance of the bubble to the
- * bottom left corner; TALK_BUBBLE_MOVE, the users may move it (on by default).
+ * bottom left corner; TALK_BUBBLE_MOVE, the users may move it (on by default); TALK_PREVIEW_DEFAULT, preview of the
+ * messages of the users who did not choose.
  */
 class DoliTalkPrefs
 {
@@ -40,7 +43,23 @@ class DoliTalkPrefs
 	const SOUNDS = array('direct' => 70, 'group' => 50, 'mention' => 80, 'call' => 80);
 
 	/** Names of the preferences => user parameter */
-	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL');
+	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL', 'preview' => 'TALK_PREVIEW');
+
+	/** Previews of the messages beside the portraits: every conversation, direct ones and mentions, none */
+	const PREVIEW_MODES = array('all', 'direct', 'never');
+
+	/** Conversations without preview, at most */
+	const PREVIEW_OFF_MAX = 300;
+
+	/**
+	 * @return string Preview of the messages chosen by the administrator for everyone (TALK_PREVIEW_DEFAULT, direct)
+	 */
+	public static function previewDefault()
+	{
+		$mode = getDolGlobalString('TALK_PREVIEW_DEFAULT', 'direct');
+
+		return in_array($mode, self::PREVIEW_MODES, true) ? $mode : 'direct';
+	}
 
 	/**
 	 * @return bool The users may move the bubble (TALK_BUBBLE_MOVE, on by default)
@@ -61,7 +80,7 @@ class DoliTalkPrefs
 	/**
 	 * Check a preference sent by the browser
 	 *
-	 * @param string $name  bubble, sounds or panel
+	 * @param string $name  bubble, sounds, panel or preview
 	 * @param string $json  Value as JSON ('' to go back to the default)
 	 * @return string|null  Value cleaned, as JSON ('' for the default), null when refused
 	 */
@@ -73,7 +92,8 @@ class DoliTalkPrefs
 		if ($json === '') {
 			return '';
 		}
-		if (strlen($json) > 500) {
+		// The list of the conversations without preview is the only long one
+		if (strlen($json) > ($name === 'preview' ? 4000 : 500)) {
 			return null;
 		}
 		$v = json_decode($json, true);
@@ -98,6 +118,17 @@ class DoliTalkPrefs
 			if (!$out) {
 				return '';
 			}
+		} elseif ($name === 'preview') {
+			if (!in_array($v['mode'] ?? '', self::PREVIEW_MODES, true)) {
+				return null;
+			}
+			$off = array();
+			foreach ((isset($v['off']) && is_array($v['off']) ? $v['off'] : array()) as $id) {
+				if ((int) $id > 0) {
+					$off[(int) $id] = (int) $id;
+				}
+			}
+			$out = array('mode' => $v['mode'], 'off' => array_slice(array_values($off), -self::PREVIEW_OFF_MAX));
 		} elseif ($name === 'bubble') {
 			if (!in_array($v['v'] ?? '', array('top', 'bottom'), true) || !in_array($v['h'] ?? '', array('left', 'right'), true)) {
 				return null;
@@ -136,7 +167,7 @@ class DoliTalkPrefs
 	 * Preferences of a user, with the defaults
 	 *
 	 * @param User $user User
-	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null}
+	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null,preview:array{mode:string,off:int[]}}
 	 */
 	public static function read(User $user)
 	{
@@ -164,6 +195,13 @@ class DoliTalkPrefs
 			$panel = $clean ? json_decode($clean, true) : null;
 		}
 
-		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel);
+		$preview = array('mode' => self::previewDefault(), 'off' => array());
+		$raw = isset($user->conf->TALK_PREVIEW) ? (string) $user->conf->TALK_PREVIEW : '';
+		if ($raw !== '') {
+			$clean = self::check('preview', $raw);
+			$preview = $clean ? json_decode($clean, true) : $preview;
+		}
+
+		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel, 'preview' => $preview);
 	}
 }

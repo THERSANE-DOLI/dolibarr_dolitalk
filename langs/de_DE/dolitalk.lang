@@ -377,3 +377,22 @@ DoliTalkRelatedThisCard = Diese Karte
 DoliTalkRelatedLinked = Verknüpfte Karte
 DoliTalkRelatedBack = Zurück zu %s
 DoliTalkRelatedCount = Verknüpfte Verläufe (%s)
+
+# Preview of a new message beside its portrait (0.15)
+DoliTalkPreview = Vorschau der Nachrichten neben den Porträts
+DoliTalkPreviewAll = Alle Unterhaltungen
+DoliTalkPreviewDirect = Direktunterhaltungen und Erwähnungen
+DoliTalkPreviewNever = Nie
+DoliTalkPreviewHelp = Eine neue Nachricht erscheint in einer Blase neben ihrem Porträt, solange DoliTalk geschlossen ist, wenn sie die einzige ungelesene ist. Gruppen und Verläufe von Karten: nur wenn Sie erwähnt werden, mit « Direktunterhaltungen und Erwähnungen ». Rechtsklick auf ein Porträt: seine Optionen.
+DoliTalkPreviewOffList = Unterhaltungen ohne Vorschau
+DoliTalkPreviewBack = Wieder anzeigen
+DoliTalkPreviewOff = Vorschau der Nachrichten nicht mehr anzeigen
+DoliTalkPreviewClose = Schließen und als gelesen markieren
+DoliTalkPreviewIn = %s, in « %s »
+DoliTalkSetupPreviewDefault = Vorschau der Nachrichten neben den Porträts
+DoliTalkSetupPreviewDefaultHelp = Wahl der Benutzer, die in ihren Einstellungen nichts gewählt haben. Eine neue Nachricht erscheint in einer Blase neben ihrem Porträt, wenn sie die einzige ungelesene ist.
+
+DoliTalkHeadOpen = Unterhaltung öffnen
+DoliTalkHeadRead = Als gelesen markieren
+DoliTalkPreviewShow = Vorschau der Nachrichten anzeigen
+DoliTalkCloseHeadMenu = Porträt schließen

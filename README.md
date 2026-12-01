@@ -36,6 +36,15 @@ implementation (`applyPlace()`), meant to become a tool of the JS context (`Doli
 Another module may add a tab to the bubble: `Dolibarr.tools.talk.addTab({id, label, icon, count, render})`, or on the
 event `dolitalk:tabs` (`event.detail.add(tab)`). `render(container)` fills the panel; `count()` gives its badge.
 
+Other calls of `Dolibarr.tools.talk` for the modules of the page (absent when DoliTalk is not there: test it first):
+
+- `openWith(userId)`: opens the direct conversation with a colleague (nothing without the right to the messaging);
+- `unreadFrom(userId)`: unread messages of the direct conversation with him (0 when none, or muted);
+- `open(open = true)`, `openThread()`, `refresh()`.
+
+The event `dolitalk:unread` (on `document`, `event.detail.total`) tells that the unread counts changed: a module showing
+the people of the page (CollabTrack) reads `unreadFrom()` again then.
+
 ## Viewers of other modules for the files
 
 A click on an image or a file of a message asks the server for the viewers of other modules (hook

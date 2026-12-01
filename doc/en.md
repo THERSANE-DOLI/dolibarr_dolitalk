@@ -29,6 +29,7 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 ## When a message arrives
 
 - **Panel closed**: the portrait of your colleague appears above the bubble, with their number of messages. On hover the portraits spread out and show the names; a click opens the conversation. To close a portrait without reading, stay a second on it (or press Shift) and click the cross: the conversation stays unread. The portraits stay from one page to the next.
+- **Preview**: when it is the only message not read in the conversation, it shows in a bubble beside the portrait (3 lines at most). The cross marks it read, the portrait stays to answer; a click on the text opens the conversation; A right click on a portrait or its bubble (long press on a touch screen) opens its options: open the conversation, mark as read, stop showing the preview (or show it again), mute, close the portrait. In your settings: all conversations, direct conversations and mentions, or never; the conversations turned off can be shown again there. No bubble with the status Busy or On holiday.
 - **Sound**: a sound tells of a message you do not see arrive. It plays only once, in the tab you look at (else the last one used), even with several Dolibarr tabs open. The browser plays a sound only after a first click in the page.
 
 **Search**: the field at the top of Conversations searches your direct messages, your groups and the threads of cards you follow (two letters at least, a name also finds its mentions). A click opens the conversation on the message found.
@@ -65,7 +66,7 @@ The cog of the panel opens your settings:
 
 Hold the **Escape** key: the bubble and the messaging fade away to see the page, and come back when released (nothing is closed).
 
-The same actions are in the menu of a **right click** on the bubble (long press on a touch screen). To move it: choose « Move the bubble », then drag it (or use the arrow keys, Enter to confirm, Escape to cancel). It sticks to the nearest corner and keeps its place when the window changes size. Your settings follow you on all your computers.
+The same actions are in the menu of a **right click** on the bubble (long press on a touch screen). To move it: hold the bubble down a moment then drag it, or choose « Move the bubble » then drag it (or use the arrow keys, Enter to confirm, Escape to cancel). It sticks to the nearest corner and keeps its place when the window changes size. Your settings follow you on all your computers.
 
 ## Application
 
@@ -102,6 +103,7 @@ If another module puts a bubble in the same corner, both line up side by side, a
 - **Show the presence of the colleagues**: No so that nobody sees the status of the others.
 - **Keep the messages of the conversations and groups** (1 year by default) and **of the threads of the cards** (without limit by default): every night a planned job removes older messages and their files; an emptied conversation keeps its members.
 - **Users may move the bubble**: No to impose its place (everyone can still fold it).
+- **Preview of the messages beside the portraits**: the starting choice of each user (direct conversations and mentions by default); each one can change it in the settings.
 
 ## Rights
 

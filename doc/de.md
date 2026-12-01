@@ -29,6 +29,7 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 ## Wenn eine Nachricht ankommt
 
 - **Fenster geschlossen**: Das Porträt Ihres Kollegen erscheint über der Blase, mit der Zahl seiner Nachrichten. Beim Überfahren fächern sich die Porträts auf und zeigen die Namen; ein Klick öffnet die Unterhaltung. Um ein Porträt ohne Lesen zu schließen, bleiben Sie eine Sekunde darauf (oder drücken Sie Umschalt) und klicken auf das Kreuz: Die Unterhaltung bleibt ungelesen. Die Porträts bleiben von Seite zu Seite.
+- **Vorschau**: Ist es die einzige ungelesene Nachricht der Unterhaltung, erscheint sie in einer Blase neben dem Porträt (höchstens 3 Zeilen). Das Kreuz markiert sie als gelesen, das Porträt bleibt zum Antworten; ein Klick auf den Text öffnet die Unterhaltung; Ein Rechtsklick auf ein Porträt oder seine Blase (langes Drücken auf einem Touchscreen) öffnet seine Optionen: Unterhaltung öffnen, als gelesen markieren, Vorschau nicht mehr anzeigen (oder wieder anzeigen), stummschalten, Porträt schließen. In Ihren Einstellungen: alle Unterhaltungen, Direktunterhaltungen und Erwähnungen, oder nie; abgeschaltete Unterhaltungen lassen sich dort wieder anzeigen. Keine Blase mit dem Status Beschäftigt oder Im Urlaub.
 - **Ton**: Ein Ton meldet eine Nachricht, die Sie nicht ankommen sehen. Er erklingt nur einmal, im Tab, den Sie ansehen (sonst im zuletzt benutzten), auch mit mehreren offenen Dolibarr-Tabs. Der Browser spielt einen Ton erst nach einem ersten Klick in der Seite.
 
 **Suchen**: das Feld oben in Unterhaltungen durchsucht Ihre Direktnachrichten, Ihre Gruppen und die Kartenverläufe, denen Sie folgen (mindestens zwei Buchstaben, ein Name findet auch seine Erwähnungen). Ein Klick öffnet die Unterhaltung bei der gefundenen Nachricht.
@@ -65,7 +66,7 @@ Das Zahnrad des Fensters öffnet Ihre Einstellungen:
 
 Halten Sie die **Esc**-Taste gedrückt: Blase und Nachrichtendienst blenden sich aus, um die Seite zu sehen, und kehren beim Loslassen zurück (nichts wird geschlossen).
 
-Dieselben Aktionen finden Sie im Menü des **Rechtsklicks** auf die Blase (langes Drücken auf einem Touchscreen). Zum Verschieben: « Blase verschieben » wählen, dann ziehen (oder Pfeiltasten, Eingabe zum Bestätigen, Esc zum Abbrechen). Sie haftet an der nächsten Ecke und behält ihren Platz, wenn sich die Fenstergröße ändert. Ihre Einstellungen folgen Ihnen auf allen Rechnern.
+Dieselben Aktionen finden Sie im Menü des **Rechtsklicks** auf die Blase (langes Drücken auf einem Touchscreen). Zum Verschieben: die Blase einen Moment gedrückt halten und ziehen, oder « Blase verschieben » wählen, dann ziehen (oder Pfeiltasten, Eingabe zum Bestätigen, Esc zum Abbrechen). Sie haftet an der nächsten Ecke und behält ihren Platz, wenn sich die Fenstergröße ändert. Ihre Einstellungen folgen Ihnen auf allen Rechnern.
 
 ## Anwendung
 
@@ -102,6 +103,7 @@ Setzt ein anderes Modul eine Blase in dieselbe Ecke, reihen sich beide nebeneina
 - **Anwesenheit der Kollegen anzeigen**: Nein, damit niemand den Status der anderen sieht.
 - **Nachrichten der Unterhaltungen und Gruppen aufbewahren** (standardmäßig 1 Jahr) und **der Kartenverläufe** (standardmäßig ohne Begrenzung): jede Nacht löscht ein geplanter Auftrag ältere Nachrichten und ihre Dateien; eine geleerte Unterhaltung behält ihre Mitglieder.
 - **Benutzer dürfen die Blase verschieben**: Nein, um ihren Platz vorzugeben (einklappen kann sie jeder weiterhin).
+- **Vorschau der Nachrichten neben den Porträts**: die Ausgangswahl jedes Benutzers (standardmäßig Direktunterhaltungen und Erwähnungen); jeder kann sie in den Einstellungen ändern.
 
 ## Rechte
 

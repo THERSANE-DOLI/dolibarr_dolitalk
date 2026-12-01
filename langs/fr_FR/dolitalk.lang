@@ -377,3 +377,22 @@ DoliTalkRelatedThisCard = Cette fiche
 DoliTalkRelatedLinked = Fiche liée
 DoliTalkRelatedBack = Retour à %s
 DoliTalkRelatedCount = Fils liés (%s)
+
+# Preview of a new message beside its portrait (0.15)
+DoliTalkPreview = Aperçu des messages à côté des portraits
+DoliTalkPreviewAll = Toutes les discussions
+DoliTalkPreviewDirect = Discussions directes et mentions
+DoliTalkPreviewNever = Jamais
+DoliTalkPreviewHelp = Un nouveau message s'affiche dans une bulle à côté de son portrait quand DoliTalk est fermé, s'il est le seul non lu. Groupes et fils de fiche : seulement quand on vous mentionne, avec « Discussions directes et mentions ». Clic droit sur un portrait : ses options.
+DoliTalkPreviewOffList = Discussions sans aperçu
+DoliTalkPreviewBack = Réafficher
+DoliTalkPreviewOff = Ne plus afficher l'aperçu des messages
+DoliTalkPreviewClose = Fermer et marquer comme lu
+DoliTalkPreviewIn = %s, dans « %s »
+DoliTalkSetupPreviewDefault = Aperçu des messages à côté des portraits
+DoliTalkSetupPreviewDefaultHelp = Choix des utilisateurs qui n'ont rien choisi dans leurs réglages. Un nouveau message s'affiche dans une bulle à côté de son portrait, s'il est le seul non lu.
+
+DoliTalkHeadOpen = Ouvrir la discussion
+DoliTalkHeadRead = Marquer comme lu
+DoliTalkPreviewShow = Afficher l'aperçu des messages
+DoliTalkCloseHeadMenu = Fermer le portrait

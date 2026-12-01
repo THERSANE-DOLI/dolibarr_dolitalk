@@ -29,6 +29,7 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 ## Quando arriva un messaggio
 
 - **Pannello chiuso**: il ritratto del collega appare sopra la bolla, con il numero dei suoi messaggi. Al passaggio i ritratti si aprono a ventaglio e mostrano i nomi; un clic apre la conversazione. Per chiudere un ritratto senza leggere, resta un secondo sopra (o premi Maiusc) e clicca sulla croce: la conversazione resta non letta. I ritratti restano da una pagina all'altra.
+- **Anteprima**: se è l'unico messaggio non letto della conversazione, appare in una nuvoletta accanto al ritratto (al massimo 3 righe). La croce lo segna come letto, il ritratto resta per rispondere; un clic sul testo apre la conversazione; Il clic destro su un ritratto o sulla sua nuvoletta (pressione lunga su uno schermo tattile) apre le sue opzioni: aprire la conversazione, segnare come letto, non mostrare più l'anteprima (o rimostrarla), silenziare, chiudere il ritratto. Nelle sue impostazioni: tutte le conversazioni, conversazioni dirette e menzioni, oppure mai; le conversazioni spente si possono rimostrare lì. Nessuna nuvoletta con lo stato Occupato o In ferie.
 - **Suono**: un suono avvisa di un messaggio che non vedi arrivare. Suona una sola volta, nella scheda che stai guardando (altrimenti l'ultima usata), anche con più schede di Dolibarr aperte. Il browser riproduce un suono solo dopo un primo clic nella pagina.
 
 **Cercare**: il campo in alto in Conversazioni cerca nei messaggi diretti, nei gruppi e nei fili delle schede che segue (almeno due lettere, un nome trova anche le sue menzioni). Un clic apre la conversazione sul messaggio trovato.
@@ -65,7 +66,7 @@ La rotella del pannello apre le tue impostazioni:
 
 Tieni premuto il tasto **Esc**: la bolla e la messaggistica scompaiono per vedere la pagina, e tornano al rilascio (nulla viene chiuso).
 
-Le stesse azioni sono nel menu del **clic destro** sulla bolla (pressione lunga su uno schermo tattile). Per spostarla: scegli « Sposta la bolla », poi trascinala (o usa le frecce, Invio per confermare, Esc per annullare). Si aggancia all'angolo più vicino e mantiene il suo posto quando la finestra cambia dimensione. Le tue impostazioni ti seguono su tutti i tuoi computer.
+Le stesse azioni sono nel menu del **clic destro** sulla bolla (pressione lunga su uno schermo tattile). Per spostarla: tieni premuta la bolla un istante poi trascinala, oppure scegli « Sposta la bolla », poi trascinala (o usa le frecce, Invio per confermare, Esc per annullare). Si aggancia all'angolo più vicino e mantiene il suo posto quando la finestra cambia dimensione. Le tue impostazioni ti seguono su tutti i tuoi computer.
 
 ## Applicazione
 
@@ -102,6 +103,7 @@ Se un altro modulo mette una bolla nello stesso angolo, le due si allineano una 
 - **Mostra la presenza dei colleghi**: No perché nessuno veda lo stato degli altri.
 - **Conservare i messaggi delle conversazioni e dei gruppi** (1 anno per impostazione predefinita) e **dei fili delle schede** (senza limite per impostazione predefinita): ogni notte un lavoro pianificato elimina i messaggi più vecchi e i loro file; una conversazione svuotata mantiene i suoi membri.
 - **Gli utenti possono spostare la bolla**: No per imporre il suo posto (ognuno può comunque ridurla).
+- **Anteprima dei messaggi accanto ai ritratti**: la scelta iniziale di ciascuno (conversazioni dirette e menzioni per impostazione predefinita); ciascuno può cambiarla nelle impostazioni.
 
 ## Permessi
 

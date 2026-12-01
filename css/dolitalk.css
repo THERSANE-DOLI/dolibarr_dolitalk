@@ -285,6 +285,91 @@
 	font-weight: bold;
 	color: var(--dolitalk-accent);
 }
+/* Preview of a new message beside its portrait: toward the centre of the screen, × marks it read */
+.dolitalk-preview {
+	position: absolute;
+	left: 50px;
+	bottom: -2px;
+	width: max-content;
+	max-width: min(280px, calc(100vw - 90px));
+	min-width: 140px;
+	padding: 8px 30px 6px 11px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 14px 14px 14px 4px;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-text);
+	box-shadow: 0 4px 14px rgba(20, 30, 50, 0.18);
+	cursor: pointer;
+	text-align: left;
+	line-height: 1.4;
+	z-index: 1;
+}
+.dolitalk-at-right .dolitalk-preview {
+	left: auto;
+	right: 50px;
+	border-radius: 14px 14px 4px 14px;
+	padding: 8px 11px 6px 30px;
+}
+.dolitalk-at-top .dolitalk-preview {
+	bottom: auto;
+	top: -2px;
+	border-radius: 4px 14px 14px 14px;
+}
+.dolitalk-at-top.dolitalk-at-right .dolitalk-preview {
+	border-radius: 14px 4px 14px 14px;
+}
+/* The name of the head would cover the preview */
+.dolitalk-headb:has(.dolitalk-preview) .dolitalk-headname {
+	display: none !important;
+}
+.dolitalk-preview-who {
+	display: block;
+	font-size: 0.8em;
+	opacity: 0.75;
+	margin-bottom: 1px;
+}
+/* Three lines at most: the rest when the conversation opens */
+.dolitalk-preview-text {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.dolitalk-preview-x {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+}
+.dolitalk-at-right .dolitalk-preview-x {
+	right: auto;
+	left: 4px;
+}
+.dolitalk-preview-x:hover, .dolitalk-preview-x:focus-visible {
+	opacity: 1;
+	background: color-mix(in srgb, var(--dolitalk-text, #222) 10%, transparent);
+}
+/* Grabbed by a long press: it follows the pointer */
+.dolitalk-grabbing .dolitalk-button {
+	cursor: grabbing;
+}
+.dolitalk-previewset {
+	margin-top: 10px;
+}
+.dolitalk-previewoff {
+	justify-content: space-between;
+	gap: 8px;
+}
 /* Cross of a head: after 800 ms on it, at once with Shift */
 .dolitalk-headx {
 	position: absolute;

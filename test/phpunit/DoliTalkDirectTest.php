@@ -209,6 +209,39 @@ class DoliTalkDirectTest extends DoliTalkTestCase
 	}
 
 	/**
+	 * Preview of the messages beside the portraits: mode, conversations without preview, default of the administrator
+	 *
+	 * @return void
+	 */
+	public function testPreviewPreference()
+	{
+		global $conf;
+
+		$this->assertNull(DoliTalkPrefs::check('preview', '{"mode":"loud"}'));
+		$this->assertSame('{"mode":"all","off":[3,12]}', DoliTalkPrefs::check('preview', '{"mode":"all","off":[3,"12",-4,0,3,"x"],"extra":1}'));
+		$long = array();
+		for ($i = 1; $i <= 400; $i++) {
+			$long[] = $i;
+		}
+		$kept = json_decode((string) DoliTalkPrefs::check('preview', json_encode(array('mode' => 'never', 'off' => array_slice($long, 0, 350)))), true);
+		$this->assertCount(DoliTalkPrefs::PREVIEW_OFF_MAX, $kept['off']);
+		$this->assertSame(350, end($kept['off']));
+		// Nothing chosen: the choice of the administrator
+		$u = new User($this->db);
+		$u->fetch((int) $this->m['mb']->id, '', '', 1);
+		$this->assertSame(array('mode' => 'direct', 'off' => array()), DoliTalkPrefs::read($u)['preview']);
+		$conf->global->TALK_PREVIEW_DEFAULT = 'never';
+		$this->assertSame('never', DoliTalkPrefs::read($u)['preview']['mode']);
+		$conf->global->TALK_PREVIEW_DEFAULT = 'bad';
+		$this->assertSame('direct', DoliTalkPrefs::previewDefault());
+		unset($conf->global->TALK_PREVIEW_DEFAULT);
+		// His choice wins
+		DoliTalkPrefs::save($this->db, $u, 'preview', DoliTalkPrefs::check('preview', '{"mode":"all","off":[7]}'));
+		$u->fetch((int) $this->m['mb']->id, '', '', 1);
+		$this->assertSame(array('mode' => 'all', 'off' => array(7)), DoliTalkPrefs::read($u)['preview']);
+	}
+
+	/**
 	 * @return void
 	 */
 	public function testEventsOfADirectConversation()

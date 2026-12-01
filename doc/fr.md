@@ -29,6 +29,7 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 ## Quand un message arrive
 
 - **Panneau fermé** : le portrait de votre collègue apparaît au-dessus de la bulle, avec son nombre de messages. Au survol, les portraits s'écartent et montrent les noms ; un clic ouvre la discussion. Pour fermer un portrait sans lire, restez une seconde dessus (ou appuyez sur Maj) et cliquez sur la croix : la discussion reste non lue. Les portraits restent d'une page à l'autre.
+- **Aperçu** : si c'est le seul message non lu de la discussion, il s'affiche dans une bulle à côté du portrait (3 lignes au plus). La croix le marque comme lu, le portrait reste pour répondre ; un clic sur le texte ouvre la discussion ; Le clic droit sur un portrait ou sa bulle (appui long sur un écran tactile) ouvre ses options : ouvrir la discussion, marquer comme lu, ne plus afficher l'aperçu (ou le remettre), mettre en sourdine, fermer le portrait. Dans vos réglages : toutes les discussions, discussions directes et mentions, ou jamais ; les discussions coupées s'y réaffichent. Pas de bulle avec le statut Occupé ou En congé.
 - **Son** : un son prévient d'un message que vous ne voyez pas arriver. Il ne sonne qu'une fois, dans l'onglet que vous regardez (sinon le dernier utilisé), même avec plusieurs onglets Dolibarr ouverts. Le navigateur ne joue un son qu'après un premier clic dans la page.
 
 **Rechercher** : le champ en haut de Discussions cherche dans vos messages directs, vos groupes et les fils de fiches que vous suivez (deux lettres au moins, un nom trouve aussi ses mentions). Un clic ouvre la discussion sur le message trouvé.
@@ -65,7 +66,7 @@ La roue dentée du panneau ouvre vos réglages :
 
 Maintenez la touche **Échap** : la bulle et la messagerie s'effacent le temps de voir la page, et reviennent au relâchement (rien n'est fermé).
 
-Les mêmes actions sont dans le menu du **clic droit** sur la bulle (appui long sur un écran tactile). Pour déplacer : choisissez « Déplacer la bulle », puis glissez-la (ou utilisez les flèches, Entrée pour valider, Échap pour annuler). Elle s'accroche au coin le plus proche et garde sa place quand la fenêtre change de taille. Vos réglages vous suivent sur tous vos postes.
+Les mêmes actions sont dans le menu du **clic droit** sur la bulle (appui long sur un écran tactile). Pour déplacer : maintenez la bulle enfoncée un instant puis glissez-la, ou choisissez « Déplacer la bulle » puis glissez-la (ou utilisez les flèches, Entrée pour valider, Échap pour annuler). Elle s'accroche au coin le plus proche et garde sa place quand la fenêtre change de taille. Vos réglages vous suivent sur tous vos postes.
 
 ## Application
 
@@ -102,6 +103,7 @@ Si un autre module pose une bulle dans le même coin, les deux se rangent côte 
 - **Afficher la présence des collègues** : Non pour que personne ne voie le statut des autres.
 - **Conserver les messages des discussions et des groupes** (1 an par défaut) et **des fils des fiches** (sans limite par défaut) : chaque nuit, une tâche planifiée supprime les messages plus anciens et leurs fichiers ; une discussion vidée garde ses membres.
 - **Les utilisateurs peuvent déplacer la bulle** : Non pour imposer sa place (chacun peut toujours la replier).
+- **Aperçu des messages à côté des portraits** : le choix de départ de chacun (discussions directes et mentions par défaut) ; chacun peut le changer dans ses réglages.
 
 ## Droits
 

@@ -377,3 +377,22 @@ DoliTalkRelatedThisCard = This card
 DoliTalkRelatedLinked = Linked card
 DoliTalkRelatedBack = Back to %s
 DoliTalkRelatedCount = Linked threads (%s)
+
+# Preview of a new message beside its portrait (0.15)
+DoliTalkPreview = Preview of the messages beside the portraits
+DoliTalkPreviewAll = All conversations
+DoliTalkPreviewDirect = Direct conversations and mentions
+DoliTalkPreviewNever = Never
+DoliTalkPreviewHelp = A new message shows in a bubble beside its portrait while DoliTalk is closed, when it is the only one not read. Groups and threads of cards: only when you are mentioned, with « Direct conversations and mentions ». Right click on a portrait: its options.
+DoliTalkPreviewOffList = Conversations without preview
+DoliTalkPreviewBack = Show again
+DoliTalkPreviewOff = Do not show the preview of the messages
+DoliTalkPreviewClose = Close and mark as read
+DoliTalkPreviewIn = %s, in « %s »
+DoliTalkSetupPreviewDefault = Preview of the messages beside the portraits
+DoliTalkSetupPreviewDefaultHelp = Choice of the users who did not choose in their settings. A new message shows in a bubble beside its portrait, when it is the only one not read.
+
+DoliTalkHeadOpen = Open the conversation
+DoliTalkHeadRead = Mark as read
+DoliTalkPreviewShow = Show the preview of the messages
+DoliTalkCloseHeadMenu = Close the portrait

@@ -29,6 +29,7 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 ## Cuando llega un mensaje
 
 - **Panel cerrado**: el retrato de su compañero aparece encima de la burbuja, con su número de mensajes. Al pasar el ratón los retratos se abren en abanico y muestran los nombres; un clic abre la conversación. Para cerrar un retrato sin leer, quédese un segundo encima (o pulse Mayús) y haga clic en la cruz: la conversación sigue sin leer. Los retratos se mantienen de una página a otra.
+- **Vista previa**: si es el único mensaje no leído de la conversación, aparece en una burbuja junto al retrato (3 líneas como máximo). La cruz lo marca como leído, el retrato se queda para responder; un clic en el texto abre la conversación; El clic derecho en un retrato o su burbuja (pulsación larga en una pantalla táctil) abre sus opciones: abrir la conversación, marcar como leído, no mostrar más la vista previa (o volver a mostrarla), silenciar, cerrar el retrato. En sus ajustes: todas las conversaciones, conversaciones directas y menciones, o nunca; las conversaciones apagadas se pueden volver a mostrar allí. Sin burbuja con el estado Ocupado o De vacaciones.
 - **Sonido**: un sonido avisa de un mensaje que no ve llegar. Suena una sola vez, en la pestaña que mira (si no, la última usada), incluso con varias pestañas de Dolibarr abiertas. El navegador solo reproduce un sonido después de un primer clic en la página.
 
 **Buscar**: el campo de arriba de Conversaciones busca en sus mensajes directos, sus grupos y los hilos de fichas que sigue (al menos dos letras, un nombre también encuentra sus menciones). Un clic abre la conversación en el mensaje encontrado.
@@ -65,7 +66,7 @@ La rueda dentada del panel abre sus ajustes:
 
 Mantenga pulsada la tecla **Esc**: la burbuja y la mensajería se desvanecen para ver la página, y vuelven al soltarla (nada se cierra).
 
-Las mismas acciones están en el menú del **clic derecho** sobre la burbuja (pulsación larga en una pantalla táctil). Para moverla: elija « Mover la burbuja » y arrástrela (o use las flechas, Intro para confirmar, Esc para cancelar). Se ancla a la esquina más cercana y conserva su lugar cuando la ventana cambia de tamaño. Sus ajustes le siguen en todos sus equipos.
+Las mismas acciones están en el menú del **clic derecho** sobre la burbuja (pulsación larga en una pantalla táctil). Para moverla: mantenga pulsada la burbuja un momento y arrástrela, o elija « Mover la burbuja » y arrástrela (o use las flechas, Intro para confirmar, Esc para cancelar). Se ancla a la esquina más cercana y conserva su lugar cuando la ventana cambia de tamaño. Sus ajustes le siguen en todos sus equipos.
 
 ## Aplicación
 
@@ -102,6 +103,7 @@ Si otro módulo pone una burbuja en la misma esquina, ambas se colocan una al la
 - **Mostrar la presencia de los compañeros**: No para que nadie vea el estado de los demás.
 - **Conservar los mensajes de las conversaciones y grupos** (1 año por defecto) y **de los hilos de las fichas** (sin límite por defecto): cada noche una tarea programada elimina los mensajes más antiguos y sus archivos; una conversación vaciada conserva sus miembros.
 - **Los usuarios pueden mover la burbuja**: No para imponer su lugar (cada uno puede seguir plegándola).
+- **Vista previa de los mensajes junto a los retratos**: la elección inicial de cada uno (conversaciones directas y menciones por defecto); cada uno puede cambiarla en sus ajustes.
 
 ## Permisos
 

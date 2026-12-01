@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.15
+
+- NEW : preview of a new message in a bubble beside its portrait, chosen by each user - 0.15.0
+  - the only message not read, × marks it read; right click on the portrait: read, preview off or on, mute, close
+  - settings: all, direct and mentions (default of the administrator), never; the bubble held down follows the pointer
+  - Dolibarr.tools.talk.unreadFrom() and the event dolitalk:unread for the other modules (CollabTrack)
+
 ## 0.14
 
 - NEW : Jitsi Meet server of the company with Docker, for the calls (dev/jitsi) - 0.14.0

@@ -146,6 +146,7 @@ class ActionsDoliTalk
 			'talk.prefs.bubble' => $prefs['bubble'] ? json_encode($prefs['bubble']) : '',
 			'talk.prefs.sounds' => json_encode($prefs['sounds']),
 			'talk.prefs.panel' => $prefs['panel'] ? json_encode($prefs['panel']) : '',
+			'talk.prefs.preview' => json_encode($prefs['preview']),
 			'talk.presence' => DoliTalkPresence::shown() ? 1 : 0,
 			// His own status (his tab tells the server it is open once started)
 			'talk.me' => json_encode((new DoliTalkPresence($db))->states(array((int) $user->id), true)[(int) $user->id]),

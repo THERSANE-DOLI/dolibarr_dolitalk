@@ -152,6 +152,11 @@ $item = $formSetup->newItem('TALK_BUBBLE_MOVE')->setAsSelect(array('1' => $langs
 $item->nameText = $langs->trans('DoliTalkSetupBubbleMove');
 $item->helpText = $langs->trans('DoliTalkSetupBubbleMoveHelp');
 $item->defaultFieldValue = '1';
+// Preview of a new message beside its portrait: the choice of the users who did not choose
+$item = $formSetup->newItem('TALK_PREVIEW_DEFAULT')->setAsSelect(array('all' => $langs->trans('DoliTalkPreviewAll'), 'direct' => $langs->trans('DoliTalkPreviewDirect'), 'never' => $langs->trans('DoliTalkPreviewNever')));
+$item->nameText = $langs->trans('DoliTalkSetupPreviewDefault');
+$item->helpText = $langs->trans('DoliTalkSetupPreviewDefaultHelp');
+$item->defaultFieldValue = 'direct';
 
 
 /*
@@ -171,6 +176,8 @@ if ($action == 'update') {
 		dolibarr_set_const($db, $k, (string) (GETPOST($k, 'alphanohtml') === '' ? 20 : min(2000, max(0, GETPOSTINT($k)))), 'chaine', 0, '', 0);
 	}
 	dolibarr_set_const($db, 'TALK_BUBBLE_MOVE', GETPOSTINT('TALK_BUBBLE_MOVE') ? '1' : '0', 'chaine', 0, '', 0);
+	$mode = GETPOST('TALK_PREVIEW_DEFAULT', 'aZ09');
+	dolibarr_set_const($db, 'TALK_PREVIEW_DEFAULT', in_array($mode, DoliTalkPrefs::PREVIEW_MODES, true) ? $mode : 'direct', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_PRESENCE', GETPOSTINT('TALK_PRESENCE') ? '1' : '0', 'chaine', 0, '', 0);
 	dolibarr_set_const($db, 'TALK_QR_INSTALL', GETPOSTINT('TALK_QR_INSTALL') ? '1' : '0', 'chaine', 0, '', 0);
 	// Calls: a known service, an https address; the secret kept encrypted, an empty field keeps it
@@ -206,6 +213,7 @@ $place = DoliTalkPrefs::adminPlace();
 $formSetup->items['TALK_BUBBLE_X']->fieldValue = (string) $place['x'];
 $formSetup->items['TALK_BUBBLE_Y']->fieldValue = (string) $place['y'];
 $formSetup->items['TALK_BUBBLE_MOVE']->fieldValue = DoliTalkPrefs::canMove() ? '1' : '0';
+$formSetup->items['TALK_PREVIEW_DEFAULT']->fieldValue = DoliTalkPrefs::previewDefault();
 $formSetup->items['TALK_PRESENCE']->fieldValue = DoliTalkPresence::shown() ? '1' : '0';
 $formSetup->items['TALK_CALL_PROVIDER']->fieldValue = getDolGlobalString('TALK_CALL_PROVIDER');
 $formSetup->items['TALK_JITSI_URL']->fieldValue = getDolGlobalString('TALK_JITSI_URL');
