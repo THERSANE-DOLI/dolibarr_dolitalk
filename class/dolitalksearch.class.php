@@ -73,7 +73,7 @@ class DoliTalkSearch
 		foreach (is_array($users) ? $users : array() as $u) {
 			$mentions[] = "msg.body LIKE '%@{".((int) $u->rowid)."}%'";
 		}
-		$rows = $this->db->getRows("SELECT msg.rowid, msg.fk_user, msg.body, msg.datec, c.rowid AS cid, c.type, c.elementtype, c.fk_element, c.label"
+		$rows = $this->db->getRows("SELECT msg.rowid, msg.fk_user, msg.body, msg.datec, c.rowid AS cid, c.type, c.elementtype, c.fk_element, c.label, m.date_proof"
 			." FROM ".$p."talk_message as msg"
 			." INNER JOIN ".$p."talk_conversation as c ON c.rowid = msg.fk_conversation AND c.entity = ".((int) $conf->entity)
 			." INNER JOIN ".$p."talk_member as m ON m.fk_conversation = c.rowid AND m.fk_user = ".$me." AND m.date_left IS NULL"
@@ -89,7 +89,7 @@ class DoliTalkSearch
 			if ($r->type === 'object') {
 				$key = $r->elementtype.'_'.$r->fk_element;
 				if (!isset($readable[$key])) {
-					$readable[$key] = $threads && DoliTalkAccess::canReadObject($user, (string) $r->elementtype, (int) $r->fk_element);
+					$readable[$key] = $threads && DoliTalkAccess::canReadObject($user, (string) $r->elementtype, (int) $r->fk_element, (int) $this->db->jdate($r->date_proof));
 				}
 				if (!$readable[$key]) {
 					continue;

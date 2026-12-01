@@ -18,7 +18,7 @@
 /**
  * \file    test/phpunit/DoliTalkAuditTest.php
  * \ingroup dolitalk
- * \brief   Fixes of the security audit of 2026-12-01 (DTALK-001, 003, 005)
+ * \brief   Fixes of the security audit of 2026-12-01 (DTALK-001, 002, 003, 005)
  */
 
 // From the command line only, never from the web
@@ -70,6 +70,89 @@ class DoliTalkAuditTest extends DoliTalkTestCase
 		$b->getrights();
 		$this->assertFalse(DoliTalkAccess::canReadObject($b, 'societe', $this->socid));
 		$this->assertNotContains((int) $this->users['b']->id, $push->recipients($thread, $this->users['a'], array(), dol_now() + 600));
+	}
+
+	/**
+	 * DTALK-002: the thread of an object out of the common list is kept 7 days after the last opening of its card;
+	 * a module that knows its object answers the hook dolitalkCanReadObject
+	 *
+	 * @return void
+	 */
+	public function testObjectOutOfTheCommonListNeedsAProof()
+	{
+		global $hookmanager;
+
+		$a = $this->users['a'];
+		$b = $this->users['b'];
+		$conv = new DoliTalkConversation($this->db);
+		$cid = $conv->threadFor($a, 'mymodule_thing', 77);
+		$this->assertGreaterThan(0, $cid);
+		$msg = new DoliTalkMessage($this->db);
+		$msg->follow($cid, array((int) $a->id, (int) $b->id));
+		$msg->post($a, $conv->findThread('mymodule_thing', 77), 'Thing');
+		$inSummary = function () use ($conv, $b, $cid) {
+			foreach ($conv->summary($b) as $c) {
+				if ($c['id'] === $cid) {
+					return true;
+				}
+			}
+			return false;
+		};
+		DoliTalkAccess::resetHookAnswers();
+		// Never opened its card: nothing
+		$this->assertFalse(DoliTalkAccess::canReadObject($b, 'mymodule_thing', 77));
+		$this->assertFalse($inSummary());
+		// Opened with its key: 7 days
+		$conv->proveAccess($cid, (int) $b->id);
+		$this->assertTrue($inSummary());
+		$this->assertContains((int) $b->id, $msg->mentionable($conv->findThread('mymodule_thing', 77), array((int) $b->id)));
+		$this->db->query("UPDATE ".$this->db->prefix()."talk_member SET date_proof = '".$this->db->idate(dol_now() - 8 * 86400)."' WHERE fk_conversation = ".$cid." AND fk_user = ".((int) $b->id));
+		$this->assertFalse($inSummary());
+		$this->assertNotContains((int) $b->id, $msg->mentionable($conv->findThread('mymodule_thing', 77), array((int) $b->id)));
+		// The proof is written again at most once an hour
+		$conv->proveAccess($cid, (int) $b->id);
+		$this->assertEqualsWithDelta(dol_now(), $conv->proofs($cid, array((int) $b->id))[(int) $b->id], 5);
+		$this->assertTrue($inSummary());
+		// The module of the object says no: the proof is not enough
+		$hooks = new class {
+			/** @var array<string,mixed> */
+			public $results = array();
+			/** @var string */
+			public $resprints = '';
+			/**
+			 * @param array<string,mixed> $parameters Hook metadatas
+			 * @return int
+			 */
+			public function dolitalkCanReadObject($parameters)
+			{
+				$this->results = array('readable' => $parameters['element'] === 'mymodule_thing' && (int) $parameters['user']->id !== $GLOBALS['dolitalkTestDenied']);
+				return 0;
+			}
+		};
+		$GLOBALS['dolitalkTestDenied'] = (int) $b->id;
+		// Dolibarr 18 runs $hooks, later versions $hooksSorted
+		$sorted = property_exists($hookmanager, 'hooksSorted');
+		$saved = array($hookmanager->hooks, $sorted ? $hookmanager->hooksSorted : null);
+		$hookmanager->hooks['dolitalk']['mymodule'] = $hooks;
+		if ($sorted) {
+			$hookmanager->hooksSorted['dolitalk']['50:mymodule'] = $hooks;
+		}
+		DoliTalkAccess::resetHookAnswers();
+		$this->assertFalse(DoliTalkAccess::canReadObject($b, 'mymodule_thing', 77, dol_now()));
+		$this->assertFalse($inSummary());
+		$this->assertSame('object', DoliTalkAccess::threadDenied($b, 'mymodule_thing', 77, DoliTalkAccess::threadKey($b, 'mymodule_thing', 77, dol_now())));
+		// ... and yes without any proof
+		$this->assertTrue(DoliTalkAccess::canReadObject($a, 'mymodule_thing', 77));
+		// A trusted device never runs the code of another module: the proof only
+		DoliTalkAccess::$deviceDoor = true;
+		DoliTalkAccess::resetHookAnswers();
+		$this->assertTrue(DoliTalkAccess::canReadObject($b, 'mymodule_thing', 77, dol_now()));
+		DoliTalkAccess::$deviceDoor = false;
+		$hookmanager->hooks = $saved[0];
+		if ($sorted) {
+			$hookmanager->hooksSorted = $saved[1];
+		}
+		DoliTalkAccess::resetHookAnswers();
 	}
 
 	/**

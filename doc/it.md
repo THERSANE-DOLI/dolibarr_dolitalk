@@ -121,6 +121,7 @@ Un utente collegato a un soggetto terzo (account cliente o fornitore) non ha mai
 - Solo testo: nulla viene interpretato come HTML.
 - I messaggi restano nel database di Dolibarr. Il servizio in tempo reale trasporta solo numeri, mai il testo.
 - Un amministratore non ha una schermata per leggere i messaggi degli altri.
+- Filo di una scheda: resta visibile (elenco, ricerca, notifiche) solo a chi può ancora leggere la scheda. Per gli oggetti di altri moduli che non lo indicano da sé, la scheda deve essere stata aperta negli ultimi 7 giorni.
 
 ## Tempo reale
 

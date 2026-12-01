@@ -552,6 +552,10 @@ if ($element !== '') {
 	}
 	$conversation = $conv->findThread($element, $objectId);
 	$isNew = !$conversation;
+	if ($conversation) {
+		// The key of the card: proof that he still opens it (objects out of the common list, audit DTALK-002)
+		$conv->proveAccess((int) $conversation->rowid, (int) $user->id);
+	}
 } elseif ($cid > 0) {
 	$conversation = $conv->forUser($user, $cid);
 	if (!$conversation) {

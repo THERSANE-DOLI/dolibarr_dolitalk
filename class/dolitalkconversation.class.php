@@ -221,7 +221,7 @@ class DoliTalkConversation
 		$me = (int) $user->id;
 		// Groups are listed from their creation (even without a message), archived ones and the ones he left by himself
 		// too (read only, « Join » for the latter)
-		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.fk_element, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
+		$rows = $this->db->getRows("SELECT c.rowid, c.type, c.elementtype, c.fk_element, c.label, c.archived, c.datec, c.fk_last_message, m.fk_last_read, m.muted, m.date_left, m.role, m.date_proof, lm.fk_user AS last_user, lm.body AS last_body, lm.datec AS last_date, lm.date_delete AS last_deleted,"
 			." (SELECT COUNT(x.rowid) FROM ".$p."talk_message as x WHERE x.fk_conversation = c.rowid AND x.rowid > m.fk_last_read AND x.fk_user <> ".$me." AND x.date_delete IS NULL) AS unread,"
 			." (SELECT COUNT(f.rowid) FROM ".$p."talk_file as f WHERE f.fk_message = c.fk_last_message) AS last_files,"
 			." (SELECT COUNT(k.rowid) FROM ".$p."talk_call as k WHERE k.fk_message = c.fk_last_message) AS last_call"
@@ -241,7 +241,7 @@ class DoliTalkConversation
 			$card = null;
 			if ($r->type === 'object') {
 				// The right to read the object is checked again: a thread he may no longer read is left out
-				if (!$threads || !DoliTalkAccess::canReadObject($user, (string) $r->elementtype, (int) $r->fk_element)) {
+				if (!$threads || !DoliTalkAccess::canReadObject($user, (string) $r->elementtype, (int) $r->fk_element, (int) $this->db->jdate($r->date_proof))) {
 					continue;
 				}
 				if ($refs === null) {
@@ -418,6 +418,43 @@ class DoliTalkConversation
 			." AND rowid > ".($m ? (int) $m->fk_last_read : 0)." AND fk_user <> ".((int) $userId)." AND date_delete IS NULL");
 
 		return is_object($row) ? (int) $row->n : 0;
+	}
+
+	/**
+	 * He opened the card of the thread with a valid key: the proof of the objects out of the common list (audit
+	 * DTALK-002). Written once an hour at most (the panel of a card asks every 20 s).
+	 *
+	 * @param int $conversationId Thread of a card
+	 * @param int $userId         User
+	 * @return void
+	 */
+	public function proveAccess($conversationId, $userId)
+	{
+		$now = dol_now();
+		$this->db->query("UPDATE ".$this->db->prefix()."talk_member SET date_proof = '".$this->db->idate($now)."' WHERE fk_conversation = ".((int) $conversationId)
+			." AND fk_user = ".((int) $userId)." AND (date_proof IS NULL OR date_proof < '".$this->db->idate($now - 3600)."')");
+	}
+
+	/**
+	 * Last proofs of the members of a thread (proveAccess())
+	 *
+	 * @param int   $conversationId Thread of a card
+	 * @param int[] $userIds        Users
+	 * @return array<int,int>       User => timestamp (0: never)
+	 */
+	public function proofs($conversationId, array $userIds)
+	{
+		$out = array_fill_keys(array_map('intval', $userIds), 0);
+		if (!$out || (int) $conversationId <= 0) {
+			return $out;
+		}
+		$rows = $this->db->getRows("SELECT fk_user, date_proof FROM ".$this->db->prefix()."talk_member WHERE fk_conversation = ".((int) $conversationId)
+			." AND fk_user IN (".implode(',', array_keys($out)).") LIMIT 10000");
+		foreach (is_array($rows) ? $rows : array() as $r) {
+			$out[(int) $r->fk_user] = $r->date_proof !== null ? (int) $this->db->jdate($r->date_proof) : 0;
+		}
+
+		return $out;
 	}
 
 	/**

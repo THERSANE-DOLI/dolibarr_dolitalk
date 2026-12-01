@@ -135,8 +135,10 @@ class DoliTalkThreadTest extends DoliTalkTestCase
 		$b2->fetch($b->id);
 		$b2->getrights();
 		$this->assertSame('object', DoliTalkAccess::threadDenied($b2, 'societe', $this->socid, DoliTalkAccess::threadKey($b2, 'societe', $this->socid, dol_now())));
-		// An object of another module: its key is the proof
-		$this->assertTrue(DoliTalkAccess::canReadObject($b2, 'dttest_thing', 5));
+		// An object of another module: a key checked now is the proof, nothing without it (audit DTALK-002)
+		DoliTalkAccess::resetHookAnswers();
+		$this->assertTrue(DoliTalkAccess::canReadObject($b2, 'dttest_thing', 5, dol_now()));
+		$this->assertFalse(DoliTalkAccess::canReadObject($b2, 'dttest_thing', 5));
 		$this->assertFalse(DoliTalkAccess::canReadObject($b2, 'Bad Element', 5));
 	}
 

@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.16
+
+- FIX : thread of an object of another module kept only while its card may be read (audit DTALK-002) - 0.16.0 (reactivate: column)
+  - the module of the object answers the hook dolitalkCanReadObject; else the card opened in the last 7 days
+  - past it: out of the list, the search, the mentions and the notifications until the card is opened again
+
 ## 0.15
 
 - NEW : preview of a new message in a bubble beside its portrait, chosen by each user - 0.15.0

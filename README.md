@@ -45,6 +45,21 @@ Other calls of `Dolibarr.tools.talk` for the modules of the page (absent when Do
 The event `dolitalk:unread` (on `document`, `event.detail.total`) tells that the unread counts changed: a module showing
 the people of the page (CollabTrack) reads `unreadFrom()` again then.
 
+## Right to read the objects of other modules
+
+The thread of a card checks that its followers may still read the object, for the list preview, the search, the
+mentions and the notifications. The common objects (`DoliTalkAccess::OBJECT_CHECKS`) are checked as their card does.
+For the other ones (objects of a module, user, leave...), in this order:
+
+- the module of the object answers the hook `dolitalkCanReadObject` (context `dolitalk`; parameters `element`, `id`,
+  `user`): it sets `$this->results['readable'] = true` or `false` and returns 0. Several answers: `false` wins. Never
+  asked for a trusted device (phone paired by QR code): no code of another module runs with its user;
+- else a proof: the follower opened the card with a valid key less than 7 days ago (`talk_member.date_proof`, hidden
+  setting `TALK_THREAD_PROOF_DAYS`). Past it, the thread leaves his list, his search and his notifications until he
+  opens the card again.
+
+`element` is the one of the thread: `module_element` for the objects of a module (`DoliTalkAccess::threadElement()`).
+
 ## Viewers of other modules for the files
 
 A click on an image or a file of a message asks the server for the viewers of other modules (hook

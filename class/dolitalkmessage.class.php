@@ -497,14 +497,17 @@ class DoliTalkMessage
 			return array_values(array_intersect($ids, $conv->receivers((int) $conversation->rowid, (string) $conversation->type)));
 		}
 		$out = array();
-		foreach (DoliTalkAccess::allowedUsers($this->db, $ids, 'threads') as $uid) {
+		$allowed = DoliTalkAccess::allowedUsers($this->db, $ids, 'threads');
+		// Objects out of the common list: their last opening of the card (audit DTALK-002)
+		$proofs = (new DoliTalkConversation($this->db))->proofs(isset($conversation->rowid) ? (int) $conversation->rowid : 0, $allowed);
+		foreach ($allowed as $uid) {
 			$u = new User($this->db);
 			if ($u->fetch($uid) <= 0) {
 				continue;
 			}
 			$u->getrights();
 			// The object, as his own card would check it
-			if (DoliTalkAccess::canReadObject($u, (string) $conversation->elementtype, (int) $conversation->fk_element)) {
+			if (DoliTalkAccess::canReadObject($u, (string) $conversation->elementtype, (int) $conversation->fk_element, isset($proofs[$uid]) ? $proofs[$uid] : 0)) {
 				$out[] = $uid;
 			}
 		}

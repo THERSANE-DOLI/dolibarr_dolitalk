@@ -121,6 +121,7 @@ Un utilisateur rattaché à un tiers (compte client ou fournisseur) n'a jamais a
 - Texte seulement : rien n'est interprété comme du HTML.
 - Les messages restent dans la base de Dolibarr. Le service temps réel ne transporte que des numéros, jamais le texte.
 - Un administrateur n'a pas d'écran pour lire les messages des autres.
+- Fil d'une fiche : il ne reste visible (liste, recherche, notifications) que pour qui peut encore lire la fiche. Pour les objets d'autres modules qui ne le disent pas eux-mêmes, il faut avoir ouvert la fiche depuis moins de 7 jours.
 
 ## Temps réel
 

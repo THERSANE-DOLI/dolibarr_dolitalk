@@ -121,6 +121,7 @@ Un usuario vinculado a un tercero (cuenta de cliente o proveedor) nunca tiene ac
 - Solo texto: nada se interpreta como HTML.
 - Los mensajes se quedan en la base de datos de Dolibarr. El servicio de tiempo real solo transporta números, nunca el texto.
 - Un administrador no tiene pantalla para leer los mensajes de los demás.
+- Hilo de una ficha: solo sigue visible (lista, búsqueda, notificaciones) para quien aún puede leer la ficha. Para los objetos de otros módulos que no lo indican ellos mismos, la ficha debe haberse abierto en los últimos 7 días.
 
 ## Tiempo real
 

@@ -55,6 +55,16 @@ class DoliTalkAccess
 	const KEY_LIFE = 86400;
 
 	/**
+	 * Objects out of OBJECT_CHECKS, no module answering the hook dolitalkCanReadObject: days a follower keeps the
+	 * preview, the search and the notifications of the thread after he last opened the card (audit DTALK-002).
+	 * TALK_THREAD_PROOF_DAYS changes it.
+	 */
+	const PROOF_DAYS = 7;
+
+	/** @var array<string,bool|null> Answers of the hook dolitalkCanReadObject in this request */
+	protected static $hookAnswers = array();
+
+	/**
 	 * Read checks of the common objects (as their cards do): element => array(features, tableandshare, feature2,
 	 * dbt_keyfield, dbt_select). Other objects: the key of their card alone.
 	 */
@@ -231,25 +241,87 @@ class DoliTalkAccess
 	}
 
 	/**
-	 * The user may read this object now, for the common objects (the check of their card, without leaving the
-	 * page). Other objects: true, their key is the proof.
+	 * The user may read this object now (audit DTALK-002):
+	 * - common objects (OBJECT_CHECKS): the check of their card, without leaving the page;
+	 * - other objects: the module of the object answers the hook dolitalkCanReadObject when it knows;
+	 * - else a proof: he opened its card with a valid key less than PROOF_DAYS days ago ($proof).
 	 *
 	 * @param User   $user    User
 	 * @param string $element Element of the object
 	 * @param int    $id      Id of the object
+	 * @param int    $proof   Last time he opened its card with a valid key (now when the key was just checked), 0: never
 	 * @return bool
 	 */
-	public static function canReadObject(User $user, $element, $id)
+	public static function canReadObject(User $user, $element, $id, $proof = 0)
 	{
 		if ((int) $id <= 0 || !preg_match('/^[a-z0-9_]{1,64}$/', (string) $element)) {
 			return false;
 		}
-		if (!isset(self::OBJECT_CHECKS[$element])) {
-			return true;
-		}
-		list($features, $tableandshare, $feature2, $keyfield, $select) = self::OBJECT_CHECKS[$element];
+		if (isset(self::OBJECT_CHECKS[$element])) {
+			list($features, $tableandshare, $feature2, $keyfield, $select) = self::OBJECT_CHECKS[$element];
 
-		return (bool) restrictedArea($user, $features, (int) $id, $tableandshare, $feature2, $keyfield, $select, 0, 1);
+			return (bool) restrictedArea($user, $features, (int) $id, $tableandshare, $feature2, $keyfield, $select, 0, 1);
+		}
+		$answer = self::hookReadable($user, (string) $element, (int) $id);
+		if ($answer !== null) {
+			return $answer;
+		}
+
+		return (int) $proof > 0 && (int) $proof >= dol_now() - self::proofDays() * 86400;
+	}
+
+	/**
+	 * @return int Days of the proof of the objects out of the common list (TALK_THREAD_PROOF_DAYS, 7)
+	 */
+	public static function proofDays()
+	{
+		return max(1, getDolGlobalInt('TALK_THREAD_PROOF_DAYS', self::PROOF_DAYS));
+	}
+
+	/**
+	 * Answer of the modules to the hook dolitalkCanReadObject (context « dolitalk »): a module that knows its object
+	 * sets $this->results['readable'] = true or false; several answers: false wins. Never for a trusted device (no
+	 * code of another module runs with its user, audit RLTM-008).
+	 *
+	 * @param User   $user    User
+	 * @param string $element Element of the object (« module_element » for the objects of a module)
+	 * @param int    $id      Id of the object
+	 * @return bool|null      Null when no module answered
+	 */
+	protected static function hookReadable(User $user, $element, $id)
+	{
+		global $hookmanager;
+
+		if (self::$deviceDoor || !is_object($hookmanager)) {
+			return null;
+		}
+		$k = ((int) $user->id).'|'.$element.'|'.((int) $id);
+		if (!array_key_exists($k, self::$hookAnswers)) {
+			$hookmanager->initHooks(array('dolitalk'));
+			$parameters = array('element' => $element, 'id' => (int) $id, 'user' => $user);
+			$action = '';
+			$object = null;
+			$hookmanager->resArray = array();
+			$hookmanager->executeHooks('dolitalkCanReadObject', $parameters, $object, $action);
+			$answer = isset($hookmanager->resArray['readable']) ? $hookmanager->resArray['readable'] : null;
+			if (is_array($answer)) {
+				// Several modules answered: each one must allow
+				$answer = !in_array(false, array_map('boolval', $answer), true);
+			}
+			self::$hookAnswers[$k] = $answer === null ? null : (bool) $answer;
+		}
+
+		return self::$hookAnswers[$k];
+	}
+
+	/**
+	 * Forget the answers of the hook (tests, rights changed in the same request)
+	 *
+	 * @return void
+	 */
+	public static function resetHookAnswers()
+	{
+		self::$hookAnswers = array();
 	}
 
 	/**
@@ -274,6 +346,7 @@ class DoliTalkAccess
 			return 'expired';
 		}
 
-		return self::canReadObject($user, $element, $id) ? '' : 'object';
+		// The key was just checked: it is the proof, unless the module of the object says no
+		return self::canReadObject($user, $element, $id, dol_now()) ? '' : 'object';
 	}
 }

@@ -121,6 +121,7 @@ A user linked to a third party (customer or supplier account) never has access, 
 - Text only: nothing is read as HTML.
 - The messages stay in the database of Dolibarr. The real time service carries numbers only, never the text.
 - An administrator has no screen to read the messages of others.
+- Thread of a card: it stays visible (list, search, notifications) only to who may still read the card. For the objects of other modules that do not tell it themselves, the card must have been opened in the last 7 days.
 
 ## Real time
 

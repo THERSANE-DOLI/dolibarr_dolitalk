@@ -121,6 +121,7 @@ Ein mit einem Geschäftspartner verknüpfter Benutzer (Kunden- oder Lieferantenk
 - Nur Text: Nichts wird als HTML gelesen.
 - Die Nachrichten bleiben in der Datenbank von Dolibarr. Der Echtzeitdienst überträgt nur Nummern, nie den Text.
 - Ein Administrator hat keine Ansicht, um die Nachrichten anderer zu lesen.
+- Verlauf einer Karte: Er bleibt (Liste, Suche, Benachrichtigungen) nur für diejenigen sichtbar, die die Karte noch lesen dürfen. Bei Objekten anderer Module, die das nicht selbst angeben, muss die Karte in den letzten 7 Tagen geöffnet worden sein.
 
 ## Echtzeit
 

@@ -15,6 +15,7 @@
 
 -- Members of a conversation. For the thread of a card, a row is made at the first action of the user (write, read,
 -- follow, mention): read state and notifications. date_left: he left, never added back by a synchronisation.
+-- date_proof: last opening of the card with a valid key (objects out of the common list keep their thread 7 days).
 CREATE TABLE llx_talk_member(
 	rowid integer AUTO_INCREMENT PRIMARY KEY NOT NULL,
 	fk_conversation integer NOT NULL,
@@ -26,5 +27,6 @@ CREATE TABLE llx_talk_member(
 	left_reason varchar(16) DEFAULT NULL,
 	fk_last_read integer DEFAULT 0 NOT NULL,
 	muted smallint DEFAULT 0 NOT NULL,
-	following smallint DEFAULT 0 NOT NULL
+	following smallint DEFAULT 0 NOT NULL,
+	date_proof datetime DEFAULT NULL
 ) ENGINE=innodb;
