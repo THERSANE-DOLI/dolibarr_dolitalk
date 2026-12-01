@@ -396,3 +396,24 @@ DoliTalkHeadOpen = Abrir la conversación
 DoliTalkHeadRead = Marcar como leído
 DoliTalkPreviewShow = Mostrar la vista previa de los mensajes
 DoliTalkCloseHeadMenu = Cerrar el retrato
+
+# Emojis (0.17.0)
+DoliTalkEmoji = Emojis
+DoliTalkEmojiSearch = Buscar un emoji (gracias, ok, café...)
+DoliTalkEmojiNone = Ningún emoji para « %s »
+DoliTalkEmojiResults = Resultados
+DoliTalkEmojiRecent = Recientes
+DoliTalkEmojiSmileys = Caritas
+DoliTalkEmojiPeople = Personas y gestos
+DoliTalkEmojiNature = Animales y naturaleza
+DoliTalkEmojiFood = Comida y bebida
+DoliTalkEmojiTravel = Viajes y lugares
+DoliTalkEmojiActivities = Actividades
+DoliTalkEmojiObjects = Objetos
+DoliTalkEmojiSymbols = Símbolos
+DoliTalkEmojiFlags = Banderas
+DoliTalkEmojiShiftHelp = Mayús + clic: añadir varios
+DoliTalkEmojiUnavailable = No se han podido cargar los emojis
+DoliTalkEmojiUndo = %s convertido en emoji: Retroceso para deshacer
+DoliTalkEmojiSmileysOn = Convertir las caritas escritas en emojis
+DoliTalkEmojiSmileysHelp = :-) se convierte en 🙂 tras un espacio. Retroceso justo después devuelve el texto. Escribir « : » y una palabra (:gracias) propone los emojis correspondientes.

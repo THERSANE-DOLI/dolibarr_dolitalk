@@ -99,6 +99,29 @@ class DoliTalkEmojiTest extends DoliTalkTestCase
 	/**
 	 * @return void
 	 */
+	public function testEmojiPreference()
+	{
+		// Default: smileys turned, nothing recent
+		$this->assertSame(array('smileys' => 1, 'recent' => array()), DoliTalkPrefs::read($this->m['ea'])['emoji']);
+		// Kept as \u escapes (the column may be utf8), letters, markup and doubles refused, 24 at most
+		$json = DoliTalkPrefs::check('emoji', json_encode(array('smileys' => 0, 'recent' => array("\u{1F44D}", 'abc', '<b>', "\u{1F44D}", "\u{2764}\u{FE0F}", 12))));
+		$this->assertSame(array('smileys' => 0, 'recent' => array("\u{1F44D}", "\u{2764}\u{FE0F}")), json_decode($json, true));
+		$this->assertStringNotContainsString("\u{1F44D}", $json);
+		$many = DoliTalkPrefs::check('emoji', json_encode(array('recent' => array_map(function ($i) {
+			return mb_chr(0x1F600 + $i, 'UTF-8');
+		}, range(0, 39)))));
+		$this->assertCount(24, json_decode($many, true)['recent']);
+		$this->assertNull(DoliTalkPrefs::check('emoji', 'nope'));
+		$this->assertGreaterThan(0, DoliTalkPrefs::save($this->db, $this->m['ea'], 'emoji', $json));
+		$u = new User($this->db);
+		// Read again with his personal settings
+		$u->fetch((int) $this->m['ea']->id, '', '', 1);
+		$this->assertSame(array('smileys' => 0, 'recent' => array("\u{1F44D}", "\u{2764}\u{FE0F}")), DoliTalkPrefs::read($u)['emoji']);
+	}
+
+	/**
+	 * @return void
+	 */
 	public function testGroupAndStatusWithEmojis()
 	{
 		$groups = new DoliTalkGroup($this->db);

@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.17
+
+- NEW : emojis in the field to write, which becomes one pill (clip, emojis, text, send) - 0.17.0
+  - picker: search in 5 languages, recent ones kept per user, groups; « :word » offers the emojis as you type
+  - typed smileys turned into emojis (Backspace undoes it, setting per user); 1 to 3 emojis alone drawn large
+
 ## 0.16
 
 - FIX : emojis refused by the database on a connection in utf8 (message not sent) - 0.16.1

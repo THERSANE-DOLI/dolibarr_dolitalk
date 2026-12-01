@@ -1,0 +1,380 @@
+# Words of the most used emojis in fr, de, it, es (English comes from the name given by Unicode).
+# One emoji per line: emoji | fr | de | it | es. In each language, words separated by a comma, the first one is shown
+# under the picker. Read by build.py.
+😀 | sourire, content, heureux | grinsen, froh | sorriso, felice | sonrisa, feliz
+😃 | sourire, content, joie | lächeln, froh | sorriso, gioia | sonrisa, alegría
+😄 | rire, joie, content | lachen, Freude | risata, gioia | risa, alegría
+😁 | grand sourire, dents | breites Grinsen | sorriso a trentadue denti | sonrisa amplia
+😆 | mort de rire, rire | lachen, prusten | ridere | carcajada, risa
+😅 | ouf, sueur, gêne | Puh, Schweiß | sudore, phew | uf, sudor
+🤣 | mdr, lol, plié de rire | rofl, lol | lol, ridere a crepapelle | lol, revolcarse de risa
+😂 | mdr, larmes de joie, lol | Freudentränen, lol | lacrime di gioia, lol | lágrimas de risa, jaja
+🙂 | sourire, ok | lächeln, ok | sorriso, ok | sonrisa, ok
+🙃 | à l'envers, ironie | umgedreht, Ironie | sottosopra, ironia | al revés, ironía
+😉 | clin d'oeil | zwinkern | occhiolino | guiño
+😊 | sourire, rougir, content | lächeln, erröten | sorriso, felice | sonrisa, contento
+😇 | ange, innocent | Engel, unschuldig | angelo, innocente | ángel, inocente
+🥰 | amour, coeurs | verliebt, Herzen | innamorato, cuori | enamorado, corazones
+😍 | coup de coeur, adore | verliebt, toll | innamorato, adoro | me encanta, enamorado
+🤩 | génial, étoiles | super, Sterne | fantastico, stelle | genial, estrellas
+😘 | bisou | Kuss, Küsschen | bacio | beso
+😋 | miam, délicieux | lecker | gustoso, buono | delicioso, rico
+😛 | langue, taquin | Zunge | linguaccia | lengua
+😜 | blague, taquin | Spaß, frech | scherzo | broma
+🤪 | fou, délire | verrückt | pazzo | loco
+🤑 | argent, riche | Geld, reich | soldi, ricco | dinero, rico
+🤗 | câlin, merci | Umarmung | abbraccio | abrazo
+🤭 | oups, rire caché | hoppla, kichern | ops, risatina | ups, risita
+🤫 | chut, secret | psst, Geheimnis | silenzio, segreto | silencio, secreto
+🤔 | réfléchir, hmm, question | nachdenken, hmm | pensare, dubbio | pensar, duda
+🤐 | bouche cousue, silence | Mund zu, schweigen | bocca cucita | boca cerrada
+🤨 | sourcil, doute, sceptique | skeptisch, Zweifel | scettico, dubbio | escéptico, duda
+😐 | neutre, bof | neutral | neutro | neutral
+😑 | blasé, sans expression | ausdruckslos | inespressivo | inexpresivo
+😶 | sans voix, muet | sprachlos | senza parole | sin palabras
+😏 | narquois, malin | verschmitzt | furbo, sornione | pícaro, sonrisa de lado
+😒 | agacé, bof | genervt | seccato | molesto
+🙄 | lever les yeux, agacé | Augenrollen, genervt | alzare gli occhi | poner los ojos en blanco
+😬 | grimace, gêne, aïe | Grimasse, peinlich | smorfia, imbarazzo | mueca, incómodo
+😌 | soulagé, serein | erleichtert | sollevato | aliviado
+😔 | pensif, déçu | nachdenklich, enttäuscht | pensieroso, deluso | pensativo, decepcionado
+😪 | fatigué, sommeil | müde, schläfrig | stanco, sonno | cansado, sueño
+😴 | dormir, dodo, fatigué | schlafen, müde | dormire, stanco | dormir, cansado
+😷 | malade, masque | krank, Maske | malato, mascherina | enfermo, mascarilla
+🤒 | fièvre, malade | Fieber, krank | febbre, malato | fiebre, enfermo
+🤕 | blessé, pansement | verletzt | ferito | herido
+🤢 | nausée, beurk | Übelkeit | nausea | náuseas
+🤧 | rhume, éternuer | Schnupfen, niesen | raffreddore, starnuto | resfriado, estornudo
+🥵 | chaud, canicule | heiß, Hitze | caldo | calor
+🥶 | froid, gelé | kalt, frieren | freddo, gelato | frío, congelado
+🥴 | étourdi, pompette | benommen | stordito | mareado
+😵 | KO, sonné | k.o., schwindlig | stordito, ko | aturdido, ko
+🤯 | époustouflé, tête qui explose | umgehauen, Kopf explodiert | mente esplosa | alucinado, cabeza explota
+🥳 | fête, anniversaire | Party, Geburtstag | festa, compleanno | fiesta, cumpleaños
+😎 | cool, lunettes de soleil | cool, Sonnenbrille | figo, occhiali da sole | genial, gafas de sol
+🤓 | intello, geek | Streber, Nerd | secchione, nerd | empollón, friki
+🧐 | monocle, examiner | prüfen, Monokel | esaminare, monocolo | examinar, monóculo
+😕 | perplexe, confus | verwirrt | confuso | confundido
+😟 | inquiet | besorgt | preoccupato | preocupado
+🙁 | triste, déçu | traurig | triste | triste
+☹️ | triste | traurig | triste | triste
+😮 | oh, surpris, wow | oh, überrascht | oh, sorpreso | oh, sorprendido
+😯 | étonné, silencieux | erstaunt | stupito | asombrado
+😲 | stupéfait, choc | erstaunt, Schock | sbalordito | atónito
+😳 | gêné, rougir | verlegen, rot | imbarazzato | avergonzado
+🥺 | s'il te plaît, supplier | bitte, flehen | per favore, supplicare | por favor, suplicar
+😦 | bouche bée | sprachlos | a bocca aperta | boquiabierto
+😧 | angoissé | gequält | angosciato | angustiado
+😨 | peur | Angst | paura | miedo
+😰 | anxieux, stress | ängstlich, Stress | ansia, stress | ansiedad, estrés
+😥 | déçu mais soulagé | enttäuscht, erleichtert | deluso ma sollevato | decepcionado pero aliviado
+😢 | triste, larme | traurig, Träne | triste, lacrima | triste, lágrima
+😭 | pleurer, sanglots | weinen | piangere | llorar
+😱 | horreur, cri, peur | Schrei, Entsetzen | urlo, terrore | grito, terror
+😖 | confus, frustré | frustriert | frustrato | frustrado
+😣 | persévérer, effort | durchhalten | perseverare | perseverar
+😞 | déçu | enttäuscht | deluso | decepcionado
+😓 | sueur froide | kalter Schweiß | sudore freddo | sudor frío
+😩 | épuisé, las | erschöpft | sfinito | agotado
+😫 | fatigué, crevé | müde, kaputt | stanco morto | cansado, reventado
+🥱 | bâiller, ennui | gähnen, langweilig | sbadiglio, noia | bostezo, aburrido
+😤 | triomphe, rage, fier | Triumph, schnauben | trionfo, sbuffare | triunfo, resoplar
+😡 | colère, furieux | wütend, Wut | arrabbiato, rabbia | enfadado, furioso
+😠 | fâché, colère | verärgert | arrabbiato | enojado
+🤬 | jurons, énervé | fluchen | imprecare | insultar, maldecir
+😈 | diablotin, malicieux | Teufel, frech | diavoletto | diablillo
+💀 | mort, crâne | tot, Schädel | morto, teschio | muerto, calavera
+💩 | caca, nul | Kacke, Mist | cacca | caca
+🤡 | clown | Clown | pagliaccio | payaso
+👻 | fantôme | Geist, Gespenst | fantasma | fantasma
+👽 | extraterrestre, alien | Alien, Außerirdischer | alieno | extraterrestre
+🤖 | robot, automatique | Roboter | robot | robot
+😺 | chat, sourire | Katze | gatto | gato
+🙈 | je ne vois rien, oups, gêne | nichts sehen, hoppla | non vedo, ops | no veo, ups
+🙉 | je n'entends rien | nichts hören | non sento | no oigo
+🙊 | je ne dis rien, chut | nichts sagen | non parlo | no digo nada
+💋 | bisou, lèvres | Kuss | bacio | beso
+💌 | lettre d'amour | Liebesbrief | lettera d'amore | carta de amor
+💯 | cent, parfait, 100 | hundert, perfekt | cento, perfetto | cien, perfecto
+💢 | colère | Wut | rabbia | enfado
+💥 | boum, explosion | Knall, Explosion | boom, esplosione | explosión
+💫 | étourdi, étoiles | schwindlig | stordito | mareado
+💦 | gouttes, sueur, eau | Tropfen, Schweiß | gocce, sudore | gotas, sudor
+💨 | vite, fuite | schnell, weg | veloce, via | rápido, huir
+💬 | message, bulle, discussion | Nachricht, Sprechblase | messaggio, fumetto | mensaje, bocadillo
+💭 | pensée, idée | Gedanke | pensiero | pensamiento
+💤 | dodo, sommeil | schlafen, zzz | dormire, zzz | dormir, zzz
+❤️ | coeur, amour, j'aime | Herz, Liebe | cuore, amore | corazón, amor
+🧡 | coeur orange | orangefarbenes Herz | cuore arancione | corazón naranja
+💛 | coeur jaune | gelbes Herz | cuore giallo | corazón amarillo
+💚 | coeur vert | grünes Herz | cuore verde | corazón verde
+💙 | coeur bleu | blaues Herz | cuore blu | corazón azul
+💜 | coeur violet | lila Herz | cuore viola | corazón morado
+🖤 | coeur noir | schwarzes Herz | cuore nero | corazón negro
+🤍 | coeur blanc | weißes Herz | cuore bianco | corazón blanco
+💔 | coeur brisé | gebrochenes Herz | cuore spezzato | corazón roto
+💕 | deux coeurs, amour | zwei Herzen | due cuori | dos corazones
+💖 | coeur étincelant | funkelndes Herz | cuore scintillante | corazón brillante
+👋 | coucou, bonjour, salut, au revoir | hallo, winken, tschüss | ciao, salve | hola, adiós
+🤚 | main levée | Hand | mano alzata | mano levantada
+✋ | stop, main | Stopp, Hand | stop, mano | alto, mano
+🖐️ | main, cinq | Hand, fünf | mano, cinque | mano, cinco
+👌 | ok, parfait, d'accord | ok, perfekt | ok, perfetto | ok, perfecto
+🤏 | un peu, petit | ein bisschen | un pochino | un poco
+✌️ | victoire, paix | Sieg, Frieden | vittoria, pace | victoria, paz
+🤞 | croiser les doigts, chance | Daumen drücken, Glück | dita incrociate, fortuna | dedos cruzados, suerte
+🤟 | je t'aime | ich liebe dich | ti amo | te quiero
+🤘 | rock | Rock | rock | rock
+🤙 | appelle-moi, téléphone | ruf mich an | chiamami | llámame
+👈 | gauche | links | sinistra | izquierda
+👉 | droite, toi | rechts, du | destra, tu | derecha, tú
+👆 | haut, au-dessus | oben | su, sopra | arriba
+👇 | bas, en dessous | unten | giù, sotto | abajo
+☝️ | un, attention, index | eins, Achtung | uno, attenzione | uno, atención
+👍 | pouce, ok, d'accord, oui, bien | Daumen hoch, ok, ja, gut | pollice su, ok, sì, bene | pulgar arriba, ok, sí, bien
+👎 | pouce bas, non, pas bien | Daumen runter, nein | pollice giù, no | pulgar abajo, no
+✊ | poing, solidarité | Faust | pugno | puño
+👊 | check, poing | Faust, Ghettofaust | pugno | puño, choque
+👏 | bravo, applaudir, félicitations | Applaus, bravo, Glückwunsch | applauso, bravo, complimenti | aplausos, bravo, felicidades
+🙌 | hourra, youpi, enfin | hurra, endlich | evviva, finalmente | hurra, por fin
+👐 | mains ouvertes | offene Hände | mani aperte | manos abiertas
+🤲 | prière, offrir | bitten | preghiera | rezar, ofrecer
+🤝 | accord, poignée de main, marché conclu | Handschlag, Abmachung | stretta di mano, accordo | apretón de manos, trato
+🙏 | merci, s'il te plaît, prière | danke, bitte | grazie, per favore | gracias, por favor
+✍️ | écrire, signer | schreiben, unterschreiben | scrivere, firmare | escribir, firmar
+💪 | force, courage, muscle | stark, Kraft, Muskel | forza, muscoli | fuerza, músculo
+🧠 | cerveau, intelligent | Gehirn, klug | cervello, intelligente | cerebro, listo
+👀 | regarder, yeux, je vois | Augen, schauen | occhi, guardare | ojos, mirar
+👁️ | oeil | Auge | occhio | ojo
+👂 | oreille, écouter | Ohr, hören | orecchio, ascoltare | oreja, escuchar
+🧑 | personne | Person | persona | persona
+🧑‍💻 | informaticien, développeur, ordinateur | Entwickler, Informatik | informatico, sviluppatore | informático, programador
+🧑‍💼 | employé, bureau | Büro, Angestellte | impiegato, ufficio | oficinista
+🧑‍🔧 | mécanicien, technicien | Mechaniker, Techniker | meccanico, tecnico | mecánico, técnico
+🧑‍🏭 | ouvrier, usine | Fabrik, Arbeiter | operaio, fabbrica | obrero, fábrica
+🧑‍🍳 | cuisinier | Koch | cuoco | cocinero
+🧑‍🏫 | enseignant, formation | Lehrkraft, Schulung | insegnante, formazione | docente, formación
+🧑‍🤝‍🧑 | ensemble, équipe | zusammen, Team | insieme, squadra | juntos, equipo
+👥 | équipe, groupe, utilisateurs | Team, Gruppe | squadra, gruppo | equipo, grupo
+🗣️ | parler, annonce | sprechen | parlare | hablar
+🤷 | je ne sais pas, bof | keine Ahnung | non so | no sé
+🙋 | moi, question, présent | ich, Frage, hier | io, domanda | yo, pregunta
+🙅 | non, refus | nein, abgelehnt | no, rifiuto | no, rechazo
+🙆 | ok, d'accord | ok | ok | ok
+💁 | info, voilà | Info | informazione | información
+🤦 | facepalm, consterné | Facepalm | facepalm | facepalm
+🙇 | désolé, pardon | Entschuldigung | scusa | perdón, disculpa
+🏃 | courir, vite, pressé | rennen, eilig | correre, di fretta | correr, prisa
+🚶 | marcher | gehen | camminare | caminar
+🐶 | chien | Hund | cane | perro
+🐱 | chat | Katze | gatto | gato
+🦊 | renard | Fuchs | volpe | zorro
+🐻 | ours | Bär | orso | oso
+🐼 | panda | Panda | panda | panda
+🐸 | grenouille | Frosch | rana | rana
+🐢 | tortue, lent | Schildkröte, langsam | tartaruga, lento | tortuga, lento
+🐌 | escargot, lent | Schnecke, langsam | lumaca, lento | caracol, lento
+🦄 | licorne | Einhorn | unicorno | unicornio
+🐝 | abeille, travail | Biene, fleißig | ape | abeja
+🌹 | rose, fleur | Rose, Blume | rosa, fiore | rosa, flor
+🌻 | tournesol, fleur | Sonnenblume | girasole | girasol
+🌸 | fleur, printemps | Blüte, Frühling | fiore, primavera | flor, primavera
+🍀 | trèfle, chance | Kleeblatt, Glück | quadrifoglio, fortuna | trébol, suerte
+🌲 | sapin, arbre | Tanne, Baum | abete, albero | abeto, árbol
+☀️ | soleil, beau temps | Sonne, Wetter | sole | sol
+🌧️ | pluie | Regen | pioggia | lluvia
+⛈️ | orage | Gewitter | temporale | tormenta
+❄️ | neige, froid, flocon | Schnee, kalt | neve, freddo | nieve, frío
+🌈 | arc-en-ciel | Regenbogen | arcobaleno | arcoíris
+⚡ | éclair, rapide, électricité | Blitz, schnell, Strom | fulmine, veloce, elettricità | rayo, rápido, electricidad
+🔥 | feu, urgent, génial | Feuer, dringend, heiß | fuoco, urgente | fuego, urgente
+💧 | goutte, eau | Tropfen, Wasser | goccia, acqua | gota, agua
+🌍 | monde, terre, international | Welt, Erde | mondo, terra | mundo, tierra
+🌙 | lune, nuit | Mond, Nacht | luna, notte | luna, noche
+⭐ | étoile, favori | Stern, Favorit | stella, preferito | estrella, favorito
+🌟 | étoile brillante, super | glänzender Stern | stella brillante | estrella brillante
+✨ | étincelles, nouveau, magie | Funkeln, neu | scintille, nuovo | destellos, nuevo
+☕ | café, pause | Kaffee, Pause | caffè, pausa | café, pausa
+🍵 | thé | Tee | tè | té
+🥐 | croissant, petit-déjeuner | Croissant, Frühstück | cornetto, colazione | cruasán, desayuno
+🍞 | pain | Brot | pane | pan
+🧀 | fromage | Käse | formaggio | queso
+🍕 | pizza | Pizza | pizza | pizza
+🍔 | burger | Burger | hamburger | hamburguesa
+🍟 | frites | Pommes | patatine | patatas fritas
+🥗 | salade | Salat | insalata | ensalada
+🍝 | pâtes | Nudeln, Pasta | pasta | pasta
+🍣 | sushi | Sushi | sushi | sushi
+🍰 | gâteau | Kuchen | torta | pastel, tarta
+🎂 | anniversaire, gâteau | Geburtstag, Torte | compleanno, torta | cumpleaños, tarta
+🍫 | chocolat | Schokolade | cioccolato | chocolate
+🍬 | bonbon | Bonbon | caramella | caramelo
+🍪 | biscuit, cookie | Keks | biscotto | galleta
+🍎 | pomme | Apfel | mela | manzana
+🍌 | banane | Banane | banana | plátano
+🍷 | vin | Wein | vino | vino
+🍺 | bière | Bier | birra | cerveza
+🍻 | santé, trinquer, apéro | Prost, anstoßen | cin cin, brindisi | salud, brindis
+🥂 | champagne, santé, célébrer | Sekt, anstoßen | brindisi, festeggiare | brindis, celebrar
+🍾 | champagne, fête | Champagner, feiern | spumante, festa | champán, fiesta
+🍽️ | repas, déjeuner, restaurant | Essen, Mittagessen | pranzo, pasto | comida, almuerzo
+🚗 | voiture | Auto | auto, macchina | coche
+🚚 | livraison, camion, expédition | Lieferung, Lkw, Versand | consegna, camion, spedizione | entrega, camión, envío
+🚛 | camion, transport | Lkw, Transport | camion, trasporto | camión, transporte
+🚲 | vélo | Fahrrad | bici | bici
+🚆 | train | Zug | treno | tren
+✈️ | avion, voyage | Flugzeug, Reise | aereo, viaggio | avión, viaje
+🚀 | fusée, lancement, rapide | Rakete, Start | razzo, lancio | cohete, lanzamiento
+🏠 | maison | Haus | casa | casa
+🏢 | bureau, immeuble, entreprise | Büro, Firma | ufficio, azienda | oficina, empresa
+🏭 | usine, production | Fabrik, Produktion | fabbrica, produzione | fábrica, producción
+🏗️ | chantier, construction | Baustelle | cantiere | obra, construcción
+🏖️ | vacances, plage | Urlaub, Strand | vacanze, spiaggia | vacaciones, playa
+⛰️ | montagne | Berg | montagna | montaña
+⏰ | réveil, alarme, heure | Wecker, Alarm | sveglia | despertador, alarma
+⏳ | sablier, en attente, patience | Sanduhr, warten | clessidra, attesa | reloj de arena, espera
+⌛ | sablier, terminé | Sanduhr | clessidra | reloj de arena
+⌚ | montre, heure | Uhr | orologio | reloj
+🕐 | heure, une heure | Uhr, ein Uhr | ora, l'una | hora, la una
+📅 | calendrier, date, rendez-vous | Kalender, Datum, Termin | calendario, data, appuntamento | calendario, fecha, cita
+📆 | calendrier, planning | Kalender, Planung | calendario | calendario
+🗓️ | agenda, planning | Terminkalender | agenda | agenda
+🎉 | fête, bravo, félicitations, hourra | Party, Glückwunsch, hurra | festa, complimenti | fiesta, felicidades
+🎊 | confettis, fête | Konfetti, Feier | coriandoli | confeti
+🎈 | ballon, fête | Ballon | palloncino | globo
+🎁 | cadeau | Geschenk | regalo | regalo
+🏆 | trophée, gagné, champion | Pokal, gewonnen | trofeo, vinto | trofeo, ganado
+🥇 | médaille, premier | Medaille, erster | medaglia, primo | medalla, primero
+🎯 | cible, objectif, dans le mille | Ziel, Volltreffer | obiettivo, centro | objetivo, diana
+⚽ | football | Fußball | calcio | fútbol
+🎮 | jeu vidéo | Videospiel | videogioco | videojuego
+🎵 | musique, note | Musik | musica | música
+🎄 | sapin de Noël, Noël | Weihnachtsbaum | albero di Natale, Natale | árbol de Navidad, Navidad
+📱 | téléphone, portable, mobile | Handy, Telefon | cellulare, telefono | móvil, teléfono
+📞 | téléphone, appel | Telefon, Anruf | telefono, chiamata | teléfono, llamada
+☎️ | téléphone | Telefon | telefono | teléfono
+💻 | ordinateur, portable, pc | Laptop, Computer | computer, portatile | ordenador, portátil
+🖥️ | écran, ordinateur | Bildschirm, Computer | schermo, computer | pantalla, ordenador
+🖨️ | imprimante, imprimer | Drucker, drucken | stampante, stampare | impresora, imprimir
+⌨️ | clavier | Tastatur | tastiera | teclado
+🖱️ | souris | Maus | mouse | ratón
+💾 | sauvegarder, disquette | speichern, Diskette | salvare | guardar
+📷 | photo, appareil photo | Foto, Kamera | foto, fotocamera | foto, cámara
+🎥 | vidéo, caméra | Video, Kamera | video | vídeo
+💡 | idée, ampoule | Idee, Glühbirne | idea, lampadina | idea, bombilla
+🔦 | lampe torche | Taschenlampe | torcia | linterna
+📖 | livre, documentation | Buch, Doku | libro, documentazione | libro, documentación
+📚 | livres, formation | Bücher | libri | libros
+📰 | journal, actualités | Zeitung, Nachrichten | giornale, notizie | periódico, noticias
+📄 | document, page | Dokument, Seite | documento, pagina | documento, página
+📃 | document, feuille | Dokument | documento | documento
+📑 | onglets, documents | Register, Dokumente | schede | pestañas
+📊 | graphique, statistiques | Diagramm, Statistik | grafico, statistiche | gráfico, estadísticas
+📈 | hausse, croissance, ventes | steigend, Wachstum | crescita, aumento | subida, crecimiento
+📉 | baisse | fallend, Rückgang | calo, ribasso | bajada, caída
+💰 | argent, sac | Geld | soldi | dinero
+💶 | euro, argent, prix | Euro, Geld, Preis | euro, soldi, prezzo | euro, dinero, precio
+💳 | carte bancaire, paiement | Karte, Zahlung | carta, pagamento | tarjeta, pago
+🧾 | facture, reçu, ticket | Rechnung, Beleg | fattura, ricevuta | factura, recibo
+✉️ | courrier, lettre, mail | Brief, Post, Mail | lettera, posta | carta, correo
+📧 | mail, courriel | E-Mail | email | correo electrónico
+📩 | mail reçu | Mail erhalten | email ricevuta | correo recibido
+📤 | envoyé, boîte d'envoi | gesendet, Postausgang | inviato | enviado
+📥 | reçu, boîte de réception | empfangen, Posteingang | ricevuto | recibido
+📦 | colis, paquet, livraison, carton | Paket, Karton, Lieferung | pacco, scatola, consegna | paquete, caja, envío
+📮 | boîte aux lettres, poste | Briefkasten | buca delle lettere | buzón
+✏️ | crayon, modifier | Bleistift, bearbeiten | matita, modificare | lápiz, editar
+🖊️ | stylo, signer | Stift, unterschreiben | penna, firmare | bolígrafo, firmar
+📝 | note, mémo, compte rendu | Notiz, Protokoll | nota, appunti | nota, acta
+💼 | travail, mallette, affaires | Arbeit, Aktentasche | lavoro, valigetta | trabajo, maletín
+📁 | dossier | Ordner | cartella | carpeta
+📂 | dossier ouvert | offener Ordner | cartella aperta | carpeta abierta
+🗂️ | classement, fiches | Ablage | archivio, schede | archivo, fichas
+📌 | épingle, important, épinglé | Pin, wichtig | puntina, importante | chincheta, importante
+📍 | lieu, adresse, position | Ort, Adresse | luogo, posizione | ubicación, dirección
+📎 | trombone, pièce jointe | Büroklammer, Anhang | graffetta, allegato | clip, adjunto
+✂️ | ciseaux, couper | Schere, schneiden | forbici, tagliare | tijeras, cortar
+📏 | règle, mesure | Lineal, messen | righello, misura | regla, medida
+📐 | équerre, plan | Geodreieck | squadra | escuadra
+🗑️ | poubelle, supprimer | Mülleimer, löschen | cestino, eliminare | papelera, borrar
+🔒 | verrouillé, sécurité | gesperrt, Sicherheit | bloccato, sicurezza | bloqueado, seguridad
+🔓 | déverrouillé, ouvert | entsperrt | sbloccato | desbloqueado
+🔑 | clé, accès, mot de passe | Schlüssel, Zugang | chiave, accesso | llave, acceso
+🔨 | marteau, réparer | Hammer | martello | martillo
+🔧 | clé, outil, réglage, maintenance | Schraubenschlüssel, Werkzeug, Wartung | chiave inglese, attrezzo, manutenzione | llave inglesa, herramienta, mantenimiento
+🔩 | vis, boulon, écrou | Schraube, Mutter | vite, bullone | tornillo, perno
+⚙️ | réglages, engrenage, paramètres | Einstellungen, Zahnrad | impostazioni, ingranaggio | ajustes, engranaje
+🛠️ | outils, réparation, maintenance | Werkzeug, Reparatur | attrezzi, riparazione | herramientas, reparación
+🧰 | boîte à outils | Werkzeugkasten | cassetta degli attrezzi | caja de herramientas
+🧲 | aimant | Magnet | calamita | imán
+⚗️ | chimie, laboratoire | Chemie, Labor | chimica, laboratorio | química, laboratorio
+🔍 | chercher, loupe, recherche | suchen, Lupe | cercare, lente | buscar, lupa
+🔗 | lien | Link | link, collegamento | enlace
+🔔 | cloche, notification, rappel | Glocke, Benachrichtigung | campanella, notifica | campana, notificación
+🔕 | silencieux, muet | stumm | silenzioso | silencio
+📢 | annonce, haut-parleur | Ankündigung, Lautsprecher | annuncio | anuncio, altavoz
+📣 | annonce, mégaphone | Megafon | megafono | megáfono
+🚧 | travaux, en cours | Baustelle, in Arbeit | lavori in corso | obras, en curso
+🚨 | alerte, urgence, gyrophare | Alarm, Notfall | allarme, emergenza | alerta, emergencia
+🛒 | panier, achat, commande | Einkaufswagen, Bestellung | carrello, acquisto | carrito, compra
+🏷️ | étiquette, prix | Etikett, Preis | etichetta, prezzo | etiqueta, precio
+🧪 | test, essai, éprouvette | Test, Reagenzglas | test, provetta | prueba, tubo de ensayo
+💊 | médicament | Medikament | medicina | medicina
+🩹 | pansement, réparer | Pflaster | cerotto | tirita
+🧹 | balai, nettoyage | Besen, putzen | scopa, pulizia | escoba, limpieza
+✅ | fait, validé, ok, terminé | erledigt, ok, fertig | fatto, ok, completato | hecho, ok, terminado
+☑️ | coché, validé | abgehakt | spuntato | marcado
+✔️ | coche, ok | Haken, ok | spunta, ok | marca, ok
+❌ | non, erreur, annulé | nein, Fehler | no, errore | no, error
+❎ | refusé | abgelehnt | rifiutato | rechazado
+➕ | plus, ajouter | plus, hinzufügen | più, aggiungere | más, añadir
+➖ | moins | minus | meno | menos
+❓ | question | Frage | domanda | pregunta
+❔ | question | Frage | domanda | pregunta
+❗ | important, attention | wichtig, Achtung | importante, attenzione | importante, atención
+‼️ | très important | sehr wichtig | molto importante | muy importante
+⁉️ | quoi, surprise | was, Überraschung | cosa | qué
+⚠️ | attention, avertissement, danger | Achtung, Warnung | attenzione, avviso | atención, aviso
+⛔ | interdit, stop | verboten, Stopp | vietato | prohibido
+🚫 | interdit, non | verboten | vietato | prohibido
+🛑 | stop, arrêt | Stopp | stop | stop, alto
+♻️ | recyclage | Recycling | riciclo | reciclaje
+🔄 | mise à jour, actualiser | aktualisieren | aggiornare | actualizar
+🔁 | répéter, boucle | wiederholen | ripetere | repetir
+➡️ | flèche droite, suivant | Pfeil rechts, weiter | freccia destra, avanti | flecha derecha, siguiente
+⬅️ | flèche gauche, retour | Pfeil links, zurück | freccia sinistra, indietro | flecha izquierda, atrás
+⬆️ | flèche haut | Pfeil hoch | freccia su | flecha arriba
+⬇️ | flèche bas | Pfeil runter | freccia giù | flecha abajo
+🆗 | ok | ok | ok | ok
+🆕 | nouveau | neu | nuovo | nuevo
+🆓 | gratuit | gratis | gratis | gratis
+🆘 | sos, aide | SOS, Hilfe | sos, aiuto | sos, ayuda
+🔴 | rouge, point | rot | rosso | rojo
+🟠 | orange | orange | arancione | naranja
+🟡 | jaune | gelb | giallo | amarillo
+🟢 | vert, en ligne | grün | verde | verde
+🔵 | bleu | blau | blu | azul
+⚫ | noir | schwarz | nero | negro
+⚪ | blanc | weiß | bianco | blanco
+🔢 | chiffres, nombres | Zahlen | numeri | números
+#️⃣ | dièse, numéro | Raute | cancelletto | almohadilla
+©️ | copyright | Copyright | copyright | copyright
+™️ | marque | Marke | marchio | marca
+🏁 | arrivée, fini, drapeau à damier | Ziel, Zielflagge | traguardo | meta
+🚩 | drapeau, signalement | Fahne, markiert | bandierina, segnalazione | bandera, marcado
+🏳️ | drapeau blanc, abandon | weiße Fahne | bandiera bianca | bandera blanca
+🇫🇷 | France | Frankreich | Francia | Francia
+🇧🇪 | Belgique | Belgien | Belgio | Bélgica
+🇨🇭 | Suisse | Schweiz | Svizzera | Suiza
+🇱🇺 | Luxembourg | Luxemburg | Lussemburgo | Luxemburgo
+🇩🇪 | Allemagne | Deutschland | Germania | Alemania
+🇦🇹 | Autriche | Österreich | Austria | Austria
+🇮🇹 | Italie | Italien | Italia | Italia
+🇪🇸 | Espagne | Spanien | Spagna | España
+🇵🇹 | Portugal | Portugal | Portogallo | Portugal
+🇳🇱 | Pays-Bas | Niederlande | Paesi Bassi | Países Bajos
+🇬🇧 | Royaume-Uni, Angleterre | Großbritannien | Regno Unito | Reino Unido
+🇮🇪 | Irlande | Irland | Irlanda | Irlanda
+🇺🇸 | États-Unis | USA | Stati Uniti | Estados Unidos
+🇨🇦 | Canada | Kanada | Canada | Canadá
+🇪🇺 | Europe, Union européenne | Europa, EU | Europa, UE | Europa, UE

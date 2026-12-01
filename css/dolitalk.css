@@ -2726,3 +2726,261 @@ dialog.dolitalk-viewer::backdrop {
 		margin-top: 0;
 	}
 }
+
+/* ---------- Field to write as one pill, and the emojis (0.17.0) ---------- */
+.dolitalk-compose {
+	display: block;
+	padding: 8px 10px;
+	border-top: 0;
+	background: color-mix(in srgb, var(--dolitalk-soft) 70%, var(--dolitalk-bg));
+}
+.dolitalk-field {
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 22px;
+	background: var(--dolitalk-bg);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dolitalk-field:focus-within {
+	border-color: var(--dolitalk-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-accent) 14%, transparent);
+}
+.dolitalk-field .dolitalk-input {
+	min-height: 34px;
+	padding: 7px 4px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+}
+.dolitalk-field .dolitalk-input:focus, .dolitalk-field .dolitalk-input:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+.dolitalk-compose .dolitalk-attach, .dolitalk-emojibtn {
+	flex: 0 0 34px;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--dolitalk-text);
+	opacity: 0.6;
+	font-size: 1.15em;
+	cursor: pointer;
+}
+.dolitalk-compose .dolitalk-attach:hover, .dolitalk-emojibtn:hover {
+	opacity: 1;
+	background: var(--dolitalk-soft);
+}
+.dolitalk-emojibtn[aria-expanded="true"] {
+	opacity: 1;
+	color: var(--dolitalk-accent);
+	background: var(--dolitalk-soft);
+}
+.dolitalk-field .dolitalk-send {
+	flex: 0 0 34px;
+	width: 34px;
+	height: 34px;
+}
+
+/* Picker, list of « :word », hint of the smileys: boxes of the panel above the field */
+.dolitalk-emojipicker, .dolitalk-emojisuggest, .dolitalk-emojihint {
+	position: absolute;
+	z-index: 6;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 12px;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-text);
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+.dolitalk-emojipicker[hidden], .dolitalk-emojisuggest[hidden], .dolitalk-emojihint[hidden] {
+	display: none;
+}
+.dolitalk-emojipicker {
+	display: flex;
+	flex-direction: column;
+	height: 340px;
+	overflow: hidden;
+	transform-origin: 20px 100%;
+	animation: dolitalk-emoji-in 0.14s ease-out;
+}
+@keyframes dolitalk-emoji-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.96);
+	}
+}
+.dolitalk-emojitop {
+	padding: 8px 8px 4px;
+}
+.dolitalk-emojisearch {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 6px 12px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 16px;
+	background: var(--dolitalk-soft);
+	color: var(--dolitalk-text);
+	font: inherit;
+	outline: none;
+}
+.dolitalk-emojisearch:focus {
+	border-color: var(--dolitalk-accent);
+}
+.dolitalk-emojitabs {
+	display: flex;
+	padding: 0 4px;
+	border-bottom: 1px solid var(--dolitalk-line);
+}
+.dolitalk-emojitabs[hidden] {
+	display: none;
+}
+.dolitalk-emojitab {
+	flex: 1;
+	min-width: 0;
+	padding: 5px 0 6px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: transparent;
+	font-size: 16px;
+	line-height: 1.2;
+	cursor: pointer;
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+.dolitalk-emojitab:hover {
+	opacity: 0.85;
+}
+.dolitalk-emojitab-on {
+	border-bottom-color: var(--dolitalk-accent);
+	filter: none;
+	opacity: 1;
+}
+.dolitalk-emojigrid {
+	flex: 1;
+	min-height: 0;
+	padding: 2px 4px 4px 8px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--dolitalk-accent) 55%, transparent) transparent;
+}
+.dolitalk-emojigrid::-webkit-scrollbar {
+	width: 6px;
+}
+.dolitalk-emojigrid::-webkit-scrollbar-track {
+	background: transparent;
+}
+.dolitalk-emojigrid::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--dolitalk-accent) 55%, transparent);
+}
+.dolitalk-emojigroup {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	margin: 6px 0 2px;
+	padding: 2px 4px;
+	background: var(--dolitalk-bg);
+	font-size: 0.72em;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 0.65;
+}
+.dolitalk-emojicells {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.dolitalk-emojicell {
+	min-width: 0;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+	font-size: 23px;
+	line-height: 36px;
+	text-align: center;
+	cursor: pointer;
+	transition: transform 0.08s ease;
+}
+.dolitalk-emojicell:hover, .dolitalk-emojicell:focus-visible, .dolitalk-emojicell-on {
+	background: var(--dolitalk-soft);
+	outline: none;
+	transform: scale(1.15);
+}
+.dolitalk-emojinone {
+	padding: 30px 12px;
+	text-align: center;
+}
+.dolitalk-emojifoot {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 38px;
+	padding: 0 12px;
+	border-top: 1px solid var(--dolitalk-line);
+	font-size: 0.85em;
+	overflow: hidden;
+	white-space: nowrap;
+}
+.dolitalk-emojifoot strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.dolitalk-emojifoot-big {
+	font-size: 22px;
+}
+.dolitalk-emojisuggest {
+	padding: 4px;
+}
+.dolitalk-emojisuggest-row {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.dolitalk-emojisuggest-name {
+	padding: 2px 6px 1px;
+	font-size: 0.8em;
+	opacity: 0.7;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dolitalk-emojihint {
+	padding: 6px 10px;
+	background: #1f2633;
+	color: #eef1f6;
+	font-size: 0.85em;
+	border-color: transparent;
+	pointer-events: none;
+}
+
+/* One to three emojis alone: large, without the bubble */
+.dolitalk-text.dolitalk-jumbo {
+	padding: 0 2px;
+	background: transparent;
+	font-size: 2.4em;
+	line-height: 1.15;
+}
+.dolitalk-mine .dolitalk-text.dolitalk-jumbo {
+	background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-emojipicker {
+		animation: none;
+	}
+	.dolitalk-emojicell {
+		transition: none;
+	}
+}

@@ -113,7 +113,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}), emoji: Object.assign({ smileys: 1, recent: [] }, ctxJson('prefs.emoji') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -139,6 +139,8 @@
 	let ui = null;
 	// « @ » in the field of the conversation (made with the panel)
 	let mentions = null;
+	// Emojis of the field: smileys typed, list of « : » and the picker (0.17.0)
+	let emojis = null;
 
 	// ---------- Texts ----------
 
@@ -2599,10 +2601,23 @@
 			addFiles(Array.from(picker.files || []));
 			picker.value = '';
 		});
-		form.appendChild(attach);
+		// One pill: the clip, the emojis, the text and the send button inside the same field
+		const emojiBtn = el('button', 'dolitalk-emojibtn');
+		emojiBtn.type = 'button';
+		emojiBtn.title = t('DoliTalkEmoji');
+		emojiBtn.setAttribute('aria-label', t('DoliTalkEmoji'));
+		emojiBtn.setAttribute('aria-haspopup', 'dialog');
+		emojiBtn.setAttribute('aria-expanded', 'false');
+		const smile = el('span', 'far fa-smile');
+		smile.setAttribute('aria-hidden', 'true');
+		emojiBtn.appendChild(smile);
+		const field = el('div', 'dolitalk-field');
+		field.appendChild(attach);
+		field.appendChild(emojiBtn);
+		field.appendChild(input);
+		field.appendChild(send);
 		form.appendChild(picker);
-		form.appendChild(input);
-		form.appendChild(send);
+		form.appendChild(field);
 		// Narrow panel on a card: « Linked threads (n) », or the way back to the thread of the card
 		const relatedBar = el('div', 'dolitalk-relatedbar');
 		relatedBar.hidden = true;
@@ -2757,7 +2772,7 @@
 		});
 		input.addEventListener('keydown', (e) => {
 			// Enter sends (or picks the colleague offered after « @ »), Shift + Enter goes to the next line
-			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !mentions.open()) {
+			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !mentions.open() && !(emojis && emojis.open())) {
 				e.preventDefault();
 				submit();
 			}
@@ -2766,7 +2781,7 @@
 		input.addEventListener('keyup', (e) => {
 			if (e.key === 'Escape' && S.escShort) {
 				// A brief Escape closes the list of « @ » first, then gives up the reply, then closes the panel
-				if (mentions.wasOpen()) {
+				if (mentions.wasOpen() || (emojis && emojis.wasOpen())) {
 					return;
 				}
 				if (S.conv && S.conv.replyTo) {
@@ -2827,7 +2842,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, input, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -3350,6 +3365,7 @@
 			});
 		}
 		renderPreviewSettings(side);
+		renderEmojiSettings(side);
 		renderAppSettings(side);
 		// His trusted devices (lot RT6b): filled when the server answers
 		if (can.messaging) {
@@ -4101,6 +4117,10 @@
 				}
 				if (m.text) {
 					bubble.appendChild(richText(m.text, conv.refs));
+					// One to three emojis alone: drawn large, without the bubble
+					if (!m.call && !m.reply && !(m.files && m.files.length) && emojiOnly(m.text)) {
+						bubble.classList.add('dolitalk-jumbo');
+					}
 				}
 				if (m.edited) {
 					bubble.appendChild(el('span', 'dolitalk-edited opacitymedium', ' ' + t('DoliTalkEdited')));
@@ -4180,7 +4200,7 @@
 	}
 	async function submit() {
 		const conv = S.conv;
-		const text = mentions.encode(ui.input.value.trim());
+		const text = mentions.encode(emojis.finish(ui.input.value.trim()));
 		const files = conv ? conv.pending.slice() : [];
 		if (!conv || (!text && !files.length) || ui.send.disabled) {
 			return;
@@ -4197,6 +4217,7 @@
 			renderTray();
 			ui.input.value = '';
 			mentions.reset();
+			emojis.reset();
 			conv.replyTo = 0;
 			renderReplyBar();
 			grow(ui.input);
@@ -4317,6 +4338,8 @@
 		// One list of « @ » for the box being changed: the one of a box closed before goes
 		ui.panel.querySelectorAll('.dolitalk-mentions-edit').forEach(x => x.remove());
 		const picks = mentionPicker(area, 'dolitalk-mentions-edit');
+		ui.panel.querySelectorAll('.dolitalk-emojisuggest-edit').forEach(x => x.remove());
+		const emo = emojiField(area, null, 'dolitalk-emojisuggest-edit');
 		area.value = picks.decode(m.text || '');
 		area.maxLength = parseInt(ctx('maxLength', 4000), 10) || 4000;
 		area.setAttribute('aria-label', t('DoliTalkChange'));
@@ -4326,7 +4349,7 @@
 		area.addEventListener('keyup', (e) => {
 			// Brief Escape: the change is given up (after closing the list of « @ »); held, the change stays while the
 			// bubbles are hidden
-			if (e.key === 'Escape' && S.escShort && !picks.wasOpen()) {
+			if (e.key === 'Escape' && S.escShort && !picks.wasOpen() && !emo.wasOpen()) {
 				e.stopPropagation();
 				renderMessages(false);
 			}
@@ -4335,11 +4358,11 @@
 			if (e.key === 'Escape') {
 				e.preventDefault();
 			} else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-				if (picks.open()) {
+				if (picks.open() || emo.open()) {
 					return;
 				}
 				e.preventDefault();
-				const text = picks.encode(area.value.trim());
+				const text = picks.encode(emo.finish(area.value.trim()));
 				if (!text || text === m.text) {
 					renderMessages(false);
 					return;
@@ -4557,6 +4580,617 @@
 				hide();
 			},
 		};
+	}
+
+	// ---------- Emojis (0.17.0) ----------
+
+	// Smileys typed, turned into emojis after a space or a new line (Backspace right after gives the text back)
+	const SMILEYS = {
+		':)': '\u{1F642}', ':-)': '\u{1F642}', ';)': '\u{1F609}', ';-)': '\u{1F609}', ':D': '\u{1F604}', ':-D': '\u{1F604}',
+		':(': '\u{1F641}', ':-(': '\u{1F641}', ':P': '\u{1F61B}', ':-P': '\u{1F61B}', ':p': '\u{1F61B}', ':-p': '\u{1F61B}',
+		':o': '\u{1F62E}', ':-o': '\u{1F62E}', ':O': '\u{1F62E}', ':-O': '\u{1F62E}', ":'(": '\u{1F622}', ':/': '\u{1F615}',
+		':-/': '\u{1F615}', ':|': '\u{1F610}', ':-|': '\u{1F610}', ':*': '\u{1F618}', ':-*': '\u{1F618}', 'B-)': '\u{1F60E}',
+		'xD': '\u{1F606}', 'XD': '\u{1F606}', '^^': '\u{1F60A}', '<3': '❤️', '</3': '\u{1F494}',
+	};
+	// Groups of the picker: the recent ones first, then those of Unicode (ids of js/dolitalk-emoji.json)
+	const EMOJI_GROUPS = [
+		['recent', 'DoliTalkEmojiRecent', '\u{1F552}'], ['smileys', 'DoliTalkEmojiSmileys', '\u{1F642}'],
+		['people', 'DoliTalkEmojiPeople', '\u{1F44B}'], ['nature', 'DoliTalkEmojiNature', '\u{1F33F}'],
+		['food', 'DoliTalkEmojiFood', '\u{1F355}'], ['travel', 'DoliTalkEmojiTravel', '\u{1F697}'],
+		['activities', 'DoliTalkEmojiActivities', '⚽'], ['objects', 'DoliTalkEmojiObjects', '\u{1F4A1}'],
+		['symbols', 'DoliTalkEmojiSymbols', '✅'], ['flags', 'DoliTalkEmojiFlags', '\u{1F3C1}'],
+	];
+	// Before anything is chosen: the usual ones of a team
+	const EMOJI_FIRST = ['\u{1F44D}', '\u{1F64F}', '\u{1F602}', '✅', '\u{1F642}', '\u{1F389}', '\u{1F44C}', '☕'];
+	const EMOJI_RECENT_MAX = 24;
+	const EMOJI_COLS = 8;
+	let emojiData = null;
+	let emojiSaveTimer = 0;
+
+	/** Lower case, without accents: « Café » is found by « cafe » */
+	function emojiFold(s) {
+		return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+	}
+	/** The emojis of the picker, read once (about 60 KB, only when asked) */
+	function emojiLoad() {
+		if (!emojiData) {
+			const L = Dolibarr.tools.langs;
+			const locale = String((L && typeof L.currentLocale === 'string' && L.currentLocale) || Dolibarr.getContextVar('MAIN_LANG_DEFAULT', 'en_US'));
+			// Columns of an emoji: the emoji, its English name, then fr, de, it, es
+			const col = { fr: 2, de: 3, it: 4, es: 5 }[locale.slice(0, 2)] || 1;
+			emojiData = fetch(String(ctx('emojiData', '')), { credentials: 'same-origin' })
+				.then(r => {
+					if (!r.ok) {
+						throw new Error('emoji');
+					}
+					return r.json();
+				})
+				.then(d => {
+					const items = [];
+					const byChar = new Map();
+					(d.groups || []).forEach(g => (g.items || []).forEach(it => {
+						const own = String(it[col] || '').split(',')[0].trim();
+						// The words of every language: a colleague may search in his own one
+						const item = { e: it[0], g: g.id, name: own || it[1], words: ' ' + emojiFold(it.slice(1).join(' ').replace(/[,:]/g, ' ')), own: ' ' + emojiFold(String(it[col] || '').replace(/[,:]/g, ' ')) };
+						items.push(item);
+						byChar.set(item.e, item);
+					}));
+					return { items, byChar };
+				})
+				.catch(e => {
+					emojiData = null;
+					throw e;
+				});
+		}
+		return emojiData;
+	}
+	/**
+	 * Emojis whose words start with what is typed: first those whose name in the language of the user starts with it,
+	 * then the other words of his language, then the other languages (the order of Unicode inside each rank)
+	 */
+	function emojiSearch(data, query, max) {
+		const parts = emojiFold(query).trim().split(/\s+/).filter(Boolean);
+		if (!parts.length) {
+			return [];
+		}
+		const first = ' ' + parts[0];
+		// An emoji without words in his language keeps its English name: never in the first ranks
+		const rank = (it) => (!it.own.includes(first) ? 2 : (emojiFold(' ' + it.name).startsWith(first) ? 0 : 1));
+		return data.items.filter(it => parts.every(p => it.words.includes(' ' + p)))
+			.map((it, i) => ({ it, i, r: rank(it) }))
+			.sort((a, b) => a.r - b.r || a.i - b.i)
+			.slice(0, max)
+			.map(x => x.it);
+	}
+	function emojiRecent() {
+		const r = (S.prefs.emoji.recent || []).slice();
+		EMOJI_FIRST.forEach(e => {
+			if (r.length < EMOJI_COLS && !r.includes(e)) {
+				r.push(e);
+			}
+		});
+		return r;
+	}
+	function emojiUsed(e) {
+		const p = S.prefs.emoji;
+		p.recent = [e].concat((p.recent || []).filter(x => x !== e)).slice(0, EMOJI_RECENT_MAX);
+		clearTimeout(emojiSaveTimer);
+		emojiSaveTimer = setTimeout(saveEmoji, 1500);
+	}
+	function saveEmoji() {
+		call('prefs', { name: 'emoji', value: JSON.stringify(S.prefs.emoji) }, true).catch(fail);
+	}
+	/** A message of one to three emojis alone (drawn large) */
+	function emojiOnly(text) {
+		const s = String(text || '').trim();
+		if (!s || s.length > 60 || /[0-9#*]/.test(s) || !/^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u.test(s) || !/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(s)) {
+			return false;
+		}
+		let n = 0;
+		if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+			for (const part of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)) {
+				n += /\S/.test(part.segment) ? 1 : 0;
+			}
+		} else {
+			n = (s.match(/\p{Extended_Pictographic}/gu) || []).length;
+		}
+		return n >= 1 && n <= 3;
+	}
+	/** Text put at the caret of a field, as if typed (the undo of the browser keeps it when it can) */
+	function emojiInsert(area, text) {
+		area.focus();
+		let done = false;
+		try {
+			done = document.execCommand('insertText', false, text);
+		} catch (e) {
+			done = false;
+		}
+		if (!done) {
+			area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+			area.dispatchEvent(new Event('input'));
+		}
+	}
+	/** Place of a box of the panel above a field, on its left */
+	function emojiPlace(box, anchor, width) {
+		const pr = ui.panel.getBoundingClientRect();
+		const ar = anchor.getBoundingClientRect();
+		const w = Math.min(width, pr.width - 12);
+		box.style.width = w + 'px';
+		box.style.left = Math.max(6, Math.min(ar.left - pr.left, pr.width - w - 6)) + 'px';
+		box.style.bottom = Math.max(6, pr.bottom - ar.top + 6) + 'px';
+		box.style.maxHeight = Math.max(160, ar.top - pr.top - 12) + 'px';
+	}
+
+	/**
+	 * Emojis of a field: the smileys typed, the list of « :word », and the picker of its button (the field to write only)
+	 *
+	 * @param {HTMLTextAreaElement} area   Field
+	 * @param {HTMLButtonElement|null} btn Button of the picker
+	 * @param {string} [cls]               Class of its list (the one of a message being changed)
+	 */
+	function emojiField(area, btn, cls) {
+		// ----- Smileys typed -----
+		let last = null;
+		let hintBox = null;
+		const hint = (from) => {
+			// Said the first times only: Backspace gives the text back
+			const seen = parseInt(local(store + '-emojihint', '0'), 10) || 0;
+			if (seen >= 3) {
+				return;
+			}
+			local(store + '-emojihint', '', String(seen + 1));
+			if (!hintBox) {
+				hintBox = el('div', 'dolitalk-emojihint');
+				hintBox.setAttribute('role', 'status');
+				ui.panel.appendChild(hintBox);
+			}
+			hintBox.textContent = t('DoliTalkEmojiUndo', from);
+			hintBox.hidden = false;
+			emojiPlace(hintBox, area, 280);
+			hintBox.style.maxHeight = '';
+			clearTimeout(hintBox.timer);
+			hintBox.timer = setTimeout(() => {
+				hintBox.hidden = true;
+			}, 3500);
+		};
+		area.addEventListener('input', (e) => {
+			const typed = e.inputType === 'insertLineBreak' ? '\n' : (e.inputType === 'insertText' ? e.data : null);
+			if (!S.prefs.emoji.smileys || (typed !== ' ' && typed !== '\n') || area.selectionStart !== area.selectionEnd) {
+				return;
+			}
+			const caret = area.selectionStart;
+			const m = area.value.slice(0, caret - 1).match(/(?:^|\s)(\S{2,4})$/);
+			if (!m || !Object.prototype.hasOwnProperty.call(SMILEYS, m[1])) {
+				return;
+			}
+			const to = SMILEYS[m[1]];
+			const at = caret - 1 - m[1].length;
+			area.setRangeText(to, at, caret - 1, 'end');
+			area.setSelectionRange(at + to.length + 1, at + to.length + 1);
+			last = { at, from: m[1], to };
+			hint(m[1]);
+		});
+		area.addEventListener('keydown', (e) => {
+			if (e.key === 'Backspace' && last && area.selectionStart === area.selectionEnd && area.selectionStart === last.at + last.to.length + 1
+				&& area.value.slice(last.at, last.at + last.to.length) === last.to) {
+				e.preventDefault();
+				// The smiley comes back, without the space typed after it
+				area.setRangeText(last.from, last.at, last.at + last.to.length + 1, 'end');
+				last = null;
+				if (hintBox) {
+					hintBox.hidden = true;
+				}
+				area.dispatchEvent(new Event('input'));
+				return;
+			}
+			if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+				last = null;
+			}
+		});
+
+		// ----- List of « :word » -----
+		const box = el('div', 'dolitalk-emojisuggest' + (cls ? ' ' + cls : ''));
+		box.setAttribute('role', 'listbox');
+		box.setAttribute('aria-label', t('DoliTalkEmoji'));
+		box.hidden = true;
+		ui.panel.appendChild(box);
+		let found = [];
+		let index = 0;
+		let start = -1;
+		let seq = 0;
+		let escaped = false;
+		const hide = () => {
+			box.hidden = true;
+			found = [];
+			start = -1;
+			area.removeAttribute('aria-activedescendant');
+		};
+		const draw = () => {
+			box.textContent = '';
+			if (!found.length) {
+				hide();
+				return;
+			}
+			const row = el('div', 'dolitalk-emojisuggest-row');
+			found.forEach((it, i) => {
+				const o = el('div', 'dolitalk-emojicell' + (i === index ? ' dolitalk-emojicell-on' : ''), it.e);
+				o.id = 'dolitalk-emojiopt-' + (cls ? 'e' : 'c') + i;
+				o.setAttribute('role', 'option');
+				o.setAttribute('aria-selected', i === index ? 'true' : 'false');
+				o.setAttribute('aria-label', it.name);
+				// mousedown: the field keeps the focus
+				o.addEventListener('mousedown', (e) => {
+					e.preventDefault();
+					choose(i);
+				});
+				row.appendChild(o);
+			});
+			box.appendChild(row);
+			box.appendChild(el('div', 'dolitalk-emojisuggest-name', found[index].name));
+			box.hidden = false;
+			if (hintBox) {
+				hintBox.hidden = true;
+			}
+			area.setAttribute('aria-activedescendant', 'dolitalk-emojiopt-' + (cls ? 'e' : 'c') + index);
+			emojiPlace(box, area, 330);
+			box.style.maxHeight = '';
+		};
+		const choose = (i) => {
+			const it = found[i];
+			if (!it || start < 0) {
+				return;
+			}
+			const caret = area.selectionStart;
+			area.setRangeText(it.e, start, caret, 'end');
+			emojiUsed(it.e);
+			hide();
+			area.dispatchEvent(new Event('input'));
+		};
+		const search = () => {
+			const caret = area.selectionStart;
+			// « : » then two letters at least, after a space or at the start (never « 10:30 » nor an address)
+			const m = area.value.slice(0, caret).match(/(?:^|\s):([\p{L}][\p{L}\p{N}_'-]{1,23})$/u);
+			if (!m) {
+				seq++;
+				hide();
+				return;
+			}
+			const mine = ++seq;
+			emojiLoad().then(data => {
+				if (mine !== seq) {
+					return;
+				}
+				start = area.selectionStart - m[1].length - 1;
+				found = emojiSearch(data, m[1], EMOJI_COLS);
+				index = 0;
+				draw();
+			}).catch(hide);
+		};
+		area.addEventListener('input', search);
+		area.addEventListener('blur', () => setTimeout(hide, 150));
+		area.addEventListener('keydown', (e) => {
+			if (box.hidden) {
+				return;
+			}
+			if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+				e.preventDefault();
+				const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : found.length - 1;
+				index = (index + step) % found.length;
+				draw();
+			} else if (e.key === 'Enter' || e.key === 'Tab') {
+				e.preventDefault();
+				// Only the choice: the field does not send (or save) on this Enter
+				e.stopImmediatePropagation();
+				choose(index);
+			} else if (e.key === 'Escape') {
+				escaped = true;
+				hide();
+			}
+		});
+
+		// ----- Picker of the button -----
+		let picker = null;
+		const closePicker = (focus) => {
+			if (!picker || picker.box.hidden) {
+				return;
+			}
+			picker.box.hidden = true;
+			btn.setAttribute('aria-expanded', 'false');
+			document.removeEventListener('mousedown', picker.outside, true);
+			if (focus) {
+				area.focus();
+			}
+		};
+		const cellOf = (it) => {
+			const b = el('button', 'dolitalk-emojicell', it.e);
+			b.type = 'button';
+			b.setAttribute('data-e', it.e);
+			b.setAttribute('aria-label', it.name);
+			b.tabIndex = -1;
+			return b;
+		};
+		const buildPicker = () => {
+			const p = { box: el('div', 'dolitalk-emojipicker') };
+			p.box.setAttribute('role', 'dialog');
+			p.box.setAttribute('aria-label', t('DoliTalkEmoji'));
+			p.box.hidden = true;
+			const top = el('div', 'dolitalk-emojitop');
+			p.search = el('input', 'dolitalk-emojisearch');
+			p.search.type = 'search';
+			p.search.placeholder = t('DoliTalkEmojiSearch');
+			p.search.setAttribute('aria-label', t('DoliTalkEmojiSearch'));
+			p.search.autocomplete = 'off';
+			top.appendChild(p.search);
+			p.tabs = el('div', 'dolitalk-emojitabs');
+			p.tabs.setAttribute('role', 'tablist');
+			EMOJI_GROUPS.forEach(([id, key, ic]) => {
+				const b = el('button', 'dolitalk-emojitab', ic);
+				b.type = 'button';
+				b.title = t(key);
+				b.setAttribute('aria-label', t(key));
+				b.setAttribute('role', 'tab');
+				b.setAttribute('data-g', id);
+				p.tabs.appendChild(b);
+			});
+			p.grid = el('div', 'dolitalk-emojigrid');
+			p.foot = el('div', 'dolitalk-emojifoot');
+			p.box.appendChild(top);
+			p.box.appendChild(p.tabs);
+			p.box.appendChild(p.grid);
+			p.box.appendChild(p.foot);
+			ui.panel.appendChild(p.box);
+			const footDefault = () => {
+				p.foot.textContent = '';
+				p.foot.appendChild(el('span', 'opacitymedium', t('DoliTalkEmojiShiftHelp')));
+			};
+			const show = (e) => {
+				const it = p.data && p.data.byChar.get(e);
+				p.foot.textContent = '';
+				p.foot.appendChild(el('span', 'dolitalk-emojifoot-big', e));
+				p.foot.appendChild(el('strong', '', it ? it.name : ''));
+			};
+			p.draw = (query) => {
+				p.grid.textContent = '';
+				p.grid.scrollTop = 0;
+				const q = String(query || '').trim();
+				const section = (id, label, list) => {
+					if (!list.length) {
+						return;
+					}
+					const h = el('div', 'dolitalk-emojigroup', label);
+					h.setAttribute('data-g', id);
+					p.grid.appendChild(h);
+					const cells = el('div', 'dolitalk-emojicells');
+					list.forEach(it => cells.appendChild(cellOf(it)));
+					p.grid.appendChild(cells);
+				};
+				if (q) {
+					const hits = emojiSearch(p.data, q, 200);
+					if (!hits.length) {
+						p.grid.appendChild(el('div', 'dolitalk-emojinone opacitymedium', t('DoliTalkEmojiNone', q)));
+					}
+					section('search', t('DoliTalkEmojiResults'), hits);
+				} else {
+					section('recent', t('DoliTalkEmojiRecent'), emojiRecent().map(e => p.data.byChar.get(e) || { e, name: '' }));
+					EMOJI_GROUPS.slice(1).forEach(([id, key]) => section(id, t(key), p.data.items.filter(it => it.g === id)));
+				}
+				p.tabs.hidden = !!q;
+				const first = p.grid.querySelector('.dolitalk-emojicell');
+				if (first) {
+					first.tabIndex = 0;
+				}
+				markTab();
+				footDefault();
+			};
+			const markTab = () => {
+				let cur = 'recent';
+				const top = p.grid.scrollTop + 6;
+				p.grid.querySelectorAll('.dolitalk-emojigroup').forEach(h => {
+					if (h.offsetTop - p.grid.offsetTop <= top) {
+						cur = h.getAttribute('data-g');
+					}
+				});
+				p.tabs.querySelectorAll('[data-g]').forEach(b => {
+					const on = b.getAttribute('data-g') === cur;
+					b.classList.toggle('dolitalk-emojitab-on', on);
+					b.setAttribute('aria-selected', on ? 'true' : 'false');
+				});
+			};
+			const pick = (b, keep) => {
+				const e = b.getAttribute('data-e');
+				emojiInsert(area, e);
+				emojiUsed(e);
+				if (keep) {
+					// Shift: several in a row, the picker stays open
+					b.focus();
+				} else {
+					closePicker(true);
+				}
+			};
+			p.search.addEventListener('input', () => p.draw(p.search.value));
+			p.search.addEventListener('keydown', (e) => {
+				const first = p.grid.querySelector('.dolitalk-emojicell');
+				if (e.key === 'ArrowDown' && first) {
+					e.preventDefault();
+					first.focus();
+				} else if (e.key === 'Enter') {
+					e.preventDefault();
+					if (first && p.search.value.trim()) {
+						pick(first, e.shiftKey);
+					}
+				}
+			});
+			p.tabs.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-g]');
+				if (!b) {
+					return;
+				}
+				const h = p.grid.querySelector('.dolitalk-emojigroup[data-g="' + b.getAttribute('data-g') + '"]');
+				if (h) {
+					p.grid.scrollTop = h.offsetTop - p.grid.offsetTop;
+				}
+			});
+			p.grid.addEventListener('scroll', markTab, { passive: true });
+			p.grid.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-e]');
+				if (b) {
+					pick(b, e.shiftKey);
+				}
+			});
+			p.grid.addEventListener('mouseover', (e) => {
+				const b = e.target.closest('[data-e]');
+				if (b) {
+					show(b.getAttribute('data-e'));
+				}
+			});
+			p.grid.addEventListener('focusin', (e) => {
+				const b = e.target.closest('[data-e]');
+				if (b) {
+					show(b.getAttribute('data-e'));
+				}
+			});
+			// Arrows move in the grid, line by line (the cells of a line: same top)
+			p.grid.addEventListener('keydown', (e) => {
+				const b = e.target.closest('[data-e]');
+				if (!b) {
+					return;
+				}
+				const all = Array.from(p.grid.querySelectorAll('.dolitalk-emojicell'));
+				const i = all.indexOf(b);
+				let to = -1;
+				if (e.key === 'ArrowRight') {
+					to = i + 1;
+				} else if (e.key === 'ArrowLeft') {
+					to = i - 1;
+				} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+					const r = b.getBoundingClientRect();
+					const cand = all.filter(c => {
+						const cr = c.getBoundingClientRect();
+						return e.key === 'ArrowDown' ? cr.top > r.top + 4 : cr.top < r.top - 4;
+					});
+					const line = e.key === 'ArrowDown' ? cand.filter(c => c.getBoundingClientRect().top === cand[0].getBoundingClientRect().top) : cand.filter(c => c.getBoundingClientRect().top === cand[cand.length - 1].getBoundingClientRect().top);
+					let best = null;
+					line.forEach(c => {
+						if (!best || Math.abs(c.getBoundingClientRect().left - r.left) < Math.abs(best.getBoundingClientRect().left - r.left)) {
+							best = c;
+						}
+					});
+					if (best) {
+						to = all.indexOf(best);
+					} else if (e.key === 'ArrowUp') {
+						e.preventDefault();
+						p.search.focus();
+						return;
+					}
+				} else if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					pick(b, e.shiftKey);
+					return;
+				}
+				if (to >= 0 && to < all.length) {
+					e.preventDefault();
+					all[to].focus();
+					all[to].scrollIntoView({ block: 'nearest' });
+				}
+			});
+			p.box.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					closePicker(true);
+				}
+			});
+			// Escape is handled on its release by the panel: kept in the picker
+			p.box.addEventListener('keyup', (e) => {
+				if (e.key === 'Escape') {
+					e.stopPropagation();
+				}
+			});
+			p.outside = (e) => {
+				if (!p.box.contains(e.target) && !btn.contains(e.target)) {
+					closePicker(false);
+				}
+			};
+			return p;
+		};
+		const openPicker = async () => {
+			if (!picker) {
+				picker = buildPicker();
+			}
+			picker.box.hidden = false;
+			btn.setAttribute('aria-expanded', 'true');
+			emojiPlace(picker.box, ui.field, 340);
+			document.addEventListener('mousedown', picker.outside, true);
+			picker.search.value = '';
+			picker.grid.textContent = '';
+			picker.foot.textContent = '';
+			if (!picker.data) {
+				picker.grid.appendChild(el('div', 'dolitalk-emojinone opacitymedium', t('DoliTalkLoading')));
+			}
+			try {
+				picker.data = await emojiLoad();
+			} catch (e) {
+				picker.grid.textContent = '';
+				picker.grid.appendChild(el('div', 'dolitalk-emojinone opacitymedium', t('DoliTalkEmojiUnavailable')));
+				return;
+			}
+			if (picker.box.hidden) {
+				return;
+			}
+			picker.draw('');
+			// On a phone the keyboard would hide the picker: the search gets the focus on a computer only
+			if (window.innerWidth > SMALL) {
+				picker.search.focus();
+			}
+		};
+		if (btn) {
+			btn.addEventListener('click', () => {
+				if (picker && !picker.box.hidden) {
+					closePicker(true);
+				} else {
+					hide();
+					openPicker();
+				}
+			});
+		}
+
+		return {
+			open: () => !box.hidden,
+			/** Escape just closed the list (read once by the release of the key) */
+			wasOpen: () => {
+				const was = escaped;
+				escaped = false;
+				return was;
+			},
+			/** Text sent: a smiley typed at its very end is turned too */
+			finish: (text) => (!S.prefs.emoji.smileys ? text : text.replace(/(^|\s)(\S{2,4})$/, (x, sp, tok) => (Object.prototype.hasOwnProperty.call(SMILEYS, tok) ? sp + SMILEYS[tok] : x))),
+			reset: () => {
+				last = null;
+				hide();
+				closePicker(false);
+			},
+		};
+	}
+	/** Section « Emojis » of the settings */
+	function renderEmojiSettings(side) {
+		if (!can.messaging) {
+			return;
+		}
+		const box = el('div', 'dolitalk-emojiset');
+		box.appendChild(el('p', 'dolitalk-setlabel', t('DoliTalkEmoji')));
+		const row = el('label', 'dolitalk-setrow');
+		const check = el('input');
+		check.type = 'checkbox';
+		check.checked = !!S.prefs.emoji.smileys;
+		check.addEventListener('change', () => {
+			S.prefs.emoji.smileys = check.checked ? 1 : 0;
+			saveEmoji();
+		});
+		row.appendChild(check);
+		row.appendChild(el('span', '', t('DoliTalkEmojiSmileysOn')));
+		box.appendChild(row);
+		box.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkEmojiSmileysHelp')));
+		side.appendChild(box);
 	}
 
 	// ---------- Reactions and files (lot T4b) ----------
@@ -6129,6 +6763,7 @@
 		await loadLangs();
 		ui = build();
 		mentions = mentionPicker(ui.input);
+		emojis = emojiField(ui.input, ui.emojiBtn);
 		bindMove();
 		bindTabSlide();
 		bindMenu();

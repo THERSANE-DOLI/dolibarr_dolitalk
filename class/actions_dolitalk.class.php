@@ -147,6 +147,9 @@ class ActionsDoliTalk
 			'talk.prefs.sounds' => json_encode($prefs['sounds']),
 			'talk.prefs.panel' => $prefs['panel'] ? json_encode($prefs['panel']) : '',
 			'talk.prefs.preview' => json_encode($prefs['preview']),
+			'talk.prefs.emoji' => json_encode($prefs['emoji']),
+			// Emojis of the picker, read when it opens the first time
+			'talk.emojiData' => dol_buildpath('/dolitalk/js/dolitalk-emoji.json', 1).'?v='.((int) @filemtime(dol_buildpath('/dolitalk/js/dolitalk-emoji.json', 0))),
 			'talk.presence' => DoliTalkPresence::shown() ? 1 : 0,
 			// His own status (his tab tells the server it is open once started)
 			'talk.me' => json_encode((new DoliTalkPresence($db))->states(array((int) $user->id), true)[(int) $user->id]),

@@ -43,13 +43,16 @@ class DoliTalkPrefs
 	const SOUNDS = array('direct' => 70, 'group' => 50, 'mention' => 80, 'call' => 80);
 
 	/** Names of the preferences => user parameter */
-	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL', 'preview' => 'TALK_PREVIEW');
+	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL', 'preview' => 'TALK_PREVIEW', 'emoji' => 'TALK_EMOJI');
 
 	/** Previews of the messages beside the portraits: every conversation, direct ones and mentions, none */
 	const PREVIEW_MODES = array('all', 'direct', 'never');
 
 	/** Conversations without preview, at most */
 	const PREVIEW_OFF_MAX = 300;
+
+	/** @var int Emojis kept as the recent ones of the picker */
+	const EMOJI_RECENT_MAX = 24;
 
 	/**
 	 * @return string Preview of the messages chosen by the administrator for everyone (TALK_PREVIEW_DEFAULT, direct)
@@ -80,7 +83,7 @@ class DoliTalkPrefs
 	/**
 	 * Check a preference sent by the browser
 	 *
-	 * @param string $name  bubble, sounds, panel or preview
+	 * @param string $name  bubble, sounds, panel, preview or emoji
 	 * @param string $json  Value as JSON ('' to go back to the default)
 	 * @return string|null  Value cleaned, as JSON ('' for the default), null when refused
 	 */
@@ -93,7 +96,7 @@ class DoliTalkPrefs
 			return '';
 		}
 		// The list of the conversations without preview is the only long one
-		if (strlen($json) > ($name === 'preview' ? 4000 : 500)) {
+		if (strlen($json) > ($name === 'preview' || $name === 'emoji' ? 4000 : 500)) {
 			return null;
 		}
 		$v = json_decode($json, true);
@@ -129,6 +132,16 @@ class DoliTalkPrefs
 				}
 			}
 			$out = array('mode' => $v['mode'], 'off' => array_slice(array_values($off), -self::PREVIEW_OFF_MAX));
+		} elseif ($name === 'emoji') {
+			// smileys: typed smileys turned into emojis; recent: the last ones chosen, kept as \u escapes in the JSON
+			$recent = array();
+			foreach ((isset($v['recent']) && is_array($v['recent']) ? $v['recent'] : array()) as $e) {
+				// An emoji only: a few characters, no letter, no space, no markup
+				if (is_string($e) && $e !== '' && strlen($e) <= 32 && !preg_match('/[a-zA-Z\s<>&"\'\\\\]/', $e) && preg_match('//u', $e) && !in_array($e, $recent, true)) {
+					$recent[] = $e;
+				}
+			}
+			$out = array('smileys' => isset($v['smileys']) && empty($v['smileys']) ? 0 : 1, 'recent' => array_slice($recent, 0, self::EMOJI_RECENT_MAX));
 		} elseif ($name === 'bubble') {
 			if (!in_array($v['v'] ?? '', array('top', 'bottom'), true) || !in_array($v['h'] ?? '', array('left', 'right'), true)) {
 				return null;
@@ -167,7 +180,7 @@ class DoliTalkPrefs
 	 * Preferences of a user, with the defaults
 	 *
 	 * @param User $user User
-	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null,preview:array{mode:string,off:int[]}}
+	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null,preview:array{mode:string,off:int[]},emoji:array{smileys:int,recent:string[]}}
 	 */
 	public static function read(User $user)
 	{
@@ -202,6 +215,13 @@ class DoliTalkPrefs
 			$preview = $clean ? json_decode($clean, true) : $preview;
 		}
 
-		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel, 'preview' => $preview);
+		$emoji = array('smileys' => 1, 'recent' => array());
+		$raw = isset($user->conf->TALK_EMOJI) ? (string) $user->conf->TALK_EMOJI : '';
+		if ($raw !== '') {
+			$clean = self::check('emoji', $raw);
+			$emoji = $clean ? json_decode($clean, true) : $emoji;
+		}
+
+		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel, 'preview' => $preview, 'emoji' => $emoji);
 	}
 }

@@ -396,3 +396,24 @@ DoliTalkHeadOpen = Ouvrir la discussion
 DoliTalkHeadRead = Marquer comme lu
 DoliTalkPreviewShow = Afficher l'aperçu des messages
 DoliTalkCloseHeadMenu = Fermer le portrait
+
+# Emojis (0.17.0)
+DoliTalkEmoji = Emojis
+DoliTalkEmojiSearch = Rechercher un emoji (merci, ok, café...)
+DoliTalkEmojiNone = Aucun emoji pour « %s »
+DoliTalkEmojiResults = Résultats
+DoliTalkEmojiRecent = Récents
+DoliTalkEmojiSmileys = Smileys
+DoliTalkEmojiPeople = Personnes et gestes
+DoliTalkEmojiNature = Animaux et nature
+DoliTalkEmojiFood = Nourriture et boissons
+DoliTalkEmojiTravel = Voyages et lieux
+DoliTalkEmojiActivities = Activités
+DoliTalkEmojiObjects = Objets
+DoliTalkEmojiSymbols = Symboles
+DoliTalkEmojiFlags = Drapeaux
+DoliTalkEmojiShiftHelp = Maj + clic : en ajouter plusieurs
+DoliTalkEmojiUnavailable = Les emojis n'ont pas pu être chargés
+DoliTalkEmojiUndo = %s converti en emoji : Retour arrière pour annuler
+DoliTalkEmojiSmileysOn = Convertir les smileys tapés en emojis
+DoliTalkEmojiSmileysHelp = :-) devient 🙂 après un espace. Retour arrière juste après remet le texte. Taper « : » puis un mot (:merci) propose les emojis correspondants.

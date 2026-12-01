@@ -396,3 +396,24 @@ DoliTalkHeadOpen = Apri la conversazione
 DoliTalkHeadRead = Segna come letto
 DoliTalkPreviewShow = Mostra l'anteprima dei messaggi
 DoliTalkCloseHeadMenu = Chiudi il ritratto
+
+# Emojis (0.17.0)
+DoliTalkEmoji = Emoji
+DoliTalkEmojiSearch = Cerca un'emoji (grazie, ok, caffè...)
+DoliTalkEmojiNone = Nessuna emoji per « %s »
+DoliTalkEmojiResults = Risultati
+DoliTalkEmojiRecent = Recenti
+DoliTalkEmojiSmileys = Faccine
+DoliTalkEmojiPeople = Persone e gesti
+DoliTalkEmojiNature = Animali e natura
+DoliTalkEmojiFood = Cibo e bevande
+DoliTalkEmojiTravel = Viaggi e luoghi
+DoliTalkEmojiActivities = Attività
+DoliTalkEmojiObjects = Oggetti
+DoliTalkEmojiSymbols = Simboli
+DoliTalkEmojiFlags = Bandiere
+DoliTalkEmojiShiftHelp = Maiusc + clic: aggiungerne diverse
+DoliTalkEmojiUnavailable = Impossibile caricare le emoji
+DoliTalkEmojiUndo = %s trasformato in emoji: Backspace per annullare
+DoliTalkEmojiSmileysOn = Trasforma le faccine digitate in emoji
+DoliTalkEmojiSmileysHelp = :-) diventa 🙂 dopo uno spazio. Backspace subito dopo ripristina il testo. Digitando « : » seguito da una parola (:grazie) vengono proposte le emoji corrispondenti.

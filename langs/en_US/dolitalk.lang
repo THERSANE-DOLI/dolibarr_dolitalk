@@ -396,3 +396,24 @@ DoliTalkHeadOpen = Open the conversation
 DoliTalkHeadRead = Mark as read
 DoliTalkPreviewShow = Show the preview of the messages
 DoliTalkCloseHeadMenu = Close the portrait
+
+# Emojis (0.17.0)
+DoliTalkEmoji = Emojis
+DoliTalkEmojiSearch = Search an emoji (thanks, ok, coffee...)
+DoliTalkEmojiNone = No emoji for « %s »
+DoliTalkEmojiResults = Results
+DoliTalkEmojiRecent = Recent
+DoliTalkEmojiSmileys = Smileys
+DoliTalkEmojiPeople = People and gestures
+DoliTalkEmojiNature = Animals and nature
+DoliTalkEmojiFood = Food and drink
+DoliTalkEmojiTravel = Travel and places
+DoliTalkEmojiActivities = Activities
+DoliTalkEmojiObjects = Objects
+DoliTalkEmojiSymbols = Symbols
+DoliTalkEmojiFlags = Flags
+DoliTalkEmojiShiftHelp = Shift + click: add several
+DoliTalkEmojiUnavailable = Emojis could not be loaded
+DoliTalkEmojiUndo = %s turned into an emoji: Backspace gives it back
+DoliTalkEmojiSmileysOn = Turn typed smileys into emojis
+DoliTalkEmojiSmileysHelp = :-) becomes 🙂 after a space. Backspace right after gives the text back. Typing « : » then a word (:thanks) offers the matching emojis.

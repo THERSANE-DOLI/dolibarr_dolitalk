@@ -396,3 +396,24 @@ DoliTalkHeadOpen = Unterhaltung öffnen
 DoliTalkHeadRead = Als gelesen markieren
 DoliTalkPreviewShow = Vorschau der Nachrichten anzeigen
 DoliTalkCloseHeadMenu = Porträt schließen
+
+# Emojis (0.17.0)
+DoliTalkEmoji = Emojis
+DoliTalkEmojiSearch = Emoji suchen (danke, ok, Kaffee...)
+DoliTalkEmojiNone = Kein Emoji für « %s »
+DoliTalkEmojiResults = Ergebnisse
+DoliTalkEmojiRecent = Zuletzt verwendet
+DoliTalkEmojiSmileys = Smileys
+DoliTalkEmojiPeople = Personen und Gesten
+DoliTalkEmojiNature = Tiere und Natur
+DoliTalkEmojiFood = Essen und Trinken
+DoliTalkEmojiTravel = Reisen und Orte
+DoliTalkEmojiActivities = Aktivitäten
+DoliTalkEmojiObjects = Objekte
+DoliTalkEmojiSymbols = Symbole
+DoliTalkEmojiFlags = Flaggen
+DoliTalkEmojiShiftHelp = Umschalt + Klick: mehrere einfügen
+DoliTalkEmojiUnavailable = Die Emojis konnten nicht geladen werden
+DoliTalkEmojiUndo = %s in ein Emoji umgewandelt: Rücktaste macht es rückgängig
+DoliTalkEmojiSmileysOn = Getippte Smileys in Emojis umwandeln
+DoliTalkEmojiSmileysHelp = :-) wird nach einem Leerzeichen zu 🙂. Die Rücktaste direkt danach stellt den Text wieder her. « : » gefolgt von einem Wort (:danke) schlägt passende Emojis vor.
