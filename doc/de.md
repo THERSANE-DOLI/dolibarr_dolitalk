@@ -53,6 +53,8 @@ Wenn der Administrator einen **Videodienst** gewählt hat (Jitsi Meet), erschein
 - Die verbundenen Mitglieder hören einen **Klingelton** von etwa 30 s, einmal, mit Beitreten und Ignorieren; bei geschlossenem DoliTalk eine Systembenachrichtigung (wenn eingeschaltet). Nichts mit dem Status Beschäftigt oder Im Urlaub, oder bei stummgeschalteter Unterhaltung.
 - Der Ton « Anruf » wird wie die anderen Töne eingestellt.
 
+**Ein eigener Jitsi-Server**: Der Ordner `dev/jitsi/` des Moduls installiert Jitsi Meet mit Docker auf einem Server des Unternehmens, sodass nur die Benutzer von Dolibarr Räume öffnen (signiertes Token). `dev/jitsi/jitsi.sh init https://meet.example.com`, `start`, dann zeigt `dolibarr`, was in der Konfiguration einzutragen ist. Details: `dev/jitsi/README.md`.
+
 ## Einstellungen jedes Benutzers
 
 Das Zahnrad des Fensters öffnet Ihre Einstellungen:

@@ -68,6 +68,9 @@ service by the hook `dolitalkCallProviders` (context `dolitalk`): it puts in `$t
 a class extending `DoliTalkCallProvider` (`code()`, `label()`, `ready()`, `newRoom()`, `joinUrl($room, $user, $video,
 $until)`); the administrator then chooses it in the setup of DoliTalk.
 
+A Jitsi Meet server of the company, with Docker and token authentication (only the users of Dolibarr open rooms):
+`dev/jitsi/README.md` (`dev/jitsi/jitsi.sh init`, `start`, `dolibarr` for the settings to type in the setup).
+
 The hook also runs for a trusted device (a phone paired by QR code): the user is set, but there is no session of
 Dolibarr (no `$_SESSION`, no CSRF token). A provider reads only what it needs for the room, from the given `$user`,
 and never prints anything: it is the only code of another module that runs in the calls of a device.

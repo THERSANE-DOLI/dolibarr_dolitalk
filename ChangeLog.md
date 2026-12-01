@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.14
+
+- NEW : Jitsi Meet server of the company with Docker, for the calls (dev/jitsi) - 0.14.0
+  - jitsi.sh: settings and random keys out of the web root, token authentication, settings to type in DoliTalk
+  - proxy example (nginx), checks and limits in dev/jitsi/README.md
+
 ## 0.13
 
 - FIX : unread counted twice, on the portrait and on the button: the button counts only the others - 0.13.3

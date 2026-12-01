@@ -53,6 +53,8 @@ Si el administrador eligió un **servicio de vídeo** (Jitsi Meet), los botones 
 - Los miembros conectados oyen un **tono** de unos 30 s, una sola vez, con Unirse e Ignorar; con DoliTalk cerrado, una notificación del sistema (si está activada). Nada con el estado Ocupado o De vacaciones, ni para una conversación silenciada.
 - El sonido « Llamada » se ajusta como los demás sonidos.
 
+**Su propio servidor Jitsi**: la carpeta `dev/jitsi/` del módulo instala Jitsi Meet con Docker en un servidor de la empresa, de modo que solo los usuarios de Dolibarr abran salas (token firmado). `dev/jitsi/jitsi.sh init https://meet.example.com`, `start`, y luego `dolibarr` muestra lo que hay que introducir en la configuración. Detalles: `dev/jitsi/README.md`.
+
 ## Ajustes de cada uno
 
 La rueda dentada del panel abre sus ajustes:

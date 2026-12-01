@@ -1,0 +1,39 @@
+# nginx in front of Jitsi Meet (web container on 127.0.0.1:8000): TLS here, the containers stay on the server.
+# The media of the calls never pass here: UDP 10000 goes straight to the container jvb (open it in the firewall).
+# Certificate: the one of the server (certbot...) for the name of PUBLIC_URL.
+server {
+	listen 443 ssl;
+	http2 on;
+	server_name meet.example.com;
+	ssl_certificate     /etc/letsencrypt/live/meet.example.com/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/meet.example.com/privkey.pem;
+
+	# Pages of Jitsi Meet
+	location / {
+		proxy_pass http://127.0.0.1:8000;
+		proxy_set_header Host $host;
+		proxy_set_header X-Forwarded-Proto https;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+	}
+	# Signalling of the calls (XMPP) and channel of the video bridge: WebSocket, kept open
+	location ~ ^/(xmpp-websocket|colibri-ws/) {
+		proxy_pass http://127.0.0.1:8000;
+		proxy_http_version 1.1;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection "upgrade";
+		proxy_set_header Host $host;
+		proxy_set_header X-Forwarded-Proto https;
+		proxy_read_timeout 1h;
+	}
+	# Old browsers without WebSocket
+	location /http-bind {
+		proxy_pass http://127.0.0.1:8000;
+		proxy_set_header Host $host;
+		proxy_buffering off;
+	}
+}
+server {
+	listen 80;
+	server_name meet.example.com;
+	return 301 https://$host$request_uri;
+}

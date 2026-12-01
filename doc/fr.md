@@ -53,6 +53,8 @@ Si l'administrateur a choisi un **service de visio** (Jitsi Meet), les boutons *
 - Les membres connectés entendent une **sonnerie** d'environ 30 s, une seule fois, avec Rejoindre et Ignorer ; DoliTalk fermé, une notification système (si activée). Rien en Occupé, En congé, ou pour une discussion en sourdine.
 - Le son « Appel » se règle comme les autres sons.
 
+**Votre propre serveur Jitsi** : le dossier `dev/jitsi/` du module installe Jitsi Meet avec Docker sur un serveur de l'entreprise, de sorte que seuls les utilisateurs de Dolibarr ouvrent des salles (jeton signé). `dev/jitsi/jitsi.sh init https://meet.example.com`, `start`, puis `dolibarr` affiche ce qu'il faut saisir dans la configuration. Détails : `dev/jitsi/README.md`.
+
 ## Réglages de chacun
 
 La roue dentée du panneau ouvre vos réglages :

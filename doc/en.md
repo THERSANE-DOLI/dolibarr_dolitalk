@@ -53,6 +53,8 @@ When the administrator chose a **video service** (Jitsi Meet), the buttons **Voi
 - The members connected hear a **ring** of about 30 s, once, with Join and Ignore; DoliTalk closed, a notification of the system (when turned on). Nothing while busy, on leave, or for a muted conversation.
 - The sound « Call » is set like the other sounds.
 
+**Your own Jitsi server**: the folder `dev/jitsi/` of the module installs Jitsi Meet with Docker on a server of the company, so that only the users of Dolibarr open rooms (signed token). `dev/jitsi/jitsi.sh init https://meet.example.com`, `start`, then `dolibarr` prints what to type in the setup. Details: `dev/jitsi/README.md`.
+
 ## Settings of each user
 
 The cog of the panel opens your settings:
