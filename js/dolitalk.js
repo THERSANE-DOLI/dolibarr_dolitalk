@@ -4714,7 +4714,8 @@
 	function emojiPlace(box, anchor, width) {
 		const pr = ui.panel.getBoundingClientRect();
 		const ar = anchor.getBoundingClientRect();
-		const w = Math.min(width, pr.width - 12);
+		// Narrow panel (a phone): the whole width
+		const w = pr.width <= SMALL ? pr.width - 12 : Math.min(width, pr.width - 12);
 		box.style.width = w + 'px';
 		box.style.left = Math.max(6, Math.min(ar.left - pr.left, pr.width - w - 6)) + 'px';
 		box.style.bottom = Math.max(6, pr.bottom - ar.top + 6) + 'px';
@@ -5097,6 +5098,8 @@
 				if (e.key === 'Escape') {
 					e.preventDefault();
 					e.stopPropagation();
+					// Its release reaches the field: read by wasOpen(), the panel stays open
+					escaped = true;
 					closePicker(true);
 				}
 			});

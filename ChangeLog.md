@@ -2,6 +2,10 @@
 
 ## 0.17
 
+- FIX : picker of emojis on a dark theme and on a phone - 0.17.1
+  - Escape closing the picker no longer closes the panel; focus of the field seen on the dark theme
+  - whole width on a phone, no Shift + click help on a touch screen
+
 - NEW : emojis in the field to write, which becomes one pill (clip, emojis, text, send) - 0.17.0
   - picker: search in 5 languages, recent ones kept per user, groups; « :word » offers the emojis as you type
   - typed smileys turned into emojis (Backspace undoes it, setting per user); 1 to 3 emojis alone drawn large

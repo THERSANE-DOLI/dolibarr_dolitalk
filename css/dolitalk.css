@@ -2728,6 +2728,10 @@ dialog.dolitalk-viewer::backdrop {
 }
 
 /* ---------- Field to write as one pill, and the emojis (0.17.0) ---------- */
+/* Focus seen on both themes: the accent of the dark theme is a dark grey, lightened by the text colour */
+.dolitalk-root {
+	--dolitalk-focus: color-mix(in srgb, var(--dolitalk-accent) 65%, var(--dolitalk-text));
+}
 .dolitalk-compose {
 	display: block;
 	padding: 8px 10px;
@@ -2746,8 +2750,8 @@ dialog.dolitalk-viewer::backdrop {
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .dolitalk-field:focus-within {
-	border-color: var(--dolitalk-accent);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-accent) 14%, transparent);
+	border-color: var(--dolitalk-focus);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-focus) 18%, transparent);
 }
 .dolitalk-field .dolitalk-input {
 	min-height: 34px;
@@ -2781,7 +2785,7 @@ dialog.dolitalk-viewer::backdrop {
 }
 .dolitalk-emojibtn[aria-expanded="true"] {
 	opacity: 1;
-	color: var(--dolitalk-accent);
+	color: var(--dolitalk-focus);
 	background: var(--dolitalk-soft);
 }
 .dolitalk-field .dolitalk-send {
@@ -2832,7 +2836,7 @@ dialog.dolitalk-viewer::backdrop {
 	outline: none;
 }
 .dolitalk-emojisearch:focus {
-	border-color: var(--dolitalk-accent);
+	border-color: var(--dolitalk-focus);
 }
 .dolitalk-emojitabs {
 	display: flex;
@@ -2859,7 +2863,7 @@ dialog.dolitalk-viewer::backdrop {
 	opacity: 0.85;
 }
 .dolitalk-emojitab-on {
-	border-bottom-color: var(--dolitalk-accent);
+	border-bottom-color: var(--dolitalk-focus);
 	filter: none;
 	opacity: 1;
 }
@@ -2975,6 +2979,12 @@ dialog.dolitalk-viewer::backdrop {
 }
 .dolitalk-mine .dolitalk-text.dolitalk-jumbo {
 	background: transparent;
+}
+/* Touch screen: no hover, no Shift: the footer of the picker says nothing useful */
+@media (hover: none) {
+	.dolitalk-emojifoot {
+		display: none;
+	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.dolitalk-emojipicker {
