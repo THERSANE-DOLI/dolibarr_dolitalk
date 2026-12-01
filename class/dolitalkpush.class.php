@@ -180,6 +180,7 @@ class DoliTalkPush
 		if (!is_object($m)) {
 			return 0;
 		}
+		$m->body = dolitalkTextFromDb($m->body);
 		require_once __DIR__.'/dolitalkmessage.class.php';
 		$people = DoliTalkMessage::people($this->db, array_merge(array((int) $author->id), DoliTalkMessage::mentionIds((string) $m->body)));
 		$who = isset($people[(int) $author->id]) ? $people[(int) $author->id]['name'] : $author->getFullName($GLOBALS['langs']);

@@ -74,7 +74,8 @@ class DoliTalkGroup
 	{
 		$label = trim(preg_replace('/\s+/u', ' ', (string) $label));
 
-		return dol_substr($label, 0, self::LABEL_MAX, 'UTF-8');
+		// The column holds 255 characters once the emojis are encoded
+		return dolitalkTextFit(dol_substr($label, 0, self::LABEL_MAX, 'UTF-8'), 255);
 	}
 
 	/**
@@ -92,6 +93,9 @@ class DoliTalkGroup
 		}
 		$row = $this->db->getRow("SELECT rowid, entity, type, label, fk_usergroup, archived, fk_user_creat, fk_last_message, datec FROM ".$this->db->prefix()."talk_conversation"
 			." WHERE rowid = ".((int) $conversationId)." AND entity = ".((int) $conf->entity)." AND type = 'group'");
+		if (is_object($row)) {
+			$row->label = dolitalkTextFromDb($row->label);
+		}
 
 		return is_object($row) ? $row : null;
 	}
@@ -239,7 +243,7 @@ class DoliTalkGroup
 		$p = $this->db->prefix();
 		$this->db->begin();
 		$sql = "INSERT INTO ".$p."talk_conversation (entity, type, elementtype, fk_element, label, fk_usergroup, fk_user_creat, datec) VALUES ("
-			.((int) $conf->entity).", 'group', NULL, NULL, '".$this->db->escape($label)."', ".($linked ? (int) $linked->rowid : "NULL").", ".((int) $user->id).", '".$this->db->idate(dol_now())."')";
+			.((int) $conf->entity).", 'group', NULL, NULL, '".$this->db->escape(dolitalkTextToDb($label))."', ".($linked ? (int) $linked->rowid : "NULL").", ".((int) $user->id).", '".$this->db->idate(dol_now())."')";
 		if (!$this->db->query($sql)) {
 			return $this->sqlError();
 		}
@@ -279,7 +283,7 @@ class DoliTalkGroup
 			$this->error = 'label';
 			return -1;
 		}
-		if (!$this->db->query("UPDATE ".$this->db->prefix()."talk_conversation SET label = '".$this->db->escape($label)."' WHERE rowid = ".((int) $group->rowid))) {
+		if (!$this->db->query("UPDATE ".$this->db->prefix()."talk_conversation SET label = '".$this->db->escape(dolitalkTextToDb($label))."' WHERE rowid = ".((int) $group->rowid))) {
 			return $this->sqlError(false);
 		}
 		$this->ring((int) $group->rowid, array(), $user);
@@ -545,7 +549,7 @@ class DoliTalkGroup
 		foreach (is_array($rows) ? $rows : array() as $r) {
 			$out[] = array(
 				'id' => (int) $r->rowid,
-				'label' => (string) $r->label,
+				'label' => dolitalkTextFromDb($r->label),
 				'archived' => (int) $r->archived > 0,
 				'usergroup' => $r->usergroup_label !== null ? (string) $r->usergroup_label : '',
 				'members' => (int) $r->members,

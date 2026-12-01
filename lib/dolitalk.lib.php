@@ -193,3 +193,52 @@ function dolitalkAdminPrepareHead()
 
 	return $head;
 }
+
+/**
+ * Text to store: the characters out of the basic plane (emojis...) become &#xHEX; so that they fit a connection or a
+ * table in utf8 (3 bytes), the charset that many installations still have. Decoded by dolitalkTextFromDb().
+ *
+ * @param string $text Text typed
+ * @return string      Text for the database
+ */
+function dolitalkTextToDb($text)
+{
+	$out = preg_replace_callback('/[\x{10000}-\x{10FFFF}]/u', function ($m) {
+		return sprintf('&#x%X;', mb_ord($m[0], 'UTF-8'));
+	}, (string) $text);
+
+	return $out === null ? (string) $text : $out;
+}
+
+/**
+ * Text read from the database: back to the characters encoded by dolitalkTextToDb() (only those out of the basic
+ * plane, any other entity stays as typed)
+ *
+ * @param string|null $text Text of the database
+ * @return string           Text to show
+ */
+function dolitalkTextFromDb($text)
+{
+	$out = preg_replace_callback('/&#x(1[0-9A-Fa-f]{4}|10[0-9A-Fa-f]{4});/', function ($m) {
+		return (string) mb_chr((int) hexdec($m[1]), 'UTF-8');
+	}, (string) $text);
+
+	return $out === null ? (string) $text : $out;
+}
+
+/**
+ * Longest start of a text that still fits a column once stored by dolitalkTextToDb()
+ *
+ * @param string $text  Text typed
+ * @param int    $chars Size of the column (varchar, in characters)
+ * @return string       Text, shortened if needed
+ */
+function dolitalkTextFit($text, $chars)
+{
+	$text = (string) $text;
+	while ($text !== '' && dol_strlen(dolitalkTextToDb($text)) > $chars) {
+		$text = dol_substr($text, 0, dol_strlen($text) - 1, 'UTF-8');
+	}
+
+	return $text;
+}

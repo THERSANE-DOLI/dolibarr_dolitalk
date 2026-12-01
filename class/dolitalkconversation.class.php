@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__.'/dolitalkaccess.class.php';
+require_once __DIR__.'/../lib/dolitalk.lib.php';
 
 /**
  * A conversation: the thread of a card (type object), a direct conversation (direct) or a group (group, see
@@ -181,6 +182,9 @@ class DoliTalkConversation
 		$row = $this->db->getRow("SELECT c.rowid, c.entity, c.type, c.elementtype, c.fk_element, c.label, c.fk_last_message, c.archived FROM ".$p."talk_conversation as c"
 			." INNER JOIN ".$p."talk_member as m ON m.fk_conversation = c.rowid AND m.fk_user = ".((int) $user->id)." AND m.date_left IS NULL"
 			." WHERE c.rowid = ".((int) $conversationId)." AND c.entity = ".((int) $conf->entity)." AND c.type IN ('direct', 'group')");
+		if (is_object($row)) {
+			$row->label = $row->label !== null ? dolitalkTextFromDb($row->label) : null;
+		}
 
 		return is_object($row) ? $row : null;
 	}
@@ -269,11 +273,11 @@ class DoliTalkConversation
 				$r->last_call = 0;
 			}
 			$deleted = $r->last_deleted !== null;
-			$text = $deleted ? '' : (string) $r->last_body;
+			$text = $deleted ? '' : dolitalkTextFromDb($r->last_body);
 			$out[] = array(
 				'id' => (int) $r->rowid,
 				'type' => (string) $r->type,
-				'label' => $card ? $card['label'] : (string) $r->label,
+				'label' => $card ? $card['label'] : dolitalkTextFromDb($r->label),
 				// Thread of a card: the card where it is read (its key is given there)
 				'url' => $card ? $card['url'] : '',
 				'with' => $with,

@@ -137,7 +137,7 @@ class DoliTalkMessage
 		}
 		$cid = (int) $conversation->rowid;
 		$this->db->begin();
-		$sql = "INSERT INTO ".$p."talk_message (fk_conversation, fk_user, body, fk_reply_to, datec) VALUES (".$cid.", ".((int) $user->id).", '".$this->db->escape($text)."', ".($replyTo > 0 ? $replyTo : "NULL").", '".$this->db->idate(dol_now())."')";
+		$sql = "INSERT INTO ".$p."talk_message (fk_conversation, fk_user, body, fk_reply_to, datec) VALUES (".$cid.", ".((int) $user->id).", '".$this->db->escape(dolitalkTextToDb($text))."', ".($replyTo > 0 ? $replyTo : "NULL").", '".$this->db->idate(dol_now())."')";
 		if (!$this->db->query($sql)) {
 			$this->error = 'sql';
 			dol_syslog(__METHOD__.' '.$this->db->lasterror(), LOG_ERR);
@@ -226,6 +226,9 @@ class DoliTalkMessage
 	public function fetchOne($conversationId, $messageId)
 	{
 		$row = $this->db->getRow("SELECT rowid, fk_conversation, fk_user, body, fk_reply_to, datec, date_edit, date_delete FROM ".$this->db->prefix()."talk_message WHERE rowid = ".((int) $messageId)." AND fk_conversation = ".((int) $conversationId));
+		if (is_object($row)) {
+			$row->body = dolitalkTextFromDb($row->body);
+		}
 
 		return is_object($row) ? $row : null;
 	}
@@ -268,7 +271,7 @@ class DoliTalkMessage
 		if ($mentioned && $conversation->type === 'object') {
 			$this->follow((int) $conversation->rowid, $mentioned);
 		}
-		if (!$this->db->query("UPDATE ".$this->db->prefix()."talk_message SET body = '".$this->db->escape($text)."', date_edit = '".$this->db->idate(dol_now())."' WHERE rowid = ".((int) $m->rowid))) {
+		if (!$this->db->query("UPDATE ".$this->db->prefix()."talk_message SET body = '".$this->db->escape(dolitalkTextToDb($text))."', date_edit = '".$this->db->idate(dol_now())."' WHERE rowid = ".((int) $m->rowid))) {
 			$this->error = 'sql';
 			return -1;
 		}
@@ -353,7 +356,7 @@ class DoliTalkMessage
 				$quoted[(int) $q->rowid] = array(
 					'id' => (int) $q->rowid,
 					'u' => (int) $q->fk_user,
-					'text' => $gone ? null : dol_trunc(preg_replace('/\s+/u', ' ', (string) $q->body), self::QUOTE_LENGTH, 'right', 'UTF-8', 1),
+					'text' => $gone ? null : dol_trunc(preg_replace('/\s+/u', ' ', dolitalkTextFromDb($q->body)), self::QUOTE_LENGTH, 'right', 'UTF-8', 1),
 					'deleted' => $gone,
 					'files' => $gone ? 0 : (int) $q->nfiles,
 				);
@@ -374,7 +377,7 @@ class DoliTalkMessage
 				'id' => (int) $r->rowid,
 				'u' => (int) $r->fk_user,
 				'at' => (int) $this->db->jdate($r->datec),
-				'text' => $deleted ? null : (string) $r->body,
+				'text' => $deleted ? null : dolitalkTextFromDb($r->body),
 				'edited' => !$deleted && $r->date_edit !== null,
 				'deleted' => $deleted,
 			);

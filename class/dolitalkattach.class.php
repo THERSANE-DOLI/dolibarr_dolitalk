@@ -272,7 +272,8 @@ class DoliTalkFile
 		}
 		$taken = array();
 		foreach ($files as $f) {
-			$name = dol_sanitizeFileName(basename($f['name']));
+			// No emoji in the name: it is a path on the disk and a utf8 column
+			$name = dol_sanitizeFileName((string) preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', basename($f['name'])));
 			if ($name === '' || $name[0] === '.') {
 				$name = 'file'.$name;
 			}

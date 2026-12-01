@@ -153,7 +153,8 @@ class DoliTalkPresence
 			return false;
 		}
 		$message = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $message));
-		if (dol_strlen($message) > self::MESSAGE) {
+		// 255 characters in the column once the emojis are encoded
+		if (dol_strlen($message) > self::MESSAGE || dol_strlen(dolitalkTextToDb($message)) > 255) {
 			$this->error = 'too_long';
 			return false;
 		}
@@ -164,7 +165,7 @@ class DoliTalkPresence
 		return $this->write((int) $user->id, array(
 			'status' => "'".$this->db->escape($status)."'",
 			'status_until' => $status === '' ? 'NULL' : $q($until),
-			'message' => $message === '' ? 'NULL' : "'".$this->db->escape($message)."'",
+			'message' => $message === '' ? 'NULL' : "'".$this->db->escape(dolitalkTextToDb($message))."'",
 			'message_until' => $message === '' ? 'NULL' : $q($messageUntil),
 		));
 	}
@@ -231,7 +232,7 @@ class DoliTalkPresence
 				$chosen = '';
 				$until = 0;
 			}
-			$message = $r && $r->message !== null ? (string) $r->message : '';
+			$message = $r && $r->message !== null ? dolitalkTextFromDb($r->message) : '';
 			$messageUntil = $r && $r->message_until ? (int) $this->db->jdate($r->message_until) : 0;
 			if ($messageUntil && $messageUntil <= $now) {
 				$message = '';

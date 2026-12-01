@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__.'/dolitalkconversation.class.php';
+require_once __DIR__.'/../lib/dolitalk.lib.php';
 
 /**
  * Where a user searches (John, 2026-11-30): his direct conversations, the groups he is a member of, the threads of
@@ -78,7 +79,7 @@ class DoliTalkSearch
 			." INNER JOIN ".$p."talk_conversation as c ON c.rowid = msg.fk_conversation AND c.entity = ".((int) $conf->entity)
 			." INNER JOIN ".$p."talk_member as m ON m.fk_conversation = c.rowid AND m.fk_user = ".$me." AND m.date_left IS NULL"
 			." WHERE msg.date_delete IS NULL AND (c.type IN ('direct', 'group') OR (c.type = 'object' AND m.following = 1))"
-			." AND (msg.body LIKE ".$like.($mentions ? " OR ".implode(' OR ', $mentions) : '').")"
+			." AND (msg.body LIKE '%".$this->db->escape($this->db->escapeforlike(dolitalkTextToDb($query)))."%'".($mentions ? " OR ".implode(' OR ', $mentions) : '').")"
 			." ORDER BY msg.rowid DESC LIMIT ".(self::LIMIT * 2));
 		$out = array();
 		$threads = DoliTalkAccess::can($user, 'threads');
@@ -103,13 +104,13 @@ class DoliTalkSearch
 			$out[] = array(
 				'c' => (int) $r->cid,
 				'type' => (string) $r->type,
-				'label' => $card ? $card['label'] : (string) $r->label,
+				'label' => $card ? $card['label'] : dolitalkTextFromDb($r->label),
 				'with' => DoliTalkConversation::otherOf($r, $me),
 				'url' => $card ? $card['url'] : '',
 				'm' => (int) $r->rowid,
 				'u' => (int) $r->fk_user,
 				'at' => (int) $this->db->jdate($r->datec),
-				'text' => self::extract((string) $r->body, $query),
+				'text' => self::extract(dolitalkTextFromDb($r->body), $query),
 			);
 			if (count($out) >= self::LIMIT) {
 				break;

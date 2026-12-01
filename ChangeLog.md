@@ -2,6 +2,10 @@
 
 ## 0.16
 
+- FIX : emojis refused by the database on a connection in utf8 (message not sent) - 0.16.1
+  - messages, names of groups and status: emojis stored encoded, shown as typed, found by the search
+  - emojis taken out of the names of the files joined
+
 - FIX : thread of an object of another module kept only while its card may be read (audit DTALK-002) - 0.16.0 (reactivate: column)
   - the module of the object answers the hook dolitalkCanReadObject; else the card opened in the last 7 days
   - past it: out of the list, the search, the mentions and the notifications until the card is opened again
