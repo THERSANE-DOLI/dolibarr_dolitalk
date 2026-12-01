@@ -4913,6 +4913,26 @@
 	function onIos() {
 		return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 	}
+	function onAndroid() {
+		return /Android/i.test(navigator.userAgent);
+	}
+	/**
+	 * How to install when the browser offers nothing here: not in HTTPS (never installable), browser of another
+	 * application on Android, Safari of iOS (no offer by the page), Chrome of Android (the offer may never come: refused
+	 * once, or not enough use of the page yet)
+	 *
+	 * @return {string} Key of the help, '' when nothing to say
+	 */
+	function installHelp() {
+		if (!window.isSecureContext) {
+			return 'DoliTalkInstallHttps';
+		}
+		if (onAndroid() && /; wv\)/.test(navigator.userAgent)) {
+			// Browser of another application (a QR code scanner): Chrome only installs
+			return 'DoliTalkInAppBrowser';
+		}
+		return onIos() ? 'DoliTalkInstallIos' : (onAndroid() ? 'DoliTalkInstallAndroid' : '');
+	}
 	/** The application in a window of its own (installed or not, the browser decides) */
 	function openApp() {
 		const w = window.open(APP_URL, 'dolitalk-app', 'popup,width=1000,height=720');
@@ -4988,7 +5008,8 @@
 		}
 		let bar = ui.panel.querySelector('.dolitalk-appbanner');
 		const dismissed = local(store + '-appbanner', '') === '1';
-		const show = APP && !standalone() && !dismissed && (installPrompt || onIos());
+		// Without the offer of the browser: on a phone only, its help (a computer has the button of its address bar)
+		const show = APP && !standalone() && !dismissed && (installPrompt || ((onIos() || onAndroid()) && installHelp() !== ''));
 		if (!show) {
 			if (bar) {
 				bar.remove();
@@ -5009,7 +5030,7 @@
 		// A phone: its home screen; a computer: a window of its own and its icon in the task bar
 		const phone = window.innerWidth <= SMALL || onIos();
 		txt.appendChild(el('strong', '', t(phone ? 'DoliTalkInstallTitle' : 'DoliTalkInstallHere')));
-		txt.appendChild(el('span', '', t(!installPrompt ? 'DoliTalkInstallIos' : (phone ? 'DoliTalkInstallHelp' : 'DoliTalkInstallHelpDesktop'))));
+		txt.appendChild(el('span', '', t(!installPrompt ? installHelp() : (phone ? 'DoliTalkInstallHelp' : 'DoliTalkInstallHelpDesktop'))));
 		bar.appendChild(txt);
 		if (installPrompt) {
 			const b = el('button', 'dolitalk-btn dolitalk-btn-primary dolitalk-btn-small', t('DoliTalkInstall'));
@@ -5048,7 +5069,7 @@
 			button('fa-mobile-alt', 'DoliTalkPhone', () => selectTab('phone'));
 		}
 		side.appendChild(acts);
-		const help = APP ? (standalone() ? 'DoliTalkAppInstalled' : (onIos() ? 'DoliTalkInstallIos' : 'DoliTalkAppHelpHere')) : 'DoliTalkAppHelp';
+		const help = APP ? (standalone() ? 'DoliTalkAppInstalled' : (installPrompt ? 'DoliTalkAppHelpHere' : (installHelp() || 'DoliTalkAppHelpHere'))) : 'DoliTalkAppHelp';
 		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t(help)));
 	}
 	/** QR code drawn from the cells sent by the server (TCPDF2DBarcode of Dolibarr): no image, no HTML from the server */

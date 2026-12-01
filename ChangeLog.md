@@ -2,6 +2,10 @@
 
 ## 0.13
 
+- FIX : phone installing « Dolibarr » instead of DoliTalk: a page of DoliTalk when not connected - 0.13.2
+  - not connected (no session, no device): page of DoliTalk with its manifest, log in or pair, never the login page of Dolibarr
+  - opened in the browser of another application (QR code scanner): told to open it in Chrome, before the pairing too
+  - Android: help of the menu of Chrome when it offers nothing; HTTPS needed said
 - FIX : photos of the colleagues missing on a paired phone (no session for viewimage.php): served by DoliTalk - 0.13.1
 - NEW : images and files opened over the page in a viewer, DocStudio when installed - 0.13.0
   - a click on an image or a PDF shows it (arrows between the images of the message, download, new tab)

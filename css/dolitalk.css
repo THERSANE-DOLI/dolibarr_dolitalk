@@ -2393,6 +2393,13 @@ body.dolitalk-shortpage {
 	margin: 8px 0 12px;
 	font-size: 1.3em;
 }
+.dolitalk-shortwarn {
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: #fff4e0;
+	color: #6b4200;
+	text-align: left;
+}
 .dolitalk-shortlogo {
 	width: 64px;
 	height: 64px;

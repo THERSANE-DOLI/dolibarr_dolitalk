@@ -26,6 +26,22 @@
 require_once __DIR__.'/lib/device_boot.php';
 $dolitalkPairing = dolitalkPairingBoot();
 $dolitalkDevice = $dolitalkPairing ? 0 : dolitalkDeviceBoot();
+// Neither a device nor a session of Dolibarr (no cookie of it): a page of DoliTalk with its manifest, never the login
+// page of Dolibarr at this address (a phone would install « Dolibarr » from it, already installed). app.php?login=1
+// goes to the login of Dolibarr, then back here. An expired session still has its cookie: the login of Dolibarr then.
+$dolitalkWelcome = false;
+if (!$dolitalkPairing && !$dolitalkDevice && empty($_GET['login'])) {
+	$dolitalkWelcome = true;
+	foreach (array_keys($_COOKIE) as $cookieName) {
+		if (strpos((string) $cookieName, 'DOLSESSID_') === 0) {
+			$dolitalkWelcome = false;
+			break;
+		}
+	}
+	if ($dolitalkWelcome && !defined('NOLOGIN')) {
+		define('NOLOGIN', '1');
+	}
+}
 
 // A page of its own: no menus of Dolibarr
 if (!defined('NOREQUIREMENU')) {
@@ -60,7 +76,27 @@ require_once __DIR__.'/lib/dolitalk.lib.php';
 $langs->loadLangs(array('dolitalk@dolitalk'));
 
 /**
- * A short page of its own (pairing, device disconnected): head of Dolibarr, a box, an optional script
+ * Lines of the head of the application: manifest of DoliTalk (its own name, icon and scope: never the one of
+ * Dolibarr), icons for the phones
+ *
+ * @return string
+ */
+function dolitalkAppHead()
+{
+	$base = dol_buildpath('/dolitalk/', 1);
+
+	return '<link rel="manifest" href="'.$base.'manifest.json">'."\n"
+		.'<meta name="theme-color" content="#263c5c">'."\n"
+		.'<meta name="mobile-web-app-capable" content="yes">'."\n"
+		.'<meta name="apple-mobile-web-app-capable" content="yes">'."\n"
+		.'<meta name="apple-mobile-web-app-title" content="DoliTalk">'."\n"
+		.'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'."\n"
+		.'<link rel="apple-touch-icon" href="'.$base.'img/app-180.png">'."\n"
+		.'<link rel="icon" type="image/png" sizes="192x192" href="'.$base.'img/app-192.png">'."\n";
+}
+
+/**
+ * A short page of its own (pairing, device disconnected, not connected): head of DoliTalk, a box, an optional script
  *
  * @param string               $title Title
  * @param string               $html  Content (built here, values escaped)
@@ -72,8 +108,8 @@ function dolitalkAppShortPage($title, $html, $js = '', array $data = array())
 {
 	global $db;
 
-	// No session here (pairing, device refused): no code of the other modules
-	dolitalkClosedHead($title);
+	// No session here (pairing, device refused, not connected): no code of the other modules
+	dolitalkClosedHead($title, dolitalkAppHead());
 	$attrs = '';
 	foreach ($data as $k => $v) {
 		$attrs .= ' data-'.$k.'="'.dol_escape_htmltag($v).'"';
@@ -89,6 +125,29 @@ function dolitalkAppShortPage($title, $html, $js = '', array $data = array())
 	exit;
 }
 
+/**
+ * Opened in the browser of another application (a QR code scanner on Android: « ; wv) » in its name): its cookies stay
+ * there, and it cannot install DoliTalk
+ *
+ * @return bool
+ */
+function dolitalkInAppBrowser()
+{
+	return (bool) preg_match('/Android.*; wv\)/', isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '');
+}
+
+$loginUrl = dol_buildpath('/dolitalk/app.php', 1).'?login=1';
+
+if ($dolitalkWelcome) {
+	$html = '<h1>DoliTalk</h1><p>'.$langs->trans('DoliTalkWelcomeText').'</p>';
+	if (dolitalkInAppBrowser()) {
+		$html .= '<p class="dolitalk-shortwarn">'.$langs->trans('DoliTalkInAppBrowser').'</p>';
+	}
+	$html .= '<p><a class="button" href="'.$loginUrl.'">'.$langs->trans('DoliTalkWelcomeLogin').'</a></p>';
+	$html .= '<p class="opacitymedium">'.$langs->trans('DoliTalkWelcomePair', $langs->transnoentitiesnoconv('DoliTalkSettings'), $langs->transnoentitiesnoconv('DoliTalkPhone')).'</p>';
+	dolitalkAppShortPage('DoliTalk', $html);
+}
+
 // A phone opens the QR code of pairing: it asks, the user accepts on his computer, the phone gets its device
 if ($dolitalkPairing) {
 	if (!DoliTalkAccess::serving() || !dolitalkDevicesOn()) {
@@ -99,14 +158,16 @@ if ($dolitalkPairing) {
 	foreach ($msgs as $k => $key) {
 		$data['msg-'.$k] = $langs->transnoentitiesnoconv($key);
 	}
-	dolitalkAppShortPage($langs->trans('DoliTalkPairTitle'), '<h1>'.$langs->trans('DoliTalkPairTitle').'</h1><p class="dolitalk-pairstate">'.$langs->trans('DoliTalkPairAsking').'</p>', 'pair.js', $data);
+	// Paired in the browser of a scanner, the device would stay there: said before the pairing
+	$warn = dolitalkInAppBrowser() ? '<p class="dolitalk-shortwarn">'.$langs->trans('DoliTalkInAppBrowser').'</p>' : '';
+	dolitalkAppShortPage($langs->trans('DoliTalkPairTitle'), '<h1>'.$langs->trans('DoliTalkPairTitle').'</h1>'.$warn.'<p class="dolitalk-pairstate">'.$langs->trans('DoliTalkPairAsking').'</p>', 'pair.js', $data);
 }
 
 // A trusted device: the door of the brick, or a page saying it is no longer connected
 if ($dolitalkDevice) {
 	$user = dolitalkDeviceLogin();
 	if (!$user) {
-		dolitalkAppShortPage('DoliTalk', '<h1>DoliTalk</h1><p>'.$langs->trans('DoliTalkDeviceGone').'</p><p><a class="button" href="'.dol_buildpath('/dolitalk/app.php', 1).'">'.$langs->trans('DoliTalkDeviceLogin').'</a></p>');
+		dolitalkAppShortPage('DoliTalk', '<h1>DoliTalk</h1><p>'.$langs->trans('DoliTalkDeviceGone').'</p><p><a class="button" href="'.$loginUrl.'">'.$langs->trans('DoliTalkDeviceLogin').'</a></p>');
 	}
 }
 
@@ -118,16 +179,7 @@ if ((int) DOL_VERSION < 24 && !isModEnabled('backportdolcontext')) {
 	accessforbidden($langs->trans('DoliTalkNeedsJsContext'));
 }
 
-$base = dol_buildpath('/dolitalk/', 1);
-// Manifest of DoliTalk (its own name, icon and scope: never the one of Dolibarr), icons for the phones
-$head = '<link rel="manifest" href="'.$base.'manifest.json">'."\n"
-	.'<meta name="theme-color" content="#263c5c">'."\n"
-	.'<meta name="mobile-web-app-capable" content="yes">'."\n"
-	.'<meta name="apple-mobile-web-app-capable" content="yes">'."\n"
-	.'<meta name="apple-mobile-web-app-title" content="DoliTalk">'."\n"
-	.'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'."\n"
-	.'<link rel="apple-touch-icon" href="'.$base.'img/app-180.png">'."\n"
-	.'<link rel="icon" type="image/png" sizes="192x192" href="'.$base.'img/app-192.png">'."\n";
+$head = dolitalkAppHead();
 
 if ($dolitalkDevice) {
 	// A trusted device: a head of its own, no code of the other modules runs with its user (audit RLTM-008)
