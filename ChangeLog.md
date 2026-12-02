@@ -2,6 +2,8 @@
 
 ## 1.0
 
+- FIX : on a touch screen, the « ⋯ » of the messages of colleagues was cut off on the left - 1.0.1
+  - it goes on the right of their bubble, its inner side
 - NEW : first published version, zip of each version on GitHub, version block in the setup - 1.0.0
   - messages between colleagues, groups, threads of the cards, files, reactions, calls, application for the phone
   - the setup tells whether a newer version is published, with the page of the module and the releases

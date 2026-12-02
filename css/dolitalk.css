@@ -1146,6 +1146,11 @@
 	transform: translateY(-50%);
 	display: none;
 }
+/* Bubble of a colleague, on the left: its inner side is the right one (on the left the button was cut off) */
+.dolitalk-root .dolitalk-msg:not(.dolitalk-mine) button.btn-low-emphasis.dolitalk-tool.dolitalk-more {
+	left: auto;
+	right: -32px;
+}
 @media (hover: none) {
 	.dolitalk-root button.btn-low-emphasis.dolitalk-tool.dolitalk-more {
 		display: inline-flex;
