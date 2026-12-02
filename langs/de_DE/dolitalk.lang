@@ -50,6 +50,10 @@ DoliTalkErrorNetwork = Die Nachricht konnte nicht gesendet werden: prüfen Sie d
 # Bubble
 #
 DoliTalkTabCard = Diese Karte
+DoliTalkCardHeadOne = 1 Nachricht
+DoliTalkCardHeadMany = %s Nachrichten
+DoliTalkCardHeadLast = letzte: %s, %s
+DoliTalkCardHeadUnread = %s ungelesen
 DoliTalkTabTalks = Unterhaltungen
 DoliTalkTabPeople = Kollegen
 DoliTalkBack = Zurück

@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.23
+
+- NEW : the thread of the card has its own head above the bubble when it has messages - 0.23.0
+  - a square with the icon of the object, a red badge for the unread, the count and the last message in its name
+  - a click opens « This card »; the header of the thread shows the same square
+
 ## 0.22
 
 - NEW : « Mark all as read », in the menu of the bubble and of its icon in Inbox - 0.22.0

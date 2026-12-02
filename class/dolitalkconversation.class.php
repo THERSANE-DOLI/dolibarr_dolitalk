@@ -455,6 +455,19 @@ class DoliTalkConversation
 	}
 
 	/**
+	 * Messages of a conversation not deleted (the head of the thread of a card tells how many)
+	 *
+	 * @param int $conversationId Conversation
+	 * @return int                Number of messages
+	 */
+	public function messageCount($conversationId)
+	{
+		$row = $this->db->getRow("SELECT COUNT(rowid) AS n FROM ".$this->db->prefix()."talk_message WHERE fk_conversation = ".((int) $conversationId)." AND date_delete IS NULL");
+
+		return is_object($row) ? (int) $row->n : 0;
+	}
+
+	/**
 	 * He opened the card of the thread with a valid key: the proof of the objects out of the common list (audit
 	 * DTALK-002). Written once an hour at most (the panel of a card asks every 20 s).
 	 *

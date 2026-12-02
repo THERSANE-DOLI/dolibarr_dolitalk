@@ -109,6 +109,8 @@
 		open: false,
 		// Unread shown on the visible heads (left out of the badge of the button)
 		headsUnread: 0,
+		// Unread shown on the head of the thread of the card (left out of the badge of the button too)
+		cardHeadUnread: 0,
 		wide: false,
 		tab: '',
 		listTab: 'talks',
@@ -321,7 +323,9 @@
 	function newConv(o) {
 		return Object.assign({
 			kind: 'direct', id: 0, with: 0, messages: new Map(), authors: {}, lastId: 0, firstId: 0, more: false,
-			lastRead: 0, unread: 0, loaded: false, member: false, muted: false, gone: false, archived: false,
+			lastRead: 0, unread: 0, loaded: false, member: false,
+			// Thread of a card: its messages and the last one ({u, at}), told by its head beside the bubble
+			total: 0, lastMsg: null, muted: false, gone: false, archived: false,
 			// References of objects (ref => {e, url}), message answered by the next one sent, thread followed
 			refs: {}, replyTo: 0, following: false,
 			// Files chosen and not sent yet
@@ -543,6 +547,9 @@
 		conv.id = parseInt(r.conversation, 10) || conv.id;
 		conv.unread = r.unread || 0;
 		conv.member = !!r.member;
+		conv.total = parseInt(r.total, 10) || 0;
+		conv.lastMsg = last ? { u: last.u, at: last.at } : null;
+		Object.assign(conv.authors, r.authors || {});
 		if (last && last.id !== known) {
 			// New messages: read again when the tab opens
 			conv.loaded = false;
@@ -551,6 +558,7 @@
 			}
 			conv.lastId = conv.loaded ? conv.lastId : last.id;
 		}
+		renderCardHead();
 		renderCounts();
 		loadRelated().catch(() => {});
 	}
@@ -616,6 +624,12 @@
 				conv.loaded = false;
 			} else if (conv) {
 				conv.loaded = false;
+			}
+			if (conv && conv === S.card) {
+				conv.total++;
+				conv.lastMsg = { u: author, at: Math.floor(Date.now() / 1000) };
+				renderCardHead();
+				renderCounts();
 			}
 			hideTyping(c, author);
 			// A call (lot T8): rung at one place, with Join and Ignore
@@ -2547,6 +2561,10 @@
 
 		const headsBox = el('div', 'dolitalk-heads');
 		headsBox.setAttribute('role', 'group');
+		// The thread of the card of the page, just above the bubble, below the heads of the people
+		const cardHead = el('button', 'dolitalk-cardhead');
+		cardHead.type = 'button';
+		cardHead.hidden = true;
 
 		const panel = el('section', 'dolitalk-panel');
 		panel.hidden = true;
@@ -2745,6 +2763,7 @@
 		});
 		root.appendChild(panel);
 		root.appendChild(headsBox);
+		root.appendChild(cardHead);
 		root.appendChild(button);
 
 		const corner = el('div', 'dolitalk-corner');
@@ -2915,7 +2934,7 @@
 			}
 		});
 
-		return { headAvatar, pick, info, infoBtn, find, findBtn, findInput, findCount, findOlder, findNewer, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, info, infoBtn, find, findBtn, findInput, findCount, findOlder, findNewer, grips, root, button, badge, meDot, headsBox, cardHead, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -3583,8 +3602,9 @@
 			if (conv.kind === 'direct') {
 				ui.headAvatar.appendChild(photoWithDot(person(conv.with).photo, conv.with));
 			} else {
-				const ph = el('span', 'dolitalk-photo dolitalk-photo-icon');
-				ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+				// A card: a square with the icon of its kind, like its head beside the bubble; people stay round
+				const ph = el('span', 'dolitalk-photo dolitalk-photo-icon' + (conv.kind === 'object' ? ' dolitalk-photo-doc' : ''));
+				ph.appendChild(icon(conv.kind === 'object' ? objectIcon(conv.element) : 'fa-users'));
 				ui.headAvatar.appendChild(ph);
 			}
 		}
@@ -4032,8 +4052,8 @@
 				acts.appendChild(infoLink('fa-id-card', t('DoliTalkUserCard'), p.card));
 			}
 		} else {
-			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo');
-			ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo' + (conv.kind === 'object' ? ' dolitalk-photo-doc' : ''));
+			ph.appendChild(icon(conv.kind === 'object' ? objectIcon(conv.element) : 'fa-users'));
 			card.appendChild(ph);
 			card.appendChild(el('strong', 'dolitalk-infoname', titleOf(conv)));
 			card.appendChild(el('span', 'dolitalk-infosub', t(conv.kind === 'object' ? 'DoliTalkThread' : 'DoliTalkGroup')));
@@ -4586,7 +4606,7 @@
 		}
 		const total = talksUnread() + (S.card && !(S.card.id && summaryEntry(S.card.id)) ? S.card.unread : 0);
 		// Without what the visible heads already show (the full count stays for the screen readers and the icon)
-		const n = S.open ? 0 : Math.max(0, total - (S.headsUnread || 0));
+		const n = S.open ? 0 : Math.max(0, total - (S.headsUnread || 0) - (S.cardHeadUnread || 0));
 		const before = parseInt(ui.badge.getAttribute('data-n'), 10) || 0;
 		ui.badge.hidden = n <= 0;
 		ui.badge.textContent = n > 99 ? '99+' : String(n);
@@ -4620,8 +4640,8 @@
 			ph.classList.add('dolitalk-intro-photo');
 			box.appendChild(ph);
 		} else {
-			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo');
-			ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo' + (conv.kind === 'object' ? ' dolitalk-photo-doc' : ''));
+			ph.appendChild(icon(conv.kind === 'object' ? objectIcon(conv.element) : 'fa-users'));
 			box.appendChild(ph);
 		}
 		box.appendChild(el('strong', 'dolitalk-intro-name', titleOf(conv)));
@@ -4802,6 +4822,11 @@
 			conv.loaded = true;
 			conv.member = true;
 			conv.lastRead = Math.max(conv.lastRead, r.lastRead || 0);
+			if (conv === S.card && !S.realtime) {
+				// With Real time its own event counts it
+				conv.total++;
+				conv.lastMsg = { u: me, at: Math.floor(Date.now() / 1000) };
+			}
 			if (S.conv === conv) {
 				renderMessages('force');
 				renderHeader();
@@ -7356,8 +7381,12 @@
 		if (EMBED) {
 			placeHeadsDock();
 		}
-		// Most recent first; conversations muted or no longer listed have no head
+		const cardShown = renderCardHead();
+		// Most recent first; conversations muted or no longer listed have no head; the thread of the card has its own
 		const list = heads().filter(h => {
+			if (cardShown && h.c === S.card.id) {
+				return false;
+			}
 			const c = summaryEntry(h.c);
 			return c ? !c.muted : !S.summaryLoaded;
 		}).reverse();
@@ -7426,6 +7455,46 @@
 			box.appendChild(more);
 		}
 		box.style.setProperty('--n', String(Math.min(list.length, HEADS_MAX + 1)));
+	}
+	/**
+	 * Head of the thread of the card of the page (0.23.0): a square with the icon of the object, just above the bubble.
+	 * Shown only when the thread has messages; red badge for the unread, the count and the last one in its name.
+	 *
+	 * @returns {boolean} Shown
+	 */
+	function renderCardHead() {
+		if (!ui) {
+			return false;
+		}
+		const b = ui.cardHead;
+		const conv = S.card;
+		const show = !FULL && !!conv && conv.total > 0 && !S.open && !S.moving && window.innerWidth > SMALL;
+		b.hidden = !show;
+		ui.root.classList.toggle('dolitalk-has-cardhead', show);
+		const unread = show ? conv.unread : 0;
+		if (unread !== S.cardHeadUnread) {
+			S.cardHeadUnread = unread;
+			renderCounts();
+		}
+		if (!show) {
+			return false;
+		}
+		b.textContent = '';
+		b.appendChild(icon(objectIcon(conv.element)));
+		let name = t(conv.total > 1 ? 'DoliTalkCardHeadMany' : 'DoliTalkCardHeadOne', conv.total);
+		if (conv.lastMsg) {
+			const who = conv.lastMsg.u === me ? t('DoliTalkMe') : (conv.authors[conv.lastMsg.u] || person(conv.lastMsg.u)).name;
+			name += ' \u00b7 ' + t('DoliTalkCardHeadLast', who, short(conv.lastMsg.at));
+		}
+		const label = el('span', 'dolitalk-headname');
+		label.appendChild(el('strong', '', titleOf(conv)));
+		label.appendChild(el('span', 'dolitalk-cardhead-sub', name));
+		b.appendChild(label);
+		if (unread > 0) {
+			b.appendChild(el('span', 'dolitalk-badge', unread > 99 ? '99+' : String(unread)));
+		}
+		b.setAttribute('aria-label', titleOf(conv) + ', ' + name + (unread > 0 ? ', ' + t('DoliTalkCardHeadUnread', unread) : ''));
+		return true;
 	}
 	function bindHead(b, c) {
 		let timer = 0;
@@ -7525,6 +7594,9 @@
 		}
 		await loadLangs();
 		ui = build();
+		ui.cardHead.addEventListener('click', () => {
+			toggle(true).then(() => selectTab('card'));
+		});
 		mentions = mentionPicker(ui.input);
 		emojis = emojiField(ui.input, ui.emojiBtn);
 		bindMove();

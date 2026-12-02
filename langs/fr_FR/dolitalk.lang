@@ -50,6 +50,10 @@ DoliTalkErrorNetwork = Le message n'a pas pu partir : vérifiez le réseau et r�
 # Bubble
 #
 DoliTalkTabCard = Cette fiche
+DoliTalkCardHeadOne = 1 message
+DoliTalkCardHeadMany = %s messages
+DoliTalkCardHeadLast = dernier : %s, %s
+DoliTalkCardHeadUnread = %s non lus
 DoliTalkTabTalks = Discussions
 DoliTalkTabPeople = Collègues
 DoliTalkBack = Retour

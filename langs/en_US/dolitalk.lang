@@ -50,6 +50,10 @@ DoliTalkErrorNetwork = The message could not be sent: check the network and try 
 # Bubble
 #
 DoliTalkTabCard = This card
+DoliTalkCardHeadOne = 1 message
+DoliTalkCardHeadMany = %s messages
+DoliTalkCardHeadLast = last: %s, %s
+DoliTalkCardHeadUnread = %s unread
 DoliTalkTabTalks = Conversations
 DoliTalkTabPeople = Colleagues
 DoliTalkBack = Back

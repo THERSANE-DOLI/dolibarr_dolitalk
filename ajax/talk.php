@@ -673,7 +673,7 @@ switch ($action) {
 	case 'open':
 	case 'list':
 		if ($isNew) {
-			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'refs' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'member' => false, 'muted' => false, 'following' => false, 'gone' => false, 'archived' => false));
+			dolitalkReply(array('conversation' => 0, 'messages' => array(), 'more' => false, 'authors' => new stdClass(), 'refs' => new stdClass(), 'lastRead' => 0, 'unread' => 0, 'total' => 0, 'member' => false, 'muted' => false, 'following' => false, 'gone' => false, 'archived' => false));
 		}
 		$cidNow = (int) $conversation->rowid;
 		$list = $msg->listing($cidNow, GETPOSTINT('before'), GETPOSTINT('after'), GETPOSTINT('msg'));
@@ -687,6 +687,8 @@ switch ($action) {
 			'refs' => (object) $msg->refs($user, $list['messages']),
 			'lastRead' => $member ? (int) $member->fk_last_read : 0,
 			'unread' => $conv->unreadCount($cidNow, (int) $user->id),
+			// Messages of the conversation (head of the thread of a card)
+			'total' => $conv->messageCount($cidNow),
 			// A member receives the events of the conversation; the others (thread of a card) poll its unread count
 			'member' => $member && $member->date_left === null,
 			'muted' => $member && (int) $member->muted > 0,

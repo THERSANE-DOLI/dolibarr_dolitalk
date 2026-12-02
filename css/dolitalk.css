@@ -285,6 +285,64 @@
 	font-weight: bold;
 	color: var(--dolitalk-accent);
 }
+/* Thread of the card of the page (0.23.0): a square (a card, not a person), just above the bubble, the heads above it */
+.dolitalk-cardhead {
+	position: absolute;
+	left: 2px;
+	bottom: 52px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 10px;
+	background: var(--dolitalk-bg);
+	color: var(--dolitalk-accent);
+	font-size: 17px;
+	box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.3);
+	cursor: pointer;
+}
+.dolitalk-cardhead[hidden], .dolitalk-folded .dolitalk-cardhead, .dolitalk-moving .dolitalk-cardhead {
+	display: none;
+}
+.dolitalk-cardhead:hover, .dolitalk-cardhead:focus-visible {
+	box-shadow: 0 0 0 2px var(--dolitalk-accent), 1px 1px 5px rgba(0, 0, 0, 0.3);
+	outline: none;
+}
+.dolitalk-at-right .dolitalk-cardhead {
+	left: auto;
+	right: 2px;
+}
+.dolitalk-at-top .dolitalk-cardhead {
+	bottom: auto;
+	top: 52px;
+}
+.dolitalk-cardhead:hover .dolitalk-headname, .dolitalk-cardhead:focus-visible .dolitalk-headname {
+	display: block;
+	text-align: left;
+	font-size: 13px;
+	line-height: 1.35;
+}
+.dolitalk-cardhead-sub {
+	display: block;
+	opacity: 0.75;
+	font-size: 0.92em;
+}
+.dolitalk-has-cardhead .dolitalk-heads {
+	bottom: 100px;
+}
+.dolitalk-has-cardhead.dolitalk-at-top .dolitalk-heads {
+	bottom: auto;
+	top: 100px;
+}
+.dolitalk-photo-doc, .dolitalk-headavatar .dolitalk-photo.dolitalk-photo-doc, .dolitalk-intro-photo.dolitalk-photo-doc {
+	border-radius: 8px;
+}
+.dolitalk-intro-photo.dolitalk-photo-doc {
+	border-radius: 14px;
+}
 /* Preview of a new message beside its portrait: toward the centre of the screen, × marks it read */
 .dolitalk-preview {
 	position: absolute;
@@ -1177,7 +1235,7 @@
 		max-height: none;
 		border-radius: 0;
 	}
-	.dolitalk-heads {
+	.dolitalk-heads, .dolitalk-cardhead {
 		display: none;
 	}
 }
