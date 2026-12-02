@@ -73,6 +73,8 @@
 	const SMALL = 600;
 	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
 	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
+	// Third column, the details of the conversation (0.19.0): the panel filling its place (application, Inbox), this wide
+	const INFO_MIN = 1100;
 	const store = 'dolitalk-' + entity + '-' + me;
 	// The six reactions (lot T4b): code stored by the server => emoji drawn by the browser
 	const REACTIONS = { like: '\u{1F44D}', love: '\u2764\uFE0F', laugh: '\u{1F602}', wow: '\u{1F62E}', sad: '\u{1F622}', thanks: '\u{1F64F}' };
@@ -101,6 +103,8 @@
 	const SCREENS = ['settings', 'status', 'group', 'groupnew', 'groupsall', 'phone', 'related'];
 
 	const S = {
+		// Third column of the details hidden by the user (kept on this computer)
+		infoOff: local(store + '-info-off', '0') === '1',
 		token: String(ctx('token', '')),
 		open: false,
 		// Unread shown on the visible heads (left out of the badge of the button)
@@ -2562,10 +2566,13 @@
 		callVideo.hidden = true;
 		callAudio.addEventListener('click', () => startCall(false));
 		callVideo.addEventListener('click', () => startCall(true));
+		// Details of the conversation (third column), shown or not by the user when there is room for it
+		const infoBtn = iconButton('dolitalk-hbtn dolitalk-infobtn', 'fa-info-circle', t('DoliTalkDetails'));
+		infoBtn.hidden = true;
 		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
 		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
 		const close = iconButton('dolitalk-hbtn dolitalk-closebtn', 'fa-times', t('DoliTalkClose'));
-		[back, headAvatar, titleBox, statusBtn, callAudio, callVideo, members, mute, settings, wide, close].forEach(n => head.appendChild(n));
+		[back, headAvatar, titleBox, statusBtn, callAudio, callVideo, members, mute, infoBtn, settings, wide, close].forEach(n => head.appendChild(n));
 		// The open panel is moved by its header (§5.7)
 		head.tabIndex = 0;
 		head.setAttribute('aria-roledescription', t('DoliTalkPanelHeader'));
@@ -2688,6 +2695,11 @@
 		pick.appendChild(el('span', '', t('DoliTalkPickTalk')));
 		pick.hidden = true;
 		body.appendChild(pick);
+		// Third column: who, the cards named, the files sent (renderInfo)
+		const info = el('aside', 'dolitalk-info');
+		info.hidden = true;
+		info.setAttribute('aria-label', t('DoliTalkDetails'));
+		body.appendChild(info);
 
 		panel.appendChild(head);
 		panel.appendChild(tabs);
@@ -2747,6 +2759,11 @@
 			}
 		});
 		settings.addEventListener('click', () => selectTab(S.tab === 'settings' ? S.listTab : 'settings'));
+		infoBtn.addEventListener('click', () => {
+			S.infoOff = !S.infoOff;
+			local(store + '-info-off', '0', S.infoOff ? '1' : '0');
+			layout();
+		});
 		statusBtn.addEventListener('click', () => selectTab(S.tab === 'status' ? S.listTab : 'status'));
 		// « Enlarge »: a shortcut between his usual size and a large one, where the panel is
 		wide.addEventListener('click', () => {
@@ -2849,7 +2866,7 @@
 			}
 		});
 
-		return { headAvatar, pick, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, info, infoBtn, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -3435,6 +3452,12 @@
 			ui.view.hidden = true;
 		}
 		ui.pick.hidden = !(wide && ui.view.hidden);
+		// Details beside the conversation, when the panel fills its place and is wide enough
+		const infoFits = FULL && wide && !ui.view.hidden && !!S.conv && S.tab !== 'card' && sizeOf().w >= INFO_MIN;
+		ui.infoBtn.hidden = !infoFits;
+		ui.infoBtn.setAttribute('aria-pressed', infoFits && !S.infoOff ? 'true' : 'false');
+		ui.info.hidden = !infoFits || !!S.infoOff;
+		scheduleInfo();
 		ui.wide.hidden = small;
 		const wb = ui.wide.querySelector('.fas');
 		if (wb) {
@@ -3479,6 +3502,7 @@
 			}
 		}
 		ui.statusBtn.hidden = inConv;
+		scheduleInfo();
 		ui.members.hidden = !(inConv && conv.kind === 'group' && conv.id > 0);
 		const callable = CALLS && inConv && (conv.kind === 'direct' || conv.kind === 'group') && conv.id > 0 && !conv.archived && !conv.gone;
 		ui.callAudio.hidden = !callable;
@@ -3541,6 +3565,145 @@
 		const v = up ? 'n' : 's';
 		const h = toRight ? 'e' : 'w';
 		showGrips([v, h, v + h]);
+	}
+
+	// ---------- Details of the conversation: third column (0.19.0) ----------
+
+	function scheduleInfo() {
+		if (!ui || ui.info.hidden || S.infoQueued) {
+			return;
+		}
+		S.infoQueued = true;
+		requestAnimationFrame(() => {
+			S.infoQueued = false;
+			renderInfo();
+		});
+	}
+	/** Job, mail and card of a colleague (action=profile), asked once; null until the server answered */
+	function profileOf(id) {
+		S.profiles = S.profiles || {};
+		if (!(id in S.profiles)) {
+			S.profiles[id] = null;
+			call('profile', { u: id }).then((r) => {
+				S.profiles[id] = r;
+				scheduleInfo();
+			}).catch(() => {
+				S.profiles[id] = {};
+			});
+		}
+		return S.profiles[id];
+	}
+	function infoButton(ic, label, run) {
+		const b = el('button', 'dolitalk-infoact');
+		b.type = 'button';
+		b.appendChild(icon(ic));
+		b.appendChild(el('span', '', label));
+		b.addEventListener('click', run);
+		return b;
+	}
+	function infoLink(ic, label, href) {
+		const a = el('a', 'dolitalk-infoact');
+		a.href = href;
+		a.target = '_blank';
+		a.rel = 'noopener';
+		a.appendChild(icon(ic));
+		a.appendChild(el('span', '', label));
+		return a;
+	}
+	/** Who (portrait, job, status, mail, card), the cards named in the messages loaded, the files sent there */
+	function renderInfo() {
+		const box = ui.info;
+		const conv = S.conv;
+		box.textContent = '';
+		if (!conv || box.hidden) {
+			return;
+		}
+		const card = el('div', 'dolitalk-infocard');
+		const acts = el('div', 'dolitalk-infoacts');
+		if (conv.kind === 'direct') {
+			const ph = photoWithDot(person(conv.with).photo, conv.with);
+			ph.classList.add('dolitalk-intro-photo');
+			card.appendChild(ph);
+			card.appendChild(el('strong', 'dolitalk-infoname', titleOf(conv)));
+			const p = profileOf(conv.with);
+			if (p && p.job) {
+				card.appendChild(el('span', 'dolitalk-infosub', p.job));
+			}
+			const st = presenceOf(conv.with);
+			if (st) {
+				card.appendChild(el('span', 'dolitalk-infosub', statusText(st)));
+			}
+			// In Inbox: a mail to him, written there
+			const I = EMBED ? Dolibarr.tools.inbox : null;
+			if (p && p.email && I && typeof I.compose === 'function') {
+				acts.appendChild(infoButton('fa-envelope', t('DoliTalkWriteMail'), () => I.compose({ to: p.email })));
+			}
+			if (p && p.card) {
+				acts.appendChild(infoLink('fa-id-card', t('DoliTalkUserCard'), p.card));
+			}
+		} else {
+			const ph = el('span', 'dolitalk-photo dolitalk-photo-icon dolitalk-intro-photo');
+			ph.appendChild(icon(conv.kind === 'object' ? 'fa-file-alt' : 'fa-users'));
+			card.appendChild(ph);
+			card.appendChild(el('strong', 'dolitalk-infoname', titleOf(conv)));
+			card.appendChild(el('span', 'dolitalk-infosub', t(conv.kind === 'object' ? 'DoliTalkThread' : 'DoliTalkGroup')));
+			if (conv.kind === 'group' && conv.id) {
+				acts.appendChild(infoButton('fa-users', t('DoliTalkGroupInfo'), () => openGroup(conv.id, 'conv')));
+			}
+			const entry = conv.id ? summaryEntry(conv.id) : null;
+			if (conv.kind === 'object' && entry && entry.url) {
+				acts.appendChild(infoLink('fa-external-link-alt', t('DoliTalkOpenCard'), entry.url));
+			}
+		}
+		if (acts.childNodes.length) {
+			card.appendChild(acts);
+		}
+		box.appendChild(card);
+		// Cards named (#reference) that the reader may open
+		const refs = Object.keys(conv.refs || {}).filter(k => conv.refs[k] && conv.refs[k].url);
+		if (refs.length) {
+			const sec = el('section', 'dolitalk-infosec');
+			sec.appendChild(el('h4', 'dolitalk-infotitle', t('DoliTalkInfoRefs')));
+			refs.forEach(k => {
+				const a = el('a', 'dolitalk-inforef', '#' + k);
+				a.href = conv.refs[k].url;
+				a.target = '_blank';
+				a.rel = 'noopener';
+				sec.appendChild(a);
+			});
+			box.appendChild(sec);
+		}
+		// Files of the messages loaded, the most recent first
+		const files = [];
+		Array.from(conv.messages.values()).sort((a, b) => b.id - a.id).forEach(m => {
+			if (!m.deleted && m.files) {
+				m.files.forEach(f => files.push(f));
+			}
+		});
+		const shown = files.slice(0, 10);
+		if (shown.length) {
+			const sec = el('section', 'dolitalk-infosec');
+			sec.appendChild(el('h4', 'dolitalk-infotitle', t('DoliTalkInfoFiles')));
+			shown.forEach((f, i) => {
+				const a = el('a', 'dolitalk-infofile');
+				a.href = fileUrl(conv, f, false);
+				a.title = f.name;
+				a.appendChild(icon(fileIcon(f)));
+				a.appendChild(el('span', 'dolitalk-infofile-name', f.name));
+				a.appendChild(el('span', 'dolitalk-infofile-size', sizeText(f.size)));
+				a.addEventListener('click', (e) => {
+					if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+						e.preventDefault();
+						openFile(conv, shown, i);
+					}
+				});
+				sec.appendChild(a);
+			});
+			box.appendChild(sec);
+		}
+		if (!refs.length && !shown.length) {
+			box.appendChild(el('p', 'dolitalk-infoempty opacitymedium', t('DoliTalkInfoEmpty')));
+		}
 	}
 
 	// ---------- Size of the panel: grips on its edges, two columns when wide enough ----------
@@ -4022,6 +4185,7 @@
 		scheduleView();
 	}
 	function renderCompose() {
+		scheduleInfo();
 		const conv = S.conv;
 		const gone = !!conv && conv.gone;
 		// Archived group: read only, the same place says why

@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.19
+
+- NEW : details of the conversation in a third column, when the panel fills its place (Inbox, application) - 0.19.0
+  - who: portrait, job, status; in Inbox « Write a mail », and his card for who may read the users
+  - the cards named (#reference) and the files shared in the last messages; button to show or hide it
+
 ## 0.18
 
 - NEW : DoliTalk in the application of the module Inbox, a space of its own next to the switch of the theme - 0.18.0

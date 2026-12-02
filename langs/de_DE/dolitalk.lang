@@ -429,3 +429,12 @@ DoliTalkInboxRemoveText = Das Symbol verschwindet aus der Leiste von Inbox, nur 
 DoliTalkInboxRemoveConfirm = Entfernen
 DoliTalkSoundsMute = Töne ausschalten
 DoliTalkSoundsUnmute = Töne wieder einschalten
+
+# Details of the conversation, third column (0.19.0)
+DoliTalkDetails = Details
+DoliTalkWriteMail = Mail schreiben
+DoliTalkUserCard = Karte
+DoliTalkOpenCard = Karte öffnen
+DoliTalkInfoRefs = Genannte Belege
+DoliTalkInfoFiles = Geteilte Dateien
+DoliTalkInfoEmpty = Kein Beleg und keine Datei in den letzten Nachrichten.

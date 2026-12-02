@@ -429,3 +429,12 @@ DoliTalkInboxRemoveText = L'icona lascia la barra di Inbox, solo per te. Le tue 
 DoliTalkInboxRemoveConfirm = Rimuovi
 DoliTalkSoundsMute = Disattiva i suoni
 DoliTalkSoundsUnmute = Riattiva i suoni
+
+# Details of the conversation, third column (0.19.0)
+DoliTalkDetails = Dettagli
+DoliTalkWriteMail = Scrivi una mail
+DoliTalkUserCard = Scheda
+DoliTalkOpenCard = Apri la scheda
+DoliTalkInfoRefs = Documenti citati
+DoliTalkInfoFiles = File condivisi
+DoliTalkInfoEmpty = Nessun documento né file negli ultimi messaggi.

@@ -49,6 +49,8 @@
  * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
+ * GET  action=profile&u=                              a colleague for the details of a conversation: his job, his mail
+ *                                                      and his card with the right to read the users (0.19.0)
  * GET  action=photo&u=&v=                              photo of a user, small size (any user of the entity, like Dolibarr)
  * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
  * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
@@ -452,6 +454,24 @@ if ($action === 'colleagues') {
 		$ids[] = $c['id'];
 	}
 	dolitalkReply(array('colleagues' => $out, 'presence' => (object) dolitalkPresenceOf($ids)));
+}
+if ($action === 'profile') {
+	// Details of a direct conversation: only a colleague of the directory; his mail and his card as Dolibarr shows them,
+	// to who may read the users
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$row = DoliTalkAccess::colleague($db, $user, GETPOSTINT('u'));
+	if (!$row) {
+		dolitalkReply(array('error' => 'not_found'), 404);
+	}
+	$readUsers = $user->hasRight('user', 'user', 'lire');
+	dolitalkReply(array(
+		'id' => (int) $row->rowid,
+		'job' => (string) $row->job,
+		'email' => $readUsers && isValidEmail((string) $row->email) ? (string) $row->email : '',
+		'card' => $readUsers ? DOL_URL_ROOT.'/user/card.php?id='.((int) $row->rowid) : '',
+	));
 }
 if ($action === 'prefs') {
 	$name = GETPOST('name', 'aZ09');

@@ -84,6 +84,7 @@ Con el módulo **Inbox**, DoliTalk tiene su sitio en la barra de la izquierda de
 
 - El número de mensajes no leídos aparece en el icono (ajuste: un punto en su lugar).
 - Quien le escribe aparece en la barra, encima del icono (3 retratos como máximo), con el inicio del mensaje al lado; un clic abre la conversación.
+- Pantalla ancha: una tercera columna **Detalles** (botón ⓘ de la cabecera para ocultarla) muestra a la persona (cargo, estado, **Escribir un correo**, su ficha si puede leer los usuarios), los documentos citados (#referencia) y los archivos compartidos en los últimos mensajes.
 - Clic derecho (o pulsación larga) en el icono: No molestar, Cambiar mi estado, Silenciar los sonidos, Ajustes, **Quitar DoliTalk de Inbox**.
 - Quitado, DoliTalk sale de Inbox solo para usted; sus conversaciones siguen en la burbuja de las demás páginas. Para volver a ponerlo: ajustes de DoliTalk, sección **Inbox**, « Mostrar DoliTalk en Inbox ».
 - Mientras está en el correo, DoliTalk se comporta como la burbuja cerrada: los mensajes siguen sin leer y los sonidos suenan.

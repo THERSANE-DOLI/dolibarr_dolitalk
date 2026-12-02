@@ -193,6 +193,26 @@ class DoliTalkAccess
 		return is_array($rows) ? $rows : array();
 	}
 
+	/**
+	 * One colleague of the directory (same filter as directory()): a user who may use the messaging, not himself
+	 *
+	 * @param DoliDB $db   Database handler
+	 * @param User   $user User asking
+	 * @param int    $id   Colleague
+	 * @return object|null Row (rowid, firstname, lastname, login, job, photo, gender, email, statut), null when not one
+	 */
+	public static function colleague($db, User $user, $id)
+	{
+		$id = (int) $id;
+		if ($id <= 0 || $id === (int) $user->id) {
+			return null;
+		}
+		$row = $db->getRow("SELECT u.rowid, u.firstname, u.lastname, u.login, u.job, u.photo, u.gender, u.email, u.statut FROM ".$db->prefix()."user as u WHERE "
+			.self::rightSql($db, 'messaging')." AND u.rowid = ".$id);
+
+		return is_object($row) ? $row : null;
+	}
+
 	// ---------- Thread of a card ----------
 
 	/**

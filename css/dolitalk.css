@@ -532,6 +532,116 @@
 	border-right: 1px solid var(--dolitalk-line);
 }
 
+/* Third column, the details of the conversation (0.19.0): the panel filling its place, 1100 px and more */
+.dolitalk-info {
+	flex: 0 0 clamp(240px, 22%, 300px);
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	padding: 18px 16px;
+	overflow-y: auto;
+	border-left: 1px solid var(--dolitalk-line);
+}
+.dolitalk-info[hidden] {
+	display: none;
+}
+.dolitalk-infocard {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	text-align: center;
+}
+.dolitalk-infocard .dolitalk-intro-photo {
+	margin-bottom: 6px;
+}
+.dolitalk-infoname {
+	font-size: 1.1em;
+	overflow-wrap: anywhere;
+}
+.dolitalk-infosub {
+	font-size: 0.9em;
+	opacity: 0.75;
+}
+.dolitalk-infoacts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 10px;
+}
+.dolitalk-infoact {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.9em;
+	text-decoration: none;
+	cursor: pointer;
+}
+.dolitalk-infoact:hover, .dolitalk-infoact:focus-visible {
+	background: var(--dolitalk-soft);
+	color: inherit;
+	text-decoration: none;
+}
+.dolitalk-infosec {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding-top: 14px;
+	border-top: 1px solid var(--dolitalk-line);
+}
+.dolitalk-infotitle {
+	margin: 0 0 2px;
+	font-size: 0.75em;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+.dolitalk-inforef {
+	align-self: flex-start;
+}
+.dolitalk-infofile {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--dolitalk-line);
+	border-radius: 3px;
+	color: inherit;
+	text-decoration: none;
+}
+.dolitalk-infofile:hover, .dolitalk-infofile:focus-visible {
+	background: var(--dolitalk-soft);
+	color: inherit;
+	text-decoration: none;
+}
+.dolitalk-infofile-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dolitalk-infofile-size {
+	font-size: 0.85em;
+	opacity: 0.7;
+}
+.dolitalk-infoempty {
+	margin: 0;
+	font-size: 0.9em;
+}
+.dolitalk-hbtn.dolitalk-infobtn[aria-pressed="true"] {
+	background: rgba(255, 255, 255, 0.15);
+}
+
 /* ---------- Lists: conversations, colleagues ---------- */
 
 .dolitalk-search {
@@ -2439,8 +2549,12 @@ body > .dolitalk-root.dolitalk-embed {
 .dolitalk-embed .dolitalk-hbtn:hover {
 	background: var(--ibx-bg-hover);
 }
-.dolitalk-embed .dolitalk-side {
+.dolitalk-embed .dolitalk-side, .dolitalk-embed .dolitalk-info {
 	background: var(--ibx-bg-pane);
+}
+.dolitalk-embed .dolitalk-hbtn.dolitalk-infobtn[aria-pressed="true"] {
+	background: var(--ibx-accent-soft);
+	color: var(--ibx-accent);
 }
 /* Heads in the rail of Inbox, above the icon of DoliTalk (placed by the script): 32 px, one above the other without
    overlap; the name and the preview start at the right edge of the rail */

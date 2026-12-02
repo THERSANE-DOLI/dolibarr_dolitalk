@@ -429,3 +429,12 @@ DoliTalkInboxRemoveText = The icon leaves the rail of Inbox, for you only. Your 
 DoliTalkInboxRemoveConfirm = Remove
 DoliTalkSoundsMute = Mute the sounds
 DoliTalkSoundsUnmute = Turn the sounds back on
+
+# Details of the conversation, third column (0.19.0)
+DoliTalkDetails = Details
+DoliTalkWriteMail = Write a mail
+DoliTalkUserCard = Card
+DoliTalkOpenCard = Open the card
+DoliTalkInfoRefs = Cards named
+DoliTalkInfoFiles = Files shared
+DoliTalkInfoEmpty = No card nor file in the last messages.
