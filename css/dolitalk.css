@@ -2753,16 +2753,22 @@ dialog.dolitalk-viewer::backdrop {
 	border-color: var(--dolitalk-focus);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-focus) 18%, transparent);
 }
-.dolitalk-field .dolitalk-input {
+/* Stronger than the textarea rules of the themes (border, radius, margin): the pill is the only frame */
+.dolitalk-root .dolitalk-field textarea.dolitalk-input {
 	min-height: 34px;
+	margin: 0;
 	padding: 7px 4px;
 	border: 0;
 	border-radius: 0;
 	background: transparent;
 	box-shadow: none;
 	outline: none;
+	overflow-y: hidden;
+	-webkit-appearance: none;
+	appearance: none;
 }
-.dolitalk-field .dolitalk-input:focus, .dolitalk-field .dolitalk-input:focus-visible {
+.dolitalk-root .dolitalk-field textarea.dolitalk-input:focus, .dolitalk-root .dolitalk-field textarea.dolitalk-input:focus-visible {
+	border: 0;
 	outline: none;
 	box-shadow: none;
 }

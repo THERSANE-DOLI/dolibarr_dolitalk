@@ -2,6 +2,10 @@
 
 ## 0.17
 
+- FIX : frame and scrollbar inside the field to write - 0.17.2
+  - textarea rules of the theme no longer draw a frame in the pill; scrollbar only past the largest height
+  - stylesheet loaded again with the date of the file: no old one kept by the browser after an update
+
 - FIX : picker of emojis on a dark theme and on a phone - 0.17.1
   - Escape closing the picker no longer closes the panel; focus of the field seen on the dark theme
   - whole width on a phone, no Shift + click help on a touch screen

@@ -2846,7 +2846,12 @@
 	}
 	function grow(input) {
 		input.style.height = 'auto';
-		input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+		// scrollHeight leaves out the borders (a theme may give some): added, else a scrollbar shows on one line
+		const borders = input.offsetHeight - input.clientHeight;
+		const full = input.scrollHeight + borders;
+		input.style.height = Math.min(full, 140) + 'px';
+		// The scrollbar only once the field reached its largest height
+		input.style.overflowY = full > 140 ? 'auto' : 'hidden';
 	}
 
 	// ---------- Tabs ----------

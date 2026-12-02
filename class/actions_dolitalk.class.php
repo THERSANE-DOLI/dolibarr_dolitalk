@@ -166,7 +166,12 @@ class ActionsDoliTalk
 			'talk.calls' => $messaging && DoliTalkCall::provider() ? 1 : 0,
 		) + $extra;
 
-		return '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+		// The stylesheet again with the date of the file: the one of the module parts has no version, a browser could
+		// keep the old one after an update (the later one wins)
+		$css = dol_buildpath('/dolitalk/css/dolitalk.css', 0);
+
+		return '<link rel="stylesheet" type="text/css" href="'.dol_buildpath('/dolitalk/css/dolitalk.css', 1).'?v='.((int) @filemtime($css)).'">'."\n"
+			.'<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
 			// Deferred: the card adds its thread later in the page
 			.'<script nonce="'.getNonce().'" defer src="'.dol_buildpath('/dolitalk/js/dolitalk.js', 1).'?v='.((int) @filemtime($js)).'"></script>'."\n";
 	}
