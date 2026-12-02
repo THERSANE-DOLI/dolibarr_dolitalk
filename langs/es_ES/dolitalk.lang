@@ -417,3 +417,15 @@ DoliTalkEmojiUnavailable = No se han podido cargar los emojis
 DoliTalkEmojiUndo = %s convertido en emoji: Retroceso para deshacer
 DoliTalkEmojiSmileysOn = Convertir las caritas escritas en emojis
 DoliTalkEmojiSmileysHelp = :-) se convierte en 🙂 tras un espacio. Retroceso justo después devuelve el texto. Escribir « : » y una palabra (:gracias) propone los emojis correspondientes.
+
+# DoliTalk in the application of Inbox (0.18.0)
+DoliTalkInbox = Inbox
+DoliTalkInboxShow = Mostrar DoliTalk en Inbox
+DoliTalkInboxCount = Número de mensajes no leídos en el icono (si no, un punto)
+DoliTalkInboxHelp = Un icono en la barra de Inbox, encima del cambio de tema: las conversaciones se abren en Inbox, sin la burbuja.
+DoliTalkInboxRemove = Quitar DoliTalk de Inbox...
+DoliTalkInboxRemoveTitle = ¿Quitar DoliTalk de Inbox?
+DoliTalkInboxRemoveText = El icono sale de la barra de Inbox, solo para usted. Sus conversaciones siguen en DoliTalk, en las demás páginas de Dolibarr. Para volver a ponerlo: ajustes de DoliTalk > Mostrar DoliTalk en Inbox.
+DoliTalkInboxRemoveConfirm = Quitar
+DoliTalkSoundsMute = Silenciar los sonidos
+DoliTalkSoundsUnmute = Volver a activar los sonidos

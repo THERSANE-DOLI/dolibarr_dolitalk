@@ -417,3 +417,15 @@ DoliTalkEmojiUnavailable = Emojis could not be loaded
 DoliTalkEmojiUndo = %s turned into an emoji: Backspace gives it back
 DoliTalkEmojiSmileysOn = Turn typed smileys into emojis
 DoliTalkEmojiSmileysHelp = :-) becomes 🙂 after a space. Backspace right after gives the text back. Typing « : » then a word (:thanks) offers the matching emojis.
+
+# DoliTalk in the application of Inbox (0.18.0)
+DoliTalkInbox = Inbox
+DoliTalkInboxShow = Show DoliTalk in Inbox
+DoliTalkInboxCount = Number of unread messages on its icon (else a dot)
+DoliTalkInboxHelp = An icon in the rail of Inbox, above the switch of the theme: the conversations open in Inbox, without the bubble.
+DoliTalkInboxRemove = Remove DoliTalk from Inbox...
+DoliTalkInboxRemoveTitle = Remove DoliTalk from Inbox?
+DoliTalkInboxRemoveText = The icon leaves the rail of Inbox, for you only. Your conversations stay in DoliTalk, on the other pages of Dolibarr. To bring it back: settings of DoliTalk > Show DoliTalk in Inbox.
+DoliTalkInboxRemoveConfirm = Remove
+DoliTalkSoundsMute = Mute the sounds
+DoliTalkSoundsUnmute = Turn the sounds back on

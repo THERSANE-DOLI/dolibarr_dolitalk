@@ -78,6 +78,16 @@ DoliTalk si apre anche come **applicazione**: una finestra propria, senza i menu
 - **Notifiche anche con DoliTalk chiuso** (con il modulo Tempo reale 1.2 o successivo): impostazioni, sezione Notifiche, « Avvisarmi su questo dispositivo, anche con DoliTalk chiuso », un dispositivo alla volta (computer, telefono). A scelta: chi scrive e l'inizio del testo (predefinito), solo chi scrive, o solo « Nuovo messaggio ». Una notifica per conversazione, sostituita dalla successiva, chiusa alla lettura; un clic apre la conversazione. Nulla con lo stato Occupato o In ferie, né mentre usa Dolibarr. La notifica passa, cifrata, dal servizio del suo browser (Google, Apple o Mozilla). Pulsante « Inviare una prova ».
 - Limiti: nessuna icona vicino all'orologio; il browser deve essere in esecuzione (anche senza finestra); su iPhone, solo dall'applicazione aggiunta alla schermata Home.
 
+## In Inbox
+
+Con il modulo **Inbox**, DoliTalk ha il suo posto nella barra a sinistra di Inbox, proprio sopra il cambio di tema: un clic lo apre su tutta la pagina (conversazioni a sinistra, la conversazione a destra), con i colori di Inbox, senza la bolla.
+
+- Il numero di messaggi non letti appare sull'icona (impostazione: un punto al suo posto).
+- Chi ti scrive appare nella barra, sopra l'icona (al massimo 3 ritratti), con l'inizio del messaggio accanto; un clic apre la conversazione.
+- Clic destro (o pressione lunga) sull'icona: Non disturbare, Cambia il mio stato, Disattiva i suoni, Impostazioni, **Rimuovi DoliTalk da Inbox**.
+- Rimosso, DoliTalk lascia Inbox solo per te; le tue conversazioni restano nella bolla delle altre pagine. Per rimetterlo: impostazioni di DoliTalk, sezione **Inbox**, « Mostra DoliTalk in Inbox ».
+- Finché sei nella posta, DoliTalk si comporta come la bolla chiusa: i messaggi restano non letti e i suoni suonano.
+
 ## Stato e presenza
 
 Un punto colorato sui ritratti mostra se un collega c'è: **online** (verde), **assente** (arancione, dopo 10 minuti senza attività), **occupato** (rosso), **in ferie** (viola, da ferie approvate del modulo Ferie), **offline** (anello grigio). Il tuo stato è sulla bolla.

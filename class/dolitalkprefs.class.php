@@ -30,6 +30,8 @@
  *   bubble) and its size when he changed it (width, height; missing: the default size).
  * - TALK_PREVIEW: preview of a new message beside its portrait (all, direct: direct conversations and mentions, never)
  *   and the conversations without preview. Missing: the choice of the administrator (TALK_PREVIEW_DEFAULT).
+ * - TALK_INBOX: DoliTalk in the application of the module Inbox (0.18.0): shown there (on) and the number of unread
+ *   messages on its icon (count, else a dot). Missing: both on.
  *
  * Settings of the administrator (whole instance): TALK_BUBBLE_X and TALK_BUBBLE_Y, distance of the bubble to the
  * bottom left corner; TALK_BUBBLE_MOVE, the users may move it (on by default); TALK_PREVIEW_DEFAULT, preview of the
@@ -43,7 +45,7 @@ class DoliTalkPrefs
 	const SOUNDS = array('direct' => 70, 'group' => 50, 'mention' => 80, 'call' => 80);
 
 	/** Names of the preferences => user parameter */
-	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL', 'preview' => 'TALK_PREVIEW', 'emoji' => 'TALK_EMOJI');
+	const PARAMS = array('bubble' => 'TALK_BUBBLE', 'sounds' => 'TALK_SOUNDS', 'panel' => 'TALK_PANEL', 'preview' => 'TALK_PREVIEW', 'emoji' => 'TALK_EMOJI', 'inbox' => 'TALK_INBOX');
 
 	/** Previews of the messages beside the portraits: every conversation, direct ones and mentions, none */
 	const PREVIEW_MODES = array('all', 'direct', 'never');
@@ -83,7 +85,7 @@ class DoliTalkPrefs
 	/**
 	 * Check a preference sent by the browser
 	 *
-	 * @param string $name  bubble, sounds, panel, preview or emoji
+	 * @param string $name  bubble, sounds, panel, preview, emoji or inbox
 	 * @param string $json  Value as JSON ('' to go back to the default)
 	 * @return string|null  Value cleaned, as JSON ('' for the default), null when refused
 	 */
@@ -142,6 +144,8 @@ class DoliTalkPrefs
 				}
 			}
 			$out = array('smileys' => isset($v['smileys']) && empty($v['smileys']) ? 0 : 1, 'recent' => array_slice($recent, 0, self::EMOJI_RECENT_MAX));
+		} elseif ($name === 'inbox') {
+			$out = array('on' => isset($v['on']) && empty($v['on']) ? 0 : 1, 'count' => isset($v['count']) && empty($v['count']) ? 0 : 1);
 		} elseif ($name === 'bubble') {
 			if (!in_array($v['v'] ?? '', array('top', 'bottom'), true) || !in_array($v['h'] ?? '', array('left', 'right'), true)) {
 				return null;
@@ -180,7 +184,7 @@ class DoliTalkPrefs
 	 * Preferences of a user, with the defaults
 	 *
 	 * @param User $user User
-	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null,preview:array{mode:string,off:int[]},emoji:array{smileys:int,recent:string[]}}
+	 * @return array{bubble:array<string,mixed>|null,sounds:array<string,int>,panel:array<string,mixed>|null,preview:array{mode:string,off:int[]},emoji:array{smileys:int,recent:string[]},inbox:array{on:int,count:int}}
 	 */
 	public static function read(User $user)
 	{
@@ -222,6 +226,13 @@ class DoliTalkPrefs
 			$emoji = $clean ? json_decode($clean, true) : $emoji;
 		}
 
-		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel, 'preview' => $preview, 'emoji' => $emoji);
+		$inbox = array('on' => 1, 'count' => 1);
+		$raw = isset($user->conf->TALK_INBOX) ? (string) $user->conf->TALK_INBOX : '';
+		if ($raw !== '') {
+			$clean = self::check('inbox', $raw);
+			$inbox = $clean ? json_decode($clean, true) : $inbox;
+		}
+
+		return array('bubble' => $bubble, 'sounds' => $sounds, 'panel' => $panel, 'preview' => $preview, 'emoji' => $emoji, 'inbox' => $inbox);
 	}
 }

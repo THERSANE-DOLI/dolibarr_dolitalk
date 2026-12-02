@@ -78,6 +78,16 @@ DoliTalk s'ouvre aussi en **application** : une fenêtre à lui, sans les menus 
 - **Notifications même DoliTalk fermé** (avec le module Temps réel 1.2 ou plus) : réglages, section Notifications, « Me prévenir sur cet appareil, même DoliTalk fermé », un appareil à la fois (ordinateur, téléphone). Au choix : qui écrit et le début du texte (par défaut), qui écrit seulement, ou « Nouveau message » seulement. Une notification par discussion, remplacée par la suivante, fermée quand vous lisez la discussion ; un clic ouvre la discussion. Rien en Occupé ou En congé, ni pendant que vous utilisez Dolibarr. La notification passe, chiffrée, par le service de votre navigateur (Google, Apple ou Mozilla). Bouton « Envoyer un essai ».
 - Limites : pas d'icône près de l'horloge ; il faut que le navigateur tourne (même sans fenêtre) ; sur iPhone, seulement depuis l'application ajoutée à l'écran d'accueil.
 
+## Dans Inbox
+
+Avec le module **Inbox**, DoliTalk a sa place dans le rail de gauche d'Inbox, juste au-dessus du changement de thème : un clic l'ouvre en pleine page (discussions à gauche, conversation à droite), aux couleurs d'Inbox, sans la bulle.
+
+- Le nombre de messages non lus s'affiche sur l'icône (réglage : un simple point à la place).
+- Qui vous écrit apparaît dans le rail, au-dessus de l'icône (3 portraits au plus), avec le début du message à côté ; un clic ouvre la discussion.
+- Clic droit (ou appui long) sur l'icône : Ne pas déranger, Changer mon statut, Couper les sons, Réglages, **Retirer DoliTalk d'Inbox**.
+- Retiré, DoliTalk disparaît d'Inbox pour vous seulement ; vos discussions restent dans la bulle des autres pages. Pour le remettre : réglages de DoliTalk, section **Inbox**, « Afficher DoliTalk dans Inbox ».
+- Tant que vous êtes dans le courrier, DoliTalk se comporte comme la bulle fermée : les messages restent non lus et les sons jouent.
+
 ## Statut et présence
 
 Un point de couleur sur les portraits montre si un collègue est là : **en ligne** (vert), **absent** (orange, après 10 minutes sans activité), **occupé** (rouge), **en congé** (violet, d'après un congé validé du module Congés), **hors ligne** (rond gris). Votre propre statut est sur la bulle.

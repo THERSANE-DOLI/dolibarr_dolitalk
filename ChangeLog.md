@@ -1,5 +1,12 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.18
+
+- NEW : DoliTalk in the application of the module Inbox, a space of its own next to the switch of the theme - 0.18.0
+  - the panel fills the space, in the colours of Inbox; who writes (portrait, preview) in the rail above its icon
+  - right click on its icon: status, sounds, settings, remove it from Inbox (for the user, TALK_INBOX)
+  - settings « Inbox » when the module is there; module to activate again (hook context inbox)
+
 ## 0.17
 
 - FIX : buttons of the header round, with a disc on hover and the ripple of Dolibarr on click - 0.17.4

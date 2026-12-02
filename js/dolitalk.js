@@ -66,7 +66,8 @@
 	const SNAP = 16;
 	const ALIGN = 12;
 	const GAP = 12;
-	const HEADS_MAX = 5;
+	// In the rail of Inbox: 3, above its icon (0.18.0)
+	const HEADS_MAX = String(ctx('embed', '')) === 'inbox' ? 3 : 5;
 	// Held down this long (mouse, pen), the bubble is grabbed and follows the pointer
 	const HOLD_MS = 450;
 	const SMALL = 600;
@@ -81,6 +82,12 @@
 	// Application page (app.php, lot T6a): the panel takes the whole window, no bubble
 	const APP = !!parseInt(ctx('app', 0), 10);
 	const APP_URL = String(ctx('appUrl', ''));
+	// In the application of the module Inbox (0.18.0): a space of its own beside the mail, no bubble. The panel is open
+	// while that space is shown. FULL: the panel fills its place (the window or the space), never moved nor resized.
+	const EMBED = String(ctx('embed', '')) === 'inbox';
+	const FULL = APP || EMBED;
+	// The module Inbox is there: its settings are offered
+	const INBOX = !!parseInt(ctx('inboxAvailable', 0), 10);
 	// QR code to install the application on a phone (setting of the administrator, on by default)
 	// A trusted device (lot RT6b): no session, its calls carry the header of DoliTalk
 	const DEVICE = !!parseInt(ctx('device', 0), 10);
@@ -113,7 +120,7 @@
 		stopped: false,
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
 		typingSent: 0,
-		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}), emoji: Object.assign({ smileys: 1, recent: [] }, ctxJson('prefs.emoji') || {}) },
+		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}), emoji: Object.assign({ smileys: 1, recent: [] }, ctxJson('prefs.emoji') || {}), inbox: Object.assign({ on: 1, count: 1 }, ctxJson('prefs.inbox') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
 		presence: {},
 		me: Object.assign({ s: 'online', m: '', until: 0, seen: 0 }, ctxJson('me') || {}),
@@ -1814,7 +1821,7 @@
 	const lastRing = new Map();
 	function play(sound, volume) {
 		const seq = SOUNDS[sound];
-		if (!seq || !(volume > 0)) {
+		if (!seq || !(volume > 0) || (EMBED && !S.embedOn)) {
 			return;
 		}
 		try {
@@ -1947,7 +1954,7 @@
 		return x;
 	}
 	function applyPlace() {
-		if (!ui || S.moving) {
+		if (!ui || S.moving || EMBED) {
 			return;
 		}
 		const p = currentPlace();
@@ -2464,8 +2471,8 @@
 				if (ref && ref.url) {
 					const a = el('a', 'dolitalk-ref', '#' + m[3]);
 					a.href = ref.url;
-					if (APP) {
-						// The application holds the messaging only: a card opens in the browser
+					if (FULL) {
+						// The application (or Inbox) holds the messaging only: a card opens in another tab
 						a.target = '_blank';
 						a.rel = 'noopener';
 					}
@@ -2509,7 +2516,7 @@
 	}
 
 	function build() {
-		const root = el('div', 'dolitalk-root');
+		const root = el('div', 'dolitalk-root' + (EMBED ? ' dolitalk-embed' : ''));
 		root.setAttribute('data-dol-floating', 'dolitalk');
 		root.setAttribute('data-dol-floating-order', '100');
 
@@ -3075,7 +3082,7 @@
 			if (S.card && S.card.id === h.c) {
 				await toggle(true);
 				selectTab('card');
-			} else if (h.url && APP) {
+			} else if (h.url && FULL) {
 				window.open(h.url + '#dolitalk', '_blank', 'noopener');
 			} else if (h.url) {
 				window.location.href = h.url + '#dolitalk';
@@ -3162,7 +3169,7 @@
 		if (c && c.type === 'object') {
 			if (S.card && S.card.id === id) {
 				toggle(true).then(() => selectTab('card'));
-			} else if (c.url && APP) {
+			} else if (c.url && FULL) {
 				window.open(c.url + '#dolitalk', '_blank', 'noopener');
 			} else if (c.url) {
 				window.location.href = c.url + '#dolitalk';
@@ -3372,12 +3379,13 @@
 		renderPreviewSettings(side);
 		renderEmojiSettings(side);
 		renderAppSettings(side);
+		renderInboxSettings(side);
 		// His trusted devices (lot RT6b): filled when the server answers
 		if (can.messaging) {
 			side.appendChild(el('div', 'dolitalk-devices'));
 			renderDevices();
 		}
-		if (APP) {
+		if (FULL) {
 			return;
 		}
 		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkBubble')));
@@ -3498,7 +3506,7 @@
 	}
 	/** The panel opens on the side where there is room, or where the user put it */
 	function placePanel() {
-		if (!ui || !S.open || window.innerWidth <= SMALL || APP) {
+		if (!ui || !S.open || window.innerWidth <= SMALL || FULL) {
 			ui && ['top', 'bottom', 'left', 'right', 'maxHeight', 'maxWidth', 'position', 'width', 'height'].forEach(k => {
 				ui.panel.style[k] = '';
 			});
@@ -3544,6 +3552,10 @@
 	function sizeOf() {
 		if (APP) {
 			return { w: window.innerWidth, h: window.innerHeight };
+		}
+		if (EMBED) {
+			// The space of Inbox
+			return { w: ui.root.clientWidth || window.innerWidth, h: ui.root.clientHeight || window.innerHeight };
 		}
 		const pl = S.prefs.panel || {};
 		const w = S.big ? PANEL.bigW : (pl.width || PANEL.w);
@@ -3735,7 +3747,7 @@
 	}
 	function bindPanelMove() {
 		const head = ui.head;
-		const movable = () => S.open && window.innerWidth > SMALL && !APP;
+		const movable = () => S.open && window.innerWidth > SMALL && !FULL;
 		head.addEventListener('pointerdown', (e) => {
 			if (e.button !== 0 || e.target.closest('button') || !movable()) {
 				return;
@@ -3874,7 +3886,7 @@
 		const p = ui.panel;
 		p.classList.remove('dolitalk-anim-out');
 		// The application is the panel itself: it is there at once, it does not grow from a bubble (John)
-		if (!motion() || APP) {
+		if (!motion() || FULL) {
 			return;
 		}
 		// After the placement of this turn
@@ -3929,7 +3941,9 @@
 		renderCounts();
 		if (!S.open) {
 			clearTimeout(S.timers.view);
-			ui.button.focus();
+			if (!EMBED) {
+				ui.button.focus();
+			}
 			return;
 		}
 		if (!S.tab || isScreen(S.tab) || !tabList().some(x => x.id === S.tab)) {
@@ -3954,6 +3968,12 @@
 	}
 	async function openConv(conv) {
 		if (!conv) {
+			return;
+		}
+		if (EMBED && S.embedOn && Dolibarr.tools.inbox.route().space !== 'dolitalk') {
+			// From a head, the mail shown: its space opens on the conversation
+			S.embedConv = conv;
+			Dolibarr.tools.inbox.go('#/dolitalk');
 			return;
 		}
 		if (!S.open) {
@@ -4035,6 +4055,10 @@
 		document.dispatchEvent(new CustomEvent('dolitalk:unread', { detail: { total } }));
 		if (APP) {
 			appBadge(total);
+		}
+		if (EMBED && S.embedOn && Dolibarr.tools.inbox) {
+			// Like the badge of the bubble: without what the heads beside it already show, none while the space is shown
+			Dolibarr.tools.inbox.railBadge('dolitalk', S.prefs.inbox.count ? n : n > 0);
 		}
 		ui.button.title = 'DoliTalk';
 		if (S.open) {
@@ -5626,6 +5650,185 @@
 		});
 	}
 
+	// ---------- DoliTalk in the application of the module Inbox (0.18.0) ----------
+
+	/** Icon of its space in the rail of Inbox: drawn with strokes, as the icons of Inbox (Tabler message-circle, MIT) */
+	const INBOX_ICON = '<svg class="ibx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+		+ '<path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/></svg>';
+	/**
+	 * A space of Inbox, its icon above the switch of the theme: the panel fills it and is open while it is shown.
+	 * Leaving the space closes it (unread counted, nothing marked as read, sounds as with the bubble closed).
+	 */
+	function startEmbed() {
+		const I = Dolibarr.tools.inbox;
+		if (!I || typeof I.registerSpace !== 'function') {
+			return;
+		}
+		document.documentElement.classList.add('dolitalk-embedhtml');
+		S.embedOn = true;
+		I.registerSpace({
+			id: 'dolitalk',
+			label: () => 'DoliTalk',
+			place: 'tools',
+			iconHtml: INBOX_ICON,
+			render(box) {
+				if (ui.root.parentElement !== box) {
+					box.appendChild(ui.root);
+				}
+				// Asked before the space was shown: a screen (menu of the icon) or a conversation (a head)
+				const screen = S.embedScreen;
+				const conv = S.embedConv;
+				S.embedScreen = '';
+				S.embedConv = null;
+				const then = () => {
+					if (conv) {
+						openConv(conv);
+					} else if (screen) {
+						selectTab(screen);
+					}
+				};
+				if (!S.open) {
+					toggle(true).then(then);
+				} else if (conv || screen) {
+					then();
+				} else {
+					layout();
+				}
+			},
+			menu: embedMenu,
+			destroy() {
+				S.embedOn = false;
+				if (S.open) {
+					toggle(false);
+				}
+				ui.root.remove();
+				dock.remove();
+			},
+		});
+		// The heads (portraits of who writes, the preview of his message) in the rail above its icon, out of the
+		// space: seen from the mail as beside the bubble on the pages of Dolibarr
+		const dock = el('div', 'dolitalk-root dolitalk-headsdock');
+		dock.appendChild(ui.headsBox);
+		document.body.appendChild(dock);
+		S.headsDock = dock;
+		placeHeadsDock();
+		window.addEventListener('resize', placeHeadsDock);
+		renderCounts();
+		window.addEventListener('hashchange', () => {
+			if (S.embedOn && S.open && I.route().space !== 'dolitalk') {
+				toggle(false);
+			}
+		});
+		// The space follows the window and the panes of Inbox
+		if (window.ResizeObserver) {
+			new ResizeObserver(() => {
+				if (S.open) {
+					layout();
+				}
+			}).observe(ui.root);
+		}
+		// Asked at #/dolitalk (reload, link): DoliTalk starts after the first drawing of Inbox
+		if (I.route().space === 'dolitalk') {
+			I.go(location.hash);
+		}
+	}
+	/** The heads in the rail of Inbox, above the icon of DoliTalk, from the bottom upwards */
+	function placeHeadsDock() {
+		const dock = S.headsDock;
+		if (!dock) {
+			return;
+		}
+		const icon = document.querySelector('.ibx-rail [data-space="dolitalk"]');
+		const rail = icon ? icon.closest('.ibx-rail') : null;
+		const rr = rail ? rail.getBoundingClientRect() : null;
+		// A rail laid out as a bar (narrow window): no heads, as on a phone
+		dock.hidden = !icon || !rr || !S.embedOn || rr.width > rr.height;
+		if (dock.hidden) {
+			return;
+		}
+		// In the rail, centred, just above the icon
+		const r = icon.getBoundingClientRect();
+		dock.style.left = Math.round(rr.left + (rr.width - 32) / 2) + 'px';
+		dock.style.bottom = Math.round(window.innerHeight - r.top + 6) + 'px';
+	}
+	/** A screen of DoliTalk (settings, status) in its space */
+	function openEmbedScreen(screen) {
+		const I = Dolibarr.tools.inbox;
+		if (S.open && I.route().space === 'dolitalk') {
+			selectTab(screen);
+			return;
+		}
+		S.embedScreen = screen;
+		I.go('#/dolitalk');
+	}
+	/** Menu of its icon in the rail, drawn by Inbox (right click, Menu key, long press) */
+	function embedMenu() {
+		const busy = quiet() && S.me.s === 'busy';
+		const soundsOn = !!S.prefs.sounds.on;
+		return [
+			{ header: 'DoliTalk' },
+			{ label: t(busy ? 'DoliTalkStopBusy' : 'DoliTalkBusyHour'), icon: busy ? 'bell' : 'bell-off', run: () => chooseStatus(busy ? '' : 'busy', busy ? '0' : '60', S.me.m || '', '0') },
+			{ label: t('DoliTalkChangeStatus'), icon: 'user-circle', run: () => openEmbedScreen('status') },
+			{ label: t(soundsOn ? 'DoliTalkSoundsMute' : 'DoliTalkSoundsUnmute'), icon: soundsOn ? 'bell-off' : 'bell', run: () => {
+				S.prefs.sounds.on = soundsOn ? 0 : 1;
+				saveSounds();
+			} },
+			{ sep: true },
+			{ label: t('DoliTalkSettings'), icon: 'settings', run: () => openEmbedScreen('settings') },
+			{ label: t('DoliTalkInboxRemove'), icon: 'logout', run: () => removeFromInbox() },
+		];
+	}
+	/** Taken away from Inbox, for this user: confirmed by the window of Inbox, back with the settings of DoliTalk */
+	async function removeFromInbox() {
+		const I = Dolibarr.tools.inbox;
+		const yes = await I.confirmDialog({ title: t('DoliTalkInboxRemoveTitle'), text: t('DoliTalkInboxRemoveText'), confirm: t('DoliTalkInboxRemoveConfirm') });
+		if (!yes) {
+			return;
+		}
+		await saveInbox({ on: 0 });
+		I.unregisterSpace('dolitalk');
+	}
+	function saveInbox(change) {
+		Object.assign(S.prefs.inbox, change);
+		return call('prefs', { name: 'inbox', value: JSON.stringify(S.prefs.inbox) }, true).catch(fail);
+	}
+	/** Settings « Inbox », when the module Inbox is there: shown in it, the number of unread on its icon */
+	function renderInboxSettings(side) {
+		if (!INBOX || !can.messaging) {
+			return;
+		}
+		const p = S.prefs.inbox;
+		side.appendChild(el('h4', 'dolitalk-settitle', t('DoliTalkInbox')));
+		const showRow = el('label', 'dolitalk-setrow');
+		const show = el('input');
+		show.type = 'checkbox';
+		show.checked = !!p.on;
+		showRow.appendChild(show);
+		showRow.appendChild(el('span', '', t('DoliTalkInboxShow')));
+		side.appendChild(showRow);
+		const countRow = el('label', 'dolitalk-setrow');
+		const count = el('input');
+		count.type = 'checkbox';
+		count.checked = !!p.count;
+		count.disabled = !p.on;
+		countRow.appendChild(count);
+		countRow.appendChild(el('span', '', t('DoliTalkInboxCount')));
+		side.appendChild(countRow);
+		side.appendChild(el('p', 'dolitalk-sethelp opacitymedium', t('DoliTalkInboxHelp')));
+		show.addEventListener('change', () => {
+			count.disabled = !show.checked;
+			saveInbox({ on: show.checked ? 1 : 0 });
+			// Inside Inbox: its space goes away at once (turned on again from a page of Dolibarr)
+			if (EMBED && !show.checked) {
+				Dolibarr.tools.inbox.unregisterSpace('dolitalk');
+			}
+		});
+		count.addEventListener('change', () => {
+			saveInbox({ count: count.checked ? 1 : 0 });
+			renderCounts();
+		});
+	}
+
 	// ---------- Installable application (lot T6a) ----------
 
 	/** Install offered by the browser (Chrome, Edge, Android) on the application page */
@@ -6601,6 +6804,9 @@
 		}
 		const box = ui.headsBox;
 		box.textContent = '';
+		if (EMBED) {
+			placeHeadsDock();
+		}
 		// Most recent first; conversations muted or no longer listed have no head
 		const list = heads().filter(h => {
 			const c = summaryEntry(h.c);
@@ -6777,7 +6983,9 @@
 		bindMenu();
 		bindPanelMove();
 		bindResize();
-		bindPeek();
+		if (!EMBED) {
+			bindPeek();
+		}
 		applyPlace();
 		renderMe();
 		// Bubbles of other modules may come later or move: placed again then
@@ -6802,6 +7010,9 @@
 		scheduleCard();
 		if (APP) {
 			startApp();
+		}
+		if (EMBED) {
+			startEmbed();
 		}
 		// Opened from the list « Conversations » (thread of a card): the panel opens on it
 		if (S.card && window.location.hash === '#dolitalk') {

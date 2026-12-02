@@ -78,6 +78,16 @@ DoliTalk also opens as an **application**: a window of its own, without the menu
 - **Notifications even with DoliTalk closed** (with the module Real time 1.2 or later): settings, section Notifications, « Notify me on this device, even with DoliTalk closed », one device at a time (computer, phone). Your choice: who wrote and the start of the text (default), who wrote only, or « New message » only. One notification per conversation, replaced by the next one, closed when you read the conversation; a click opens the conversation. Nothing while busy or on leave, nor while you use Dolibarr. The notification passes, encrypted, through the service of your browser (Google, Apple or Mozilla). Button « Send a test ».
 - Limits: no icon near the clock; the browser must run (even without a window); on an iPhone, only from the application added to the home screen.
 
+## In Inbox
+
+With the module **Inbox**, DoliTalk has its place in the rail on the left of Inbox, just above the switch of the theme: a click opens it on the whole page (conversations on the left, the conversation on the right), in the colours of Inbox, without the bubble.
+
+- The number of unread messages shows on the icon (setting: a dot instead).
+- Who writes to you shows in the rail, above the icon (3 portraits at most), with the start of the message beside it; a click opens the conversation.
+- Right click (or long press) on the icon: Do not disturb, Change my status, Mute the sounds, Settings, **Remove DoliTalk from Inbox**.
+- Removed, DoliTalk leaves Inbox for you only; your conversations stay in the bubble of the other pages. To bring it back: settings of DoliTalk, section **Inbox**, « Show DoliTalk in Inbox ».
+- While you are in the mail, DoliTalk behaves as the closed bubble: the messages stay unread and the sounds play.
+
 ## Status and presence
 
 A coloured dot on the portraits shows whether a colleague is there: **online** (green), **away** (orange, after 10 minutes without activity), **busy** (red), **on leave** (purple, from an approved leave of the module Leave), **offline** (grey ring). Your own status is on the bubble.

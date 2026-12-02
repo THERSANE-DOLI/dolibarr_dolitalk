@@ -103,6 +103,39 @@ class ActionsDoliTalk
 	}
 
 	/**
+	 * DoliTalk in the application of the module Inbox (its own page, without the theme of Dolibarr): a space beside the
+	 * mail, with its icon above the switch of the theme. Only with the messaging, and when the user did not take it away
+	 * (TALK_INBOX).
+	 *
+	 * @param array<string,mixed> $parameters Hook parameters
+	 * @param CommonObject|null   $object     Object
+	 * @param string              $action     Action
+	 * @param HookManager         $hookmanager Hook manager
+	 * @return int                            0
+	 */
+	public function addInboxHtmlHeader($parameters, &$object, &$action, $hookmanager)
+	{
+		global $user;
+
+		static $done = false;
+		if ($done || !DoliTalkAccess::can($user, 'messaging')) {
+			return 0;
+		}
+		require_once __DIR__.'/dolitalkprefs.class.php';
+		$prefs = DoliTalkPrefs::read($user);
+		if (empty($prefs['inbox']['on'])) {
+			return 0;
+		}
+		$done = true;
+		// The page of Inbox does not load the theme of Dolibarr: its icons (Font Awesome) are brought here
+		$fa = '/theme/common/fontawesome-5/css/all.min.css';
+		$this->resprints = (is_file(DOL_DOCUMENT_ROOT.$fa) ? '<link rel="stylesheet" type="text/css" href="'.DOL_URL_ROOT.$fa.'?v='.urlencode(DOL_VERSION).'">'."\n" : '')
+			.self::clientScripts($this->db, $user, true, DoliTalkAccess::can($user, 'threads'), array('talk.embed' => 'inbox'));
+
+		return 0;
+	}
+
+	/**
 	 * Context variables and script of the bubble, for a page of Dolibarr (hook) or the application page (app.php)
 	 *
 	 * @param DoliDB              $db        Database handler
@@ -148,6 +181,9 @@ class ActionsDoliTalk
 			'talk.prefs.panel' => $prefs['panel'] ? json_encode($prefs['panel']) : '',
 			'talk.prefs.preview' => json_encode($prefs['preview']),
 			'talk.prefs.emoji' => json_encode($prefs['emoji']),
+			// DoliTalk in the application of Inbox (0.18.0): its settings only when that module is there
+			'talk.prefs.inbox' => json_encode($prefs['inbox']),
+			'talk.inboxAvailable' => isModEnabled('inbox') ? 1 : 0,
 			// Emojis of the picker, read when it opens the first time
 			'talk.emojiData' => dol_buildpath('/dolitalk/js/dolitalk-emoji.json', 1).'?v='.((int) @filemtime(dol_buildpath('/dolitalk/js/dolitalk-emoji.json', 0))),
 			'talk.presence' => DoliTalkPresence::shown() ? 1 : 0,

@@ -417,3 +417,15 @@ DoliTalkEmojiUnavailable = Die Emojis konnten nicht geladen werden
 DoliTalkEmojiUndo = %s in ein Emoji umgewandelt: Rücktaste macht es rückgängig
 DoliTalkEmojiSmileysOn = Getippte Smileys in Emojis umwandeln
 DoliTalkEmojiSmileysHelp = :-) wird nach einem Leerzeichen zu 🙂. Die Rücktaste direkt danach stellt den Text wieder her. « : » gefolgt von einem Wort (:danke) schlägt passende Emojis vor.
+
+# DoliTalk in the application of Inbox (0.18.0)
+DoliTalkInbox = Inbox
+DoliTalkInboxShow = DoliTalk in Inbox anzeigen
+DoliTalkInboxCount = Anzahl ungelesener Nachrichten am Symbol (sonst ein Punkt)
+DoliTalkInboxHelp = Ein Symbol in der Leiste von Inbox, über dem Design-Umschalter: Die Unterhaltungen öffnen sich in Inbox, ohne die Blase.
+DoliTalkInboxRemove = DoliTalk aus Inbox entfernen...
+DoliTalkInboxRemoveTitle = DoliTalk aus Inbox entfernen?
+DoliTalkInboxRemoveText = Das Symbol verschwindet aus der Leiste von Inbox, nur für Sie. Ihre Unterhaltungen bleiben in DoliTalk, auf den anderen Seiten von Dolibarr. Zum Zurückholen: Einstellungen von DoliTalk > DoliTalk in Inbox anzeigen.
+DoliTalkInboxRemoveConfirm = Entfernen
+DoliTalkSoundsMute = Töne ausschalten
+DoliTalkSoundsUnmute = Töne wieder einschalten

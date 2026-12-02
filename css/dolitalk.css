@@ -2379,6 +2379,139 @@ html.dolitalk-apphtml, html.dolitalk-apphtml body {
 .dolitalk-app .dolitalk-compose {
 	padding-bottom: max(env(safe-area-inset-bottom), 8px);
 }
+/* ---------- In the application of the module Inbox (0.18.0): a space of its own, the colours of Inbox ---------- */
+
+/* Variables of Inbox (its public API): the space follows its light, dark and high contrast themes and its accent */
+html.dolitalk-embedhtml .dolitalk-root, html.dolitalk-embedhtml .dolitalk-menu, html.dolitalk-embedhtml dialog.dolitalk-dialog,
+html.dolitalk-embedhtml dialog.dolitalk-viewer {
+	--dolitalk-accent: var(--ibx-accent);
+	--dolitalk-bg: var(--ibx-bg);
+	--dolitalk-text: var(--ibx-text);
+	--dolitalk-line: var(--ibx-border);
+	--dolitalk-soft: var(--ibx-bg-hover);
+	--colortextbackhmenu: var(--ibx-on-accent);
+	--colortextlink: var(--ibx-accent);
+	--colortext: var(--ibx-text);
+	--colorbackbody: var(--ibx-bg);
+	font-family: var(--ibx-font);
+	color: var(--ibx-text);
+}
+/* Built before its space is shown: kept out of the page until then */
+body > .dolitalk-root.dolitalk-embed {
+	display: none;
+}
+.dolitalk-root.dolitalk-embed {
+	position: relative;
+	left: auto;
+	right: auto;
+	top: auto;
+	bottom: auto;
+	z-index: auto;
+	width: 100%;
+	height: 100%;
+	font-size: var(--ibx-fs-body, 0.875rem);
+}
+.dolitalk-embed .dolitalk-panel {
+	position: absolute !important;
+	inset: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none !important;
+	max-height: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	transform: none !important;
+}
+.dolitalk-embed .dolitalk-button, .dolitalk-embed .dolitalk-heads, .dolitalk-embed .dolitalk-closebtn, .dolitalk-embed .dolitalk-widebtn,
+.dolitalk-embed .dolitalk-grip, .dolitalk-embed .dolitalk-movehelp {
+	display: none !important;
+}
+/* Header as the panes of Inbox: its pane colour and a line, not the bar of the menu of Dolibarr */
+.dolitalk-embed .dolitalk-head {
+	cursor: default;
+	border-radius: 0;
+	min-height: 3rem;
+	background: var(--ibx-bg-pane);
+	color: var(--ibx-text);
+	border-bottom: 1px solid var(--ibx-border);
+}
+.dolitalk-embed .dolitalk-hbtn:hover {
+	background: var(--ibx-bg-hover);
+}
+.dolitalk-embed .dolitalk-side {
+	background: var(--ibx-bg-pane);
+}
+/* Heads in the rail of Inbox, above the icon of DoliTalk (placed by the script): 32 px, one above the other without
+   overlap; the name and the preview start at the right edge of the rail */
+.dolitalk-root.dolitalk-headsdock {
+	position: fixed;
+	top: auto;
+	right: auto;
+	width: 32px;
+	height: 0;
+	z-index: 80;
+}
+.dolitalk-root.dolitalk-headsdock[hidden] {
+	display: none;
+}
+.dolitalk-headsdock .dolitalk-heads, .dolitalk-headsdock .dolitalk-heads:hover, .dolitalk-headsdock .dolitalk-heads:focus-within {
+	left: 0;
+	bottom: 0;
+	width: 32px;
+	height: calc(var(--n, 1) * 40px);
+}
+.dolitalk-headsdock .dolitalk-headb, .dolitalk-headsdock .dolitalk-heads:hover .dolitalk-headb, .dolitalk-headsdock .dolitalk-heads:focus-within .dolitalk-headb {
+	bottom: calc(var(--i, 0) * 40px);
+	width: 32px;
+	height: 32px;
+	box-shadow: none;
+}
+.dolitalk-headsdock .dolitalk-headb .dolitalk-photo, .dolitalk-headsdock .dolitalk-headb .dolitalk-photo img, .dolitalk-headsdock .dolitalk-headb .dolitalk-photo .dolitalk-avatar {
+	width: 32px;
+	height: 32px;
+	font-size: 0.8em;
+}
+.dolitalk-headsdock .dolitalk-headb:hover, .dolitalk-headsdock .dolitalk-headb:focus-visible {
+	box-shadow: 0 0 0 2px var(--ibx-accent);
+}
+.dolitalk-headsdock .dolitalk-headname {
+	left: 46px;
+}
+.dolitalk-headsdock .dolitalk-preview {
+	left: 46px;
+	bottom: -4px;
+}
+.dolitalk-headsdock .dolitalk-headb .dolitalk-badge {
+	/* Same shape as the badges of the rail of Inbox: a circle for one digit, a pill above, ringed with the rail */
+	position: absolute;
+	top: -4px;
+	right: -6px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: var(--ibx-accent);
+	color: var(--ibx-on-accent);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1;
+	box-shadow: 0 0 0 2px var(--ibx-bg-sunken);
+}
+.dolitalk-headsdock .dolitalk-headmore {
+	font-size: 0.8em;
+}
+
+/* Classes of the theme of Dolibarr, absent from the page of Inbox */
+html.dolitalk-embedhtml .dolitalk-root .opacitymedium, html.dolitalk-embedhtml .dolitalk-dialog .opacitymedium {
+	color: var(--ibx-text-muted);
+	opacity: 1;
+}
+
 /* On a phone, in the browser: how to install it */
 .dolitalk-appbanner {
 	display: flex;

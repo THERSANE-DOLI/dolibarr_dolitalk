@@ -78,6 +78,16 @@ DoliTalk también se abre como **aplicación**: una ventana propia, sin los men�
 - **Notificaciones incluso con DoliTalk cerrado** (con el módulo Tiempo real 1.2 o posterior): ajustes, sección Notificaciones, « Avisarme en este dispositivo, incluso con DoliTalk cerrado », dispositivo por dispositivo (ordenador, teléfono). A elegir: quién escribe y el principio del texto (por defecto), solo quién escribe, o solo « Nuevo mensaje ». Una notificación por conversación, sustituida por la siguiente, cerrada al leer la conversación; un clic abre la conversación. Nada con el estado Ocupado o De vacaciones, ni mientras usa Dolibarr. La notificación pasa, cifrada, por el servicio de su navegador (Google, Apple o Mozilla). Botón « Enviar una prueba ».
 - Límites: ningún icono junto al reloj; el navegador debe estar en marcha (incluso sin ventana); en iPhone, solo desde la aplicación añadida a la pantalla de inicio.
 
+## En Inbox
+
+Con el módulo **Inbox**, DoliTalk tiene su sitio en la barra de la izquierda de Inbox, justo encima del cambio de tema: un clic lo abre en toda la página (conversaciones a la izquierda, la conversación a la derecha), con los colores de Inbox, sin la burbuja.
+
+- El número de mensajes no leídos aparece en el icono (ajuste: un punto en su lugar).
+- Quien le escribe aparece en la barra, encima del icono (3 retratos como máximo), con el inicio del mensaje al lado; un clic abre la conversación.
+- Clic derecho (o pulsación larga) en el icono: No molestar, Cambiar mi estado, Silenciar los sonidos, Ajustes, **Quitar DoliTalk de Inbox**.
+- Quitado, DoliTalk sale de Inbox solo para usted; sus conversaciones siguen en la burbuja de las demás páginas. Para volver a ponerlo: ajustes de DoliTalk, sección **Inbox**, « Mostrar DoliTalk en Inbox ».
+- Mientras está en el correo, DoliTalk se comporta como la burbuja cerrada: los mensajes siguen sin leer y los sonidos suenan.
+
 ## Estado y presencia
 
 Un punto de color en los retratos muestra si un compañero está: **en línea** (verde), **ausente** (naranja, tras 10 minutos sin actividad), **ocupado** (rojo), **de vacaciones** (violeta, según unas vacaciones aprobadas del módulo Vacaciones), **desconectado** (anillo gris). Su propio estado está en la burbuja.

@@ -417,3 +417,15 @@ DoliTalkEmojiUnavailable = Les emojis n'ont pas pu être chargés
 DoliTalkEmojiUndo = %s converti en emoji : Retour arrière pour annuler
 DoliTalkEmojiSmileysOn = Convertir les smileys tapés en emojis
 DoliTalkEmojiSmileysHelp = :-) devient 🙂 après un espace. Retour arrière juste après remet le texte. Taper « : » puis un mot (:merci) propose les emojis correspondants.
+
+# DoliTalk in the application of Inbox (0.18.0)
+DoliTalkInbox = Inbox
+DoliTalkInboxShow = Afficher DoliTalk dans Inbox
+DoliTalkInboxCount = Nombre de messages non lus sur l'icône (sinon un point)
+DoliTalkInboxHelp = Une icône dans le rail d'Inbox, au-dessus du changement de thème : les discussions s'ouvrent dans Inbox, sans la bulle.
+DoliTalkInboxRemove = Retirer DoliTalk d'Inbox...
+DoliTalkInboxRemoveTitle = Retirer DoliTalk d'Inbox ?
+DoliTalkInboxRemoveText = L'icône quitte le rail d'Inbox, pour vous seulement. Vos discussions restent dans DoliTalk, sur les autres pages de Dolibarr. Pour la remettre : réglages de DoliTalk > Afficher DoliTalk dans Inbox.
+DoliTalkInboxRemoveConfirm = Retirer
+DoliTalkSoundsMute = Couper les sons
+DoliTalkSoundsUnmute = Remettre les sons

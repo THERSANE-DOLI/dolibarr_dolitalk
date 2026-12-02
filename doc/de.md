@@ -78,6 +78,16 @@ DoliTalk öffnet sich auch als **Anwendung**: ein eigenes Fenster ohne die Menü
 - **Benachrichtigungen auch bei geschlossenem DoliTalk** (mit dem Modul Echtzeit 1.2 oder neuer): Einstellungen, Abschnitt Benachrichtigungen, « Auf diesem Gerät benachrichtigen, auch wenn DoliTalk geschlossen ist », Gerät für Gerät (Computer, Telefon). Zur Wahl: wer schreibt und der Anfang des Textes (Standard), nur wer schreibt, oder nur « Neue Nachricht ». Eine Benachrichtigung pro Unterhaltung, durch die nächste ersetzt, geschlossen beim Lesen; ein Klick öffnet die Unterhaltung. Nichts mit dem Status Beschäftigt oder Im Urlaub, oder solange Sie Dolibarr nutzen. Die Benachrichtigung läuft verschlüsselt über den Dienst Ihres Browsers (Google, Apple oder Mozilla). Schaltfläche « Test senden ».
 - Grenzen: kein Symbol neben der Uhr; der Browser muss laufen (auch ohne Fenster); auf dem iPhone nur aus der zum Home-Bildschirm hinzugefügten Anwendung.
 
+## In Inbox
+
+Mit dem Modul **Inbox** hat DoliTalk seinen Platz in der linken Leiste von Inbox, direkt über dem Design-Umschalter: Ein Klick öffnet es über die ganze Seite (Unterhaltungen links, die Unterhaltung rechts), in den Farben von Inbox, ohne die Blase.
+
+- Die Anzahl ungelesener Nachrichten erscheint am Symbol (Einstellung: stattdessen ein Punkt).
+- Wer Ihnen schreibt, erscheint in der Leiste über dem Symbol (höchstens 3 Porträts), mit dem Anfang der Nachricht daneben; ein Klick öffnet die Unterhaltung.
+- Rechtsklick (oder langes Drücken) auf das Symbol: Nicht stören, Meinen Status ändern, Töne ausschalten, Einstellungen, **DoliTalk aus Inbox entfernen**.
+- Entfernt verschwindet DoliTalk nur für Sie aus Inbox; Ihre Unterhaltungen bleiben in der Blase der anderen Seiten. Zum Zurückholen: Einstellungen von DoliTalk, Abschnitt **Inbox**, « DoliTalk in Inbox anzeigen ».
+- Solange Sie in der Post sind, verhält sich DoliTalk wie die geschlossene Blase: Die Nachrichten bleiben ungelesen und die Töne spielen.
+
 ## Status und Anwesenheit
 
 Ein farbiger Punkt auf den Porträts zeigt, ob ein Kollege da ist: **online** (grün), **abwesend** (orange, nach 10 Minuten ohne Aktivität), **beschäftigt** (rot), **im Urlaub** (violett, aus einem genehmigten Urlaub des Moduls Urlaub), **offline** (grauer Ring). Ihr eigener Status steht auf der Blase.
