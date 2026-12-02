@@ -933,6 +933,15 @@
 	white-space: nowrap;
 	font-size: 0.9em;
 }
+/* Draft of the row (0.24.0): « Draft : » in the colour of the theme, the text in italics */
+.dolitalk-rowdraft {
+	font-style: italic;
+}
+.dolitalk-draftlabel {
+	font-style: normal;
+	font-weight: bold;
+	color: var(--dolitalk-accent);
+}
 
 /* ---------- Settings of the user ---------- */
 

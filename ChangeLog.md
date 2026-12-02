@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.24
+
+- NEW : a message begun and not sent is kept as a draft of its conversation - 0.24.0
+  - back when the conversation is opened again, after closing the panel or on another page; the message answered too
+  - « Draft : » and its start in the list of the conversations; gone once sent or emptied, or after 30 days
+
 ## 0.23
 
 - NEW : the thread of the card has its own head above the bubble when it has messages - 0.23.0

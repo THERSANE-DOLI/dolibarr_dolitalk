@@ -154,6 +154,7 @@ DoliTalkArchived = Archived
 DoliTalkOldTalks = Archived groups and groups left (%s)
 DoliTalkGroupLeftShort = You left this group
 DoliTalkGroupNoMessage = No message yet
+DoliTalkDraft = Draft
 DoliTalkGroupArchivedNote = This group is archived: its messages can be read, nobody can write in it any more.
 DoliTalkIntroGroup = Group %s: what you write here is read by all its members.
 DoliTalkFirstGroupMessage = The group %s is ready. Write the first message to its members.

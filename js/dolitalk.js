@@ -124,7 +124,7 @@
 		search: '',
 		realtime: false,
 		stopped: false,
-		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0, find: 0 },
+		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0, find: 0, draft: 0 },
 		// Search in the open conversation (0.20.0): {conv, q, hits, i, busy}, null when closed
 		find: null,
 		// Files of the open conversation from the server (details, 0.21.0): {cid, sig, total, list, more, loading}
@@ -357,6 +357,113 @@
 	}
 	function summaryEntry(id) {
 		return S.summary.find(c => c.id === id) || null;
+	}
+
+	// ---------- Drafts (0.24.0) ----------
+
+	/**
+	 * What is being typed and not sent, one per conversation, kept in the browser: it comes back when the conversation
+	 * is opened again, on this page or another one, in this tab or another one. Text (mentions as « @{id} ») and the
+	 * message answered; never the files chosen (a browser cannot keep them). Gone once sent, emptied or 30 days old.
+	 */
+	const DRAFT_DAYS = 30;
+	const draftStore = store + '-drafts';
+	/** Key of a conversation: a colleague before and after its first message, a card before its first message too */
+	function draftKey(conv) {
+		if (conv.kind === 'direct' && conv.with) {
+			return 'w' + conv.with;
+		}
+		if (conv.kind === 'object') {
+			return 'o' + conv.element + '-' + conv.objectId;
+		}
+		return conv.id ? 'c' + conv.id : '';
+	}
+	function draftsRead() {
+		let all = {};
+		try {
+			all = JSON.parse(local(draftStore, '{}')) || {};
+		} catch (e) {
+			all = {};
+		}
+		const limit = Date.now() / 1000 - DRAFT_DAYS * 86400;
+		Object.keys(all).forEach(k => {
+			if (!all[k] || typeof all[k].t !== 'string' || !(all[k].at > limit)) {
+				delete all[k];
+			}
+		});
+		return all;
+	}
+	function draftsWrite(all) {
+		if (Object.keys(all).length) {
+			local(draftStore, '{}', JSON.stringify(all));
+		} else {
+			try {
+				localStorage.removeItem(draftStore);
+			} catch (e) {
+				// no storage: nothing kept
+			}
+		}
+	}
+	/** Draft of a row of the list « Conversations » (a thread of a card is found by its conversation) */
+	function draftOfEntry(c) {
+		const all = draftsRead();
+		if (c.type === 'direct' && c.with && all['w' + c.with]) {
+			return all['w' + c.with];
+		}
+		return all['c' + c.id] || Object.values(all).find(d => d.c && d.c === c.id) || null;
+	}
+	/** Keep (or forget, when empty) what the field holds for this conversation */
+	function draftSave(conv, value) {
+		const key = conv ? draftKey(conv) : '';
+		if (!key) {
+			return;
+		}
+		const all = draftsRead();
+		const before = all[key] ? all[key].t + '|' + (all[key].r || 0) : '';
+		const text = String(value || '');
+		if (!text.trim()) {
+			delete all[key];
+		} else {
+			all[key] = { t: mentions.encode(text), r: conv.replyTo || 0, c: conv.id || 0, at: Math.floor(Date.now() / 1000) };
+		}
+		draftsWrite(all);
+		// The row of the list changes only when a draft starts or ends
+		if (!before !== !all[key]) {
+			renderTalks();
+		}
+	}
+	function draftClear(conv) {
+		clearTimeout(S.timers.draft);
+		S.draftConv = null;
+		draftSave(conv, '');
+	}
+	/** Typing: kept a short while after the last key */
+	function draftTyped() {
+		S.draftConv = S.conv;
+		clearTimeout(S.timers.draft);
+		S.timers.draft = setTimeout(draftFlush, 400);
+	}
+	/** Keep at once what is waiting (panel closed, conversation changed, page left) */
+	function draftFlush() {
+		clearTimeout(S.timers.draft);
+		const conv = S.draftConv;
+		S.draftConv = null;
+		if (conv && ui && conv === S.conv) {
+			draftSave(conv, ui.input.value);
+		}
+	}
+	/** The field of a conversation opened: its draft, else empty */
+	function draftRestore(conv) {
+		const d = draftsRead()[draftKey(conv)] || null;
+		ui.input.value = d ? mentions.decode(d.t) : '';
+		if (d && d.r && !conv.replyTo) {
+			conv.replyTo = d.r;
+		}
+		grow(ui.input);
+		if (d) {
+			const end = ui.input.value.length;
+			ui.input.setSelectionRange(end, end);
+		}
 	}
 	function take(conv, r) {
 		if (r.conversation) {
@@ -2879,6 +2986,7 @@
 				if (S.conv && S.conv.replyTo) {
 					S.conv.replyTo = 0;
 					renderReplyBar();
+					draftTyped();
 					return;
 				}
 				toggle(false);
@@ -2887,6 +2995,7 @@
 		input.addEventListener('input', () => {
 			grow(input);
 			sendTyping();
+			draftTyped();
 		});
 		panel.addEventListener('keyup', (e) => {
 			if (e.key === 'Escape' && S.escShort && e.target !== input && !e.target.closest('.dolitalk-change')) {
@@ -3052,6 +3161,7 @@
 		// Narrow panel: the list replaces the conversation; wide: both stay (not the thread of the card, which is
 		// only shown on its tab)
 		if (!S.wide || S.conv === S.card) {
+			draftFlush();
 			S.conv = null;
 		}
 		renderSide();
@@ -3319,7 +3429,14 @@
 		top.appendChild(el('span', 'dolitalk-rowname', c.type !== 'direct' ? c.label : who.name));
 		top.appendChild(el('span', 'dolitalk-rowtime opacitymedium', short(c.last.at)));
 		const preview = el('span', 'dolitalk-rowtext opacitymedium');
-		if (c.left) {
+		const draft = !c.left && !c.gone && !c.archived ? draftOfEntry(c) : null;
+		if (draft) {
+			// What he began to write, before the last message (as WhatsApp)
+			preview.classList.remove('opacitymedium');
+			preview.classList.add('dolitalk-rowdraft');
+			preview.appendChild(el('span', 'dolitalk-draftlabel', t('DoliTalkDraft') + ' : '));
+			preview.appendChild(document.createTextNode(plainText(draft.t).replace(/\s+/g, ' ')));
+		} else if (c.left) {
 			preview.textContent = t('DoliTalkGroupLeftShort');
 		} else if (!c.last.id) {
 			preview.textContent = t('DoliTalkGroupNoMessage');
@@ -4490,6 +4607,9 @@
 			return;
 		}
 		S.open = open === undefined ? !S.open : !!open;
+		if (!S.open) {
+			draftFlush();
+		}
 		closeMenu();
 		if (S.open) {
 			ui.panel.hidden = false;
@@ -4521,6 +4641,7 @@
 		}
 	}
 	function showList() {
+		draftFlush();
 		S.conv = null;
 		hideTyping();
 		if (S.tab === 'card') {
@@ -4556,6 +4677,7 @@
 		if (S.find && S.find.conv !== conv) {
 			closeFind(true);
 		}
+		draftFlush();
 		S.conv = conv;
 		hideTyping();
 		if (S.wide) {
@@ -4563,8 +4685,7 @@
 		}
 		layout();
 		renderMessages('force');
-		ui.input.value = '';
-		grow(ui.input);
+		draftRestore(conv);
 		if (conv.id) {
 			removeHead(conv.id);
 		}
@@ -4579,6 +4700,10 @@
 		}
 		if (S.conv !== conv) {
 			return;
+		}
+		if (conv.replyTo && !conv.messages.has(conv.replyTo)) {
+			// The message answered by a draft is no longer there to be shown: never a hidden answer
+			conv.replyTo = 0;
 		}
 		renderMessages('force');
 		renderHeader();
@@ -4804,6 +4929,8 @@
 		}
 		ui.send.disabled = true;
 		ui.tray.classList.toggle('dolitalk-sending', files.length > 0);
+		// Kept as it is until the server took it: a failure leaves the draft
+		draftFlush();
 		try {
 			const params = Object.assign(target(conv), { text });
 			if (conv.replyTo) {
@@ -4812,6 +4939,7 @@
 			const r = files.length ? await callForm('post', params, files) : await call('post', params, true);
 			conv.pending = [];
 			renderTray();
+			draftClear(conv);
 			ui.input.value = '';
 			mentions.reset();
 			emojis.reset();
@@ -5003,6 +5131,7 @@
 	function startReply(conv, id) {
 		conv.replyTo = id;
 		renderReplyBar();
+		draftTyped();
 		ui.input.focus();
 	}
 	/** Above the field: the message answered, with a cross to give up */
@@ -5023,6 +5152,7 @@
 		x.addEventListener('click', () => {
 			conv.replyTo = 0;
 			renderReplyBar();
+			draftTyped();
 			ui.input.focus();
 		});
 		bar.appendChild(x);
@@ -7598,6 +7728,28 @@
 			toggle(true).then(() => selectTab('card'));
 		});
 		mentions = mentionPicker(ui.input);
+		// Drafts: kept when the page is left, the list told when another tab changes one
+		window.addEventListener('pagehide', draftFlush);
+		window.addEventListener('storage', (e) => {
+			if (e.key !== draftStore) {
+				return;
+			}
+			renderTalks();
+			// Never over what is being typed here
+			if (S.conv && !ui.input.value.trim() && document.activeElement !== ui.input) {
+				draftRestore(S.conv);
+				renderReplyBar();
+			}
+		});
+		// Drafts too old forgotten (written only when one goes: no event for the other tabs at each page)
+		try {
+			const kept = draftsRead();
+			if (Object.keys(kept).length !== Object.keys(JSON.parse(local(draftStore, '{}')) || {}).length) {
+				draftsWrite(kept);
+			}
+		} catch (e) {
+			draftsWrite({});
+		}
 		emojis = emojiField(ui.input, ui.emojiBtn);
 		bindMove();
 		bindTabSlide();
