@@ -34,6 +34,10 @@ Die Größe des Fensters lässt sich an seinen Rändern ändern: breit genug, ze
 
 **Suchen**: das Feld oben in Unterhaltungen durchsucht Ihre Direktnachrichten, Ihre Gruppen und die Kartenverläufe, denen Sie folgen (mindestens zwei Buchstaben, ein Name findet auch seine Erwähnungen). Ein Klick öffnet die Unterhaltung bei der gefundenen Nachricht.
 
+## In einer Unterhaltung suchen
+
+Die Lupe in der Kopfzeile einer Unterhaltung sucht nur in dieser: « 3 / 12 », Enter für die ältere, Umschalt+Enter für die neuere, Escape zum Schließen. Die gefundenen Wörter werden hervorgehoben; auf einem breiten Bildschirm listet die Spalte Details die Ergebnisse. Dateien werden über ihren Namen gefunden, hier wie in der Suche über alle Unterhaltungen.
+
 ## Gruppen
 
 Mit dem Recht **Gruppen erstellen** legt die Schaltfläche **Neue Gruppe** im Reiter Unterhaltungen eine Unterhaltung mit mehreren Personen an: Geben Sie ihr einen Namen, dann

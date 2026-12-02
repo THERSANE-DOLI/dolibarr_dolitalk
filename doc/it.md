@@ -34,6 +34,10 @@ Il pannello si ridimensiona dai bordi: abbastanza largo, mostra l'elenco a sinis
 
 **Cercare**: il campo in alto in Conversazioni cerca nei messaggi diretti, nei gruppi e nei fili delle schede che segue (almeno due lettere, un nome trova anche le sue menzioni). Un clic apre la conversazione sul messaggio trovato.
 
+## Cercare in una conversazione
+
+La lente dell'intestazione di una conversazione cerca solo in questa: « 3 / 12 », Invio per la più vecchia, Maiusc+Invio per la più recente, Esc per chiudere. Le parole trovate sono evidenziate; su schermo largo, la colonna Dettagli elenca i risultati. I file si trovano dal loro nome, qui come nella ricerca in tutte le conversazioni.
+
 ## Gruppi
 
 Con il permesso **Creare gruppi**, il pulsante **Nuovo gruppo** della scheda Conversazioni crea una conversazione a più persone: le dia un nome, poi

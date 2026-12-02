@@ -122,7 +122,9 @@
 		search: '',
 		realtime: false,
 		stopped: false,
-		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0 },
+		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0, find: 0 },
+		// Search in the open conversation (0.20.0): {conv, q, hits, i, busy}, null when closed
+		find: null,
 		typingSent: 0,
 		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}), emoji: Object.assign({ smileys: 1, recent: [] }, ctxJson('prefs.emoji') || {}), inbox: Object.assign({ on: 1, count: 1 }, ctxJson('prefs.inbox') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
@@ -2567,12 +2569,16 @@
 		callAudio.addEventListener('click', () => startCall(false));
 		callVideo.addEventListener('click', () => startCall(true));
 		// Details of the conversation (third column), shown or not by the user when there is room for it
+		// Search in the conversation (0.20.0)
+		const findBtn = iconButton('dolitalk-hbtn dolitalk-findbtn', 'fa-search', t('DoliTalkFind'));
+		findBtn.hidden = true;
+		findBtn.setAttribute('aria-pressed', 'false');
 		const infoBtn = iconButton('dolitalk-hbtn dolitalk-infobtn', 'fa-info-circle', t('DoliTalkDetails'));
 		infoBtn.hidden = true;
 		const settings = iconButton('dolitalk-hbtn', 'fa-cog', t('DoliTalkSettings'));
 		const wide = iconButton('dolitalk-hbtn dolitalk-widebtn', 'fa-expand-alt', t('DoliTalkWide'));
 		const close = iconButton('dolitalk-hbtn dolitalk-closebtn', 'fa-times', t('DoliTalkClose'));
-		[back, headAvatar, titleBox, statusBtn, callAudio, callVideo, members, mute, infoBtn, settings, wide, close].forEach(n => head.appendChild(n));
+		[back, headAvatar, titleBox, statusBtn, callAudio, callVideo, members, mute, findBtn, infoBtn, settings, wide, close].forEach(n => head.appendChild(n));
 		// The open panel is moved by its header (§5.7)
 		head.tabIndex = 0;
 		head.setAttribute('aria-roledescription', t('DoliTalkPanelHeader'));
@@ -2635,7 +2641,22 @@
 		// Narrow panel on a card: « Linked threads (n) », or the way back to the thread of the card
 		const relatedBar = el('div', 'dolitalk-relatedbar');
 		relatedBar.hidden = true;
+		// Bar of the search in the conversation: field, « 3 / 12 », older, newer, close
+		const find = el('div', 'dolitalk-find');
+		find.hidden = true;
+		find.setAttribute('role', 'search');
+		const findInput = el('input', 'dolitalk-findinput');
+		findInput.type = 'search';
+		findInput.placeholder = t('DoliTalkFindPlaceholder');
+		findInput.setAttribute('aria-label', t('DoliTalkFindPlaceholder'));
+		const findCount = el('span', 'dolitalk-findcount opacitymedium');
+		findCount.setAttribute('aria-live', 'polite');
+		const findOlder = iconButton('dolitalk-findnav', 'fa-chevron-up', t('DoliTalkFindOlder'));
+		const findNewer = iconButton('dolitalk-findnav', 'fa-chevron-down', t('DoliTalkFindNewer'));
+		const findClose = iconButton('dolitalk-findnav', 'fa-times', t('DoliTalkFindClose'));
+		[findInput, findCount, findOlder, findNewer, findClose].forEach(n => find.appendChild(n));
 		view.appendChild(relatedBar);
+		view.appendChild(find);
 		view.appendChild(list);
 		view.appendChild(typing);
 		view.appendChild(gone);
@@ -2759,6 +2780,25 @@
 			}
 		});
 		settings.addEventListener('click', () => selectTab(S.tab === 'settings' ? S.listTab : 'settings'));
+		findBtn.addEventListener('click', () => (S.find ? closeFind() : openFind()));
+		findInput.addEventListener('input', () => {
+			clearTimeout(S.timers.find);
+			S.timers.find = setTimeout(runFind, 300);
+		});
+		// Enter: the next older one, Shift+Enter: the newer one, Escape: closed (the bubble keeps its own Escape)
+		findInput.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				stepFind(e.shiftKey ? -1 : 1);
+			} else if (e.key === 'Escape') {
+				e.preventDefault();
+				e.stopPropagation();
+				closeFind();
+			}
+		});
+		findOlder.addEventListener('click', () => stepFind(1));
+		findNewer.addEventListener('click', () => stepFind(-1));
+		findClose.addEventListener('click', () => closeFind());
 		infoBtn.addEventListener('click', () => {
 			S.infoOff = !S.infoOff;
 			local(store + '-info-off', '0', S.infoOff ? '1' : '0');
@@ -2866,7 +2906,7 @@
 			}
 		});
 
-		return { headAvatar, pick, info, infoBtn, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
+		return { headAvatar, pick, info, infoBtn, find, findBtn, findInput, findCount, findOlder, findNewer, grips, root, button, badge, meDot, headsBox, panel, head, back, title, subtitle, statusBtn, members, mute, wide, callAudio, callVideo, relatedBar, tabs, body, side, view, list, typing, gone, notice, replyBar, tray, form, field, input, emojiBtn, send, dialog, dialogText, confirm, corner, moveHelp, menu };
 	}
 	function grow(input) {
 		input.style.height = 'auto';
@@ -3087,7 +3127,9 @@
 			mid.appendChild(top);
 			const txt = el('span', 'dolitalk-hittext');
 			txt.appendChild(document.createTextNode((h.u === me ? t('DoliTalkYou') : person(h.u).name.split(' ')[0]) + ' : '));
-			txt.appendChild(marked(plainText(h.text), S.talkSearch));
+			// Found by the name of a file sent with the message
+			const hitText = h.file && !plainText(h.text).toLowerCase().includes(S.talkSearch.toLowerCase()) ? h.file : plainText(h.text);
+			txt.appendChild(marked(hitText, S.talkSearch));
 			mid.appendChild(txt);
 			b.appendChild(mid);
 			box.appendChild(b);
@@ -3502,6 +3544,7 @@
 			}
 		}
 		ui.statusBtn.hidden = inConv;
+		ui.findBtn.hidden = !(can.messaging && inConv && conv.id > 0);
 		scheduleInfo();
 		ui.members.hidden = !(inConv && conv.kind === 'group' && conv.id > 0);
 		const callable = CALLS && inConv && (conv.kind === 'direct' || conv.kind === 'group') && conv.id > 0 && !conv.archived && !conv.gone;
@@ -3567,6 +3610,190 @@
 		showGrips([v, h, v + h]);
 	}
 
+	// ---------- Search in the open conversation (0.20.0) ----------
+
+	function openFind() {
+		if (!S.conv || !S.conv.id) {
+			return;
+		}
+		S.find = { conv: S.conv, q: '', hits: [], i: -1, busy: false };
+		ui.find.hidden = false;
+		ui.findBtn.setAttribute('aria-pressed', 'true');
+		ui.findInput.value = '';
+		paintFindCount();
+		ui.findInput.focus();
+	}
+	function closeFind(keepFocus) {
+		if (!S.find) {
+			return;
+		}
+		clearTimeout(S.timers.find);
+		S.find = null;
+		ui.find.hidden = true;
+		ui.findBtn.setAttribute('aria-pressed', 'false');
+		paintFind();
+		scheduleInfo();
+		if (!keepFocus) {
+			ui.input.focus();
+		}
+	}
+	async function runFind() {
+		const f = S.find;
+		if (!f) {
+			return;
+		}
+		const q = ui.findInput.value.trim();
+		f.q = q;
+		f.hits = [];
+		f.i = -1;
+		if (q.length < 2) {
+			paintFindCount();
+			paintFind();
+			scheduleInfo();
+			return;
+		}
+		f.busy = true;
+		paintFindCount();
+		try {
+			const r = await call('search', { q, c: f.conv.id });
+			if (S.find !== f || f.q !== q) {
+				return;
+			}
+			Object.assign(S.people, r.people || {});
+			f.hits = r.results || [];
+		} catch (e) {
+			if (S.find === f) {
+				fail(e);
+			}
+		}
+		f.busy = false;
+		if (S.find !== f) {
+			return;
+		}
+		scheduleInfo();
+		if (f.hits.length) {
+			goFind(0);
+		} else {
+			paintFindCount();
+			paintFind();
+		}
+	}
+	/** 1: the next older occurrence, -1: the newer one (round) */
+	function stepFind(dir) {
+		const f = S.find;
+		if (f && f.hits.length) {
+			goFind((f.i + dir + f.hits.length) % f.hits.length);
+		}
+	}
+	/** An occurrence: older messages loaded until it is there (as a result of the search of all), shown in the middle */
+	async function goFind(i) {
+		const f = S.find;
+		const conv = f.conv;
+		f.i = i;
+		paintFindCount();
+		scheduleInfo();
+		const h = f.hits[i];
+		let pages = 0;
+		while (S.find === f && S.conv === conv && !conv.messages.has(h.m) && conv.more && pages < 20) {
+			await loadOlder(conv).catch(() => {});
+			pages++;
+		}
+		if (S.find !== f || S.conv !== conv || f.i !== i) {
+			return;
+		}
+		renderMessages(false);
+		showMessage(h.m);
+	}
+	function paintFindCount() {
+		const f = S.find;
+		if (!f) {
+			return;
+		}
+		ui.findCount.textContent = f.busy ? t('DoliTalkSearching') : (f.q.length < 2 ? '' : (f.hits.length ? (f.i + 1) + ' / ' + f.hits.length : t('DoliTalkFindNone')));
+		ui.findOlder.disabled = !f.hits.length;
+		ui.findNewer.disabled = !f.hits.length;
+	}
+	/**
+	 * Occurrences stressed in the messages drawn: the words by the highlights of CSS (the messages stay as they are),
+	 * the message of the current one framed
+	 */
+	function paintFind() {
+		if (!ui) {
+			return;
+		}
+		ui.list.querySelectorAll('.dolitalk-findhit').forEach(r => r.classList.remove('dolitalk-findhit', 'dolitalk-findcur'));
+		const hl = !!(window.CSS && CSS.highlights && typeof Highlight === 'function');
+		if (hl) {
+			CSS.highlights.delete('dolitalk-find');
+		}
+		const f = S.find;
+		if (!f || f.q.length < 2 || !f.hits.length || S.conv !== f.conv) {
+			return;
+		}
+		const cur = f.hits[f.i] ? f.hits[f.i].m : 0;
+		const ids = new Set(f.hits.map(h => h.m));
+		const needle = f.q.toLowerCase();
+		const ranges = [];
+		ui.list.querySelectorAll('.dolitalk-msg[data-id]').forEach(row => {
+			const id = parseInt(row.getAttribute('data-id'), 10);
+			if (!ids.has(id)) {
+				return;
+			}
+			row.classList.add('dolitalk-findhit');
+			row.classList.toggle('dolitalk-findcur', id === cur);
+			if (!hl) {
+				return;
+			}
+			const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+			let n;
+			while ((n = walker.nextNode())) {
+				const low = n.nodeValue.toLowerCase();
+				let at = 0;
+				let k;
+				while ((k = low.indexOf(needle, at)) >= 0) {
+					const r = new Range();
+					r.setStart(n, k);
+					r.setEnd(n, k + needle.length);
+					ranges.push(r);
+					at = k + needle.length;
+				}
+			}
+		});
+		if (hl && ranges.length) {
+			CSS.highlights.set('dolitalk-find', new Highlight(...ranges));
+		}
+	}
+	/** The occurrences listed at the top of the details (when shown): who, when, the extract; a click goes there */
+	function renderFindHits(box) {
+		const f = S.find;
+		if (!f || f.q.length < 2 || S.conv !== f.conv) {
+			return;
+		}
+		const sec = el('section', 'dolitalk-infosec dolitalk-infofind');
+		sec.appendChild(el('h4', 'dolitalk-infotitle', t('DoliTalkFindResults', f.hits.length)));
+		if (!f.hits.length && !f.busy) {
+			sec.appendChild(el('p', 'dolitalk-infoempty opacitymedium', t('DoliTalkFindNone')));
+		}
+		f.hits.forEach((h, i) => {
+			const b = el('button', 'dolitalk-infohit' + (i === f.i ? ' dolitalk-infohit-cur' : ''));
+			b.type = 'button';
+			if (i === f.i) {
+				b.setAttribute('aria-current', 'true');
+			}
+			const top = el('span', 'dolitalk-infohit-top');
+			top.appendChild(el('span', 'dolitalk-infohit-who', h.u === me ? t('DoliTalkYou') : person(h.u).name));
+			top.appendChild(el('span', 'dolitalk-infohit-at opacitymedium', short(h.at)));
+			b.appendChild(top);
+			const txt = el('span', 'dolitalk-infohit-text');
+			const plain = plainText(h.text);
+			txt.appendChild(marked(h.file && !plain.toLowerCase().includes(f.q.toLowerCase()) ? h.file : plain, f.q));
+			b.appendChild(txt);
+			b.addEventListener('click', () => goFind(i));
+			sec.appendChild(b);
+		});
+		box.appendChild(sec);
+	}
+
 	// ---------- Details of the conversation: third column (0.19.0) ----------
 
 	function scheduleInfo() {
@@ -3618,6 +3845,7 @@
 		if (!conv || box.hidden) {
 			return;
 		}
+		renderFindHits(box);
 		const card = el('div', 'dolitalk-infocard');
 		const acts = el('div', 'dolitalk-infoacts');
 		if (conv.kind === 'direct') {
@@ -4153,6 +4381,9 @@
 		} else if (conv !== S.card && (S.tab === 'card' || isScreen(S.tab))) {
 			S.tab = S.listTab;
 		}
+		if (S.find && S.find.conv !== conv) {
+			closeFind(true);
+		}
 		S.conv = conv;
 		hideTyping();
 		if (S.wide) {
@@ -4352,6 +4583,7 @@
 		} else {
 			list.scrollTop = list.scrollHeight - keepFrom;
 		}
+		paintFind();
 	}
 	async function toggleMute() {
 		const conv = S.conv;

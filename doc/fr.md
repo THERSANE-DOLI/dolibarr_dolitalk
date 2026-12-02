@@ -34,6 +34,10 @@ Le panneau se redimensionne par ses bords : assez large, il affiche la liste à 
 
 **Rechercher** : le champ en haut de Discussions cherche dans vos messages directs, vos groupes et les fils de fiches que vous suivez (deux lettres au moins, un nom trouve aussi ses mentions). Un clic ouvre la discussion sur le message trouvé.
 
+## Chercher dans une discussion
+
+La loupe de l'en-tête d'une discussion cherche dans celle-ci seulement : « 3 / 12 », Entrée pour la précédente plus ancienne, Maj+Entrée pour la plus récente, Échap pour fermer. Les mots trouvés sont surlignés ; sur grand écran, la colonne Détails liste les résultats. Les fichiers sont trouvés par leur nom, ici comme dans la recherche de toutes les discussions.
+
 ## Groupes
 
 Avec le droit **Créer des groupes**, le bouton **Nouveau groupe** de l'onglet Discussions crée une discussion à plusieurs : donnez-lui un nom, puis

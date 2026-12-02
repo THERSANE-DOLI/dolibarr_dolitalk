@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.20
+
+- NEW : search in the open conversation, the loupe of its header - 0.20.0
+  - « 3 / 12 », older and newer (Enter, Shift+Enter), the words stressed, Escape closes it
+  - the occurrences listed in the details when they are shown; files found by their name, in the search of all too
+
 ## 0.19
 
 - NEW : details of the conversation in a third column, when the panel fills its place (Inbox, application) - 0.19.0

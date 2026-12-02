@@ -52,7 +52,8 @@
  * GET  action=profile&u=                              a colleague for the details of a conversation: his job, his mail
  *                                                      and his card with the right to read the users (0.19.0)
  * GET  action=photo&u=&v=                              photo of a user, small size (any user of the entity, like Dolibarr)
- * GET  action=search&q=                                messages of his conversations (direct, groups, threads followed)
+ * GET  action=search&q=[&c=]                           messages of his conversations (direct, groups, threads followed),
+ *                                                      or of one of them (c, 0.20.0); file names too
  * GET  action=qrcode                                   cells of the QR code of the address of the application (TALK_QR_INSTALL)
  * POST action=pairstart&token=                         QR code of pairing of a phone (session only): id, cells, address
  * GET  action=pairstate&id=                            a phone asked? (session only)
@@ -413,7 +414,8 @@ if ($action === 'search') {
 	if (!$canMessaging) {
 		dolitalkReply(array('error' => 'forbidden'), 403);
 	}
-	$found = (new DoliTalkSearch($db))->search($user, (string) GETPOST('q', 'alphanohtml'));
+	// c: in this conversation only (0.20.0), its membership checked by the search itself
+	$found = (new DoliTalkSearch($db))->search($user, (string) GETPOST('q', 'alphanohtml'), GETPOSTINT('c'));
 	$ids = array();
 	foreach ($found as $f) {
 		$ids[] = $f['u'];

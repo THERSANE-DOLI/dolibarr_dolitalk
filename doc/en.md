@@ -34,6 +34,10 @@ The panel can be resized by its edges: wide enough, it shows the list on the lef
 
 **Search**: the field at the top of Conversations searches your direct messages, your groups and the threads of cards you follow (two letters at least, a name also finds its mentions). A click opens the conversation on the message found.
 
+## Search in a conversation
+
+The loupe of the header of a conversation searches in it only: « 3 / 12 », Enter for the older one, Shift+Enter for the more recent one, Escape to close. The words found are stressed; on a wide screen, the column Details lists the results. Files are found by their name, here as in the search of all the conversations.
+
 ## Groups
 
 With the right **Create groups**, the button **New group** of the tab Conversations makes a conversation with several people: give it a name, then

@@ -34,6 +34,10 @@ El panel se redimensiona por sus bordes: lo bastante ancho, muestra la lista a l
 
 **Buscar**: el campo de arriba de Conversaciones busca en sus mensajes directos, sus grupos y los hilos de fichas que sigue (al menos dos letras, un nombre también encuentra sus menciones). Un clic abre la conversación en el mensaje encontrado.
 
+## Buscar en una conversación
+
+La lupa de la cabecera de una conversación busca solo en ella: « 3 / 12 », Intro para la más antigua, Mayús+Intro para la más reciente, Escape para cerrar. Las palabras encontradas se resaltan; en pantalla ancha, la columna Detalles lista los resultados. Los archivos se encuentran por su nombre, aquí como en la búsqueda en todas las conversaciones.
+
 ## Grupos
 
 Con el permiso **Crear grupos**, el botón **Nuevo grupo** de la pestaña Conversaciones crea una conversación con varias personas: dele un nombre y luego

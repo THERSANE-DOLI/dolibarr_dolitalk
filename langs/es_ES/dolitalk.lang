@@ -438,3 +438,12 @@ DoliTalkOpenCard = Abrir la ficha
 DoliTalkInfoRefs = Documentos citados
 DoliTalkInfoFiles = Archivos compartidos
 DoliTalkInfoEmpty = Ningún documento ni archivo en los últimos mensajes.
+
+# Search in the open conversation (0.20.0)
+DoliTalkFind = Buscar en la conversación
+DoliTalkFindPlaceholder = Buscar en esta conversación
+DoliTalkFindOlder = Más antiguo
+DoliTalkFindNewer = Más reciente
+DoliTalkFindClose = Cerrar la búsqueda
+DoliTalkFindNone = Ningún resultado
+DoliTalkFindResults = Resultados (%s)
