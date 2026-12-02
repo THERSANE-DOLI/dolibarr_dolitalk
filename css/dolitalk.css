@@ -3001,3 +3001,39 @@ dialog.dolitalk-viewer::backdrop {
 		transition: none;
 	}
 }
+
+/* Buttons of the header: round, a disc on hover and the ripple of the « low emphasis » buttons of Dolibarr on click,
+   in white on the coloured header (0.17.4) */
+.dolitalk-head .dolitalk-hbtn {
+	display: inline-flex;
+	flex: 0 0 30px;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border-radius: 50%;
+	color: inherit;
+	transition: background 0.8s, transform 0.12s ease;
+	background: transparent radial-gradient(circle, transparent 1%, rgba(255, 255, 255, 0.28) 1%, transparent 10%) center/15000%;
+}
+.dolitalk-head .dolitalk-hbtn:is(:hover, :focus-visible) {
+	background-color: rgba(255, 255, 255, 0.16);
+}
+.dolitalk-head .dolitalk-hbtn:active {
+	background-color: rgba(255, 255, 255, 0.3);
+	background-size: 100%;
+	transition: background 0s;
+	transform: scale(0.92);
+}
+.dolitalk-head .dolitalk-hbtn[hidden] {
+	display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.dolitalk-head .dolitalk-hbtn {
+		transition: none;
+	}
+	.dolitalk-head .dolitalk-hbtn:active {
+		transform: none;
+	}
+}

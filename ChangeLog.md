@@ -2,6 +2,8 @@
 
 ## 0.17
 
+- FIX : buttons of the header round, with a disc on hover and the ripple of Dolibarr on click - 0.17.4
+
 - FIX : frame still drawn in the field to write by a module forcing the textarea border with !important - 0.17.3
   - border and background of the field forced too
 
