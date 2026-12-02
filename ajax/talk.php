@@ -42,6 +42,7 @@
  * GET  action=viewers&<target>&file=                   viewers of other modules for a file (hook dolitalkFileViewers)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
  * POST action=read&<target>&msg=&token=                read up to this message
+ * POST action=readall&token=                           all his conversations read up to their last message (0.22.0)
  * POST action=mute&c=&on=&token=                       mute a conversation or not
  * POST action=follow&<thread>&on=&token=               follow the thread of a card (list « Conversations ») or not
  * GET  action=mentionable&<target>&search=             users who may be mentioned there
@@ -197,7 +198,7 @@ if ($action === 'token') {
 	dolitalkReply(array('token' => $dolitalkDevice ? '' : currentToken()));
 }
 
-$write = in_array($action, array('call', 'pairstart', 'pairanswer', 'devicerevoke', 'devicerevokeall', 'wpsubscribe', 'wpunsubscribe', 'wptest', 'post', 'react', 'change', 'erase', 'read', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
+$write = in_array($action, array('call', 'pairstart', 'pairanswer', 'devicerevoke', 'devicerevokeall', 'wpsubscribe', 'wpunsubscribe', 'wptest', 'post', 'react', 'change', 'erase', 'read', 'readall', 'mute', 'follow', 'typing', 'prefs', 'alive', 'status', 'groupnew', 'grouprename', 'groupadd', 'groupremove', 'grouprole', 'grouparchive', 'groupleave', 'groupjoin'), true);
 if ($write) {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		dolitalkReply(array('error' => 'post_required'), 405);
@@ -457,6 +458,19 @@ if ($action === 'colleagues') {
 		$ids[] = $c['id'];
 	}
 	dolitalkReply(array('colleagues' => $out, 'presence' => (object) dolitalkPresenceOf($ids)));
+}
+if ($action === 'readall') {
+	// « Mark all as read »: each conversation of his list with unread messages, up to its last message known there (one
+	// arrived meanwhile stays unread); the others told as by action=read
+	if (!$canMessaging) {
+		dolitalkReply(array('error' => 'forbidden'), 403);
+	}
+	$done = array();
+	foreach ($conv->markAllRead($user) as $cid => $row) {
+		$msg->ring($row, 'read', array('c' => $cid, 'u' => (int) $user->id, 'm' => (int) $row->last_read), $user);
+		$done[] = $cid;
+	}
+	dolitalkReply(array('ok' => 1, 'conversations' => $done));
 }
 if ($action === 'profile') {
 	// Details of a direct conversation: only a colleague of the directory; his mail and his card as Dolibarr shows them,

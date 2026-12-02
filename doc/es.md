@@ -4,7 +4,7 @@ Mensajería entre los usuarios de Dolibarr, tan sencilla como la de un teléfono
 
 ## La burbuja
 
-Una burbuja redonda abajo a la izquierda de todas las páginas de Dolibarr abre la mensajería. Su insignia roja cuenta los mensajes no leídos. El panel tiene tres pestañas:
+Una burbuja redonda abajo a la izquierda de todas las páginas de Dolibarr abre la mensajería. Su insignia roja cuenta los mensajes no leídos; un clic derecho en la burbuja ofrece **Marcar todo como leído**. El panel tiene tres pestañas:
 
 - **Esta ficha** (solo en una ficha): el hilo de la ficha (tercero, presupuesto, pedido, factura, producto, proyecto...), para hablar del objeto con los compañeros.
 - **Conversaciones**: sus conversaciones con los compañeros, primero las no leídas, con el último mensaje.
@@ -89,7 +89,7 @@ Con el módulo **Inbox**, DoliTalk tiene su sitio en la barra de la izquierda de
 - El número de mensajes no leídos aparece en el icono (ajuste: un punto en su lugar).
 - Quien le escribe aparece en la barra, encima del icono (3 retratos como máximo), con el inicio del mensaje al lado; un clic abre la conversación.
 - Pantalla ancha: una tercera columna **Detalles** (botón ⓘ de la cabecera para ocultarla) muestra a la persona (cargo, estado, **Escribir un correo**, su ficha si puede leer los usuarios), los documentos citados (#referencia) y los 5 últimos archivos compartidos; « Todos los archivos (N) » los lista todos, y el botón junto a un archivo lleva a su mensaje.
-- Clic derecho (o pulsación larga) en el icono: No molestar, Cambiar mi estado, Silenciar los sonidos, Ajustes, **Quitar DoliTalk de Inbox**.
+- Clic derecho (o pulsación larga) en el icono: **Marcar todo como leído** (mientras quede algo sin leer), No molestar, Cambiar mi estado, Silenciar los sonidos, Ajustes, **Quitar DoliTalk de Inbox**.
 - Quitado, DoliTalk sale de Inbox solo para usted; sus conversaciones siguen en la burbuja de las demás páginas. Para volver a ponerlo: ajustes de DoliTalk, sección **Inbox**, « Mostrar DoliTalk en Inbox ».
 - Mientras está en el correo, DoliTalk se comporta como la burbuja cerrada: los mensajes siguen sin leer y los sonidos suenan.
 

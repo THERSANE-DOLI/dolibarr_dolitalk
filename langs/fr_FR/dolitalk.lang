@@ -453,3 +453,6 @@ DoliTalkInfoAllFiles = Tous les fichiers (%s)
 DoliTalkFilesTitle = Fichiers (%s)
 DoliTalkFilesMore = Plus de fichiers
 DoliTalkFileShowMessage = Voir dans la discussion
+
+# Mark all as read (0.22.0)
+DoliTalkReadAll = Tout marquer comme lu

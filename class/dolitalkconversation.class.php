@@ -409,6 +409,36 @@ class DoliTalkConversation
 	}
 
 	/**
+	 * « Mark all as read » (0.22.0): each conversation of his list with unread messages, up to its last message known
+	 * by the list (one arrived meanwhile stays unread), muted ones too
+	 *
+	 * @param User $user User
+	 * @return array<int,object> Conversations whose reading moved: id => row of the conversation, last_read set (to tell
+	 *                           the others as action=read does)
+	 */
+	public function markAllRead(User $user)
+	{
+		$out = array();
+		foreach ($this->summary($user, 500) as $c) {
+			if (empty($c['unread']) || empty($c['last']['id'])) {
+				continue;
+			}
+			$row = $this->forUser($user, (int) $c['id']);
+			if (!$row) {
+				continue;
+			}
+			$before = $this->member((int) $row->rowid, (int) $user->id);
+			$last = $this->markRead((int) $row->rowid, (int) $user->id, (int) $c['last']['id']);
+			if ($last > 0 && (!$before || (int) $before->fk_last_read !== $last)) {
+				$row->last_read = $last;
+				$out[(int) $row->rowid] = $row;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Messages of the others not read yet by a user (all when he has no member row)
 	 *
 	 * @param int $conversationId Conversation

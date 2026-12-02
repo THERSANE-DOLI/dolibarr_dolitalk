@@ -2238,6 +2238,9 @@
 			items.push(['reset', 'DoliTalkResetPlace', 'fa-undo']);
 		}
 		items.unshift(quiet() && S.me.s === 'busy' ? ['unbusy', 'DoliTalkStopBusy', 'fa-bell'] : ['busy', 'DoliTalkBusyHour', 'fa-bell-slash'], ['status', 'DoliTalkChangeStatus', 'fa-circle']);
+		if (anyUnread()) {
+			items.unshift(['readall', 'DoliTalkReadAll', 'fa-check-double']);
+		}
 		if (detached()) {
 			items.push(['dock', 'DoliTalkDockPanel', 'fa-link']);
 		}
@@ -2291,6 +2294,8 @@
 			fold(false);
 		} else if (act === 'reset') {
 			savePlace(null);
+		} else if (act === 'readall') {
+			readAll();
 		} else if (act === 'busy') {
 			chooseStatus('busy', '60', S.me.m || '', '0');
 		} else if (act === 'unbusy') {
@@ -2937,6 +2942,42 @@
 	}
 	function talksUnread() {
 		return S.summary.reduce((n, c) => n + (c.muted ? 0 : c.unread), 0);
+	}
+	/** A conversation of his list has unread messages (muted ones too: « Mark all as read » takes them) */
+	function anyUnread() {
+		return S.summary.some(c => c.unread > 0);
+	}
+	/**
+	 * « Mark all as read » (0.22.0): every conversation of his list up to its last message, then the counts, the heads
+	 * and the notifications of the system follow
+	 */
+	async function readAll() {
+		if (!anyUnread()) {
+			return;
+		}
+		let r;
+		try {
+			r = await call('readall', {}, true);
+		} catch (e) {
+			fail(e);
+			return;
+		}
+		(r.conversations || []).forEach(id => {
+			const entry = summaryEntry(id);
+			if (entry) {
+				entry.unread = 0;
+			}
+			const conv = convById(id);
+			if (conv) {
+				conv.unread = 0;
+				conv.lastRead = Math.max(conv.lastRead, conv.lastId);
+			}
+			removeHead(id);
+			closePushNotices(id);
+		});
+		await refreshSummary(false).catch(() => {});
+		renderHeads(false);
+		renderCounts();
 	}
 	function renderTabs() {
 		const box = ui.tabs;
@@ -6274,6 +6315,7 @@
 		const soundsOn = !!S.prefs.sounds.on;
 		return [
 			{ header: 'DoliTalk' },
+			anyUnread() ? { label: t('DoliTalkReadAll'), icon: 'mark-read', run: () => readAll() } : null,
 			{ label: t(busy ? 'DoliTalkStopBusy' : 'DoliTalkBusyHour'), icon: busy ? 'bell' : 'bell-off', run: () => chooseStatus(busy ? '' : 'busy', busy ? '0' : '60', S.me.m || '', '0') },
 			{ label: t('DoliTalkChangeStatus'), icon: 'user-circle', run: () => openEmbedScreen('status') },
 			{ label: t(soundsOn ? 'DoliTalkSoundsMute' : 'DoliTalkSoundsUnmute'), icon: soundsOn ? 'bell-off' : 'bell', run: () => {

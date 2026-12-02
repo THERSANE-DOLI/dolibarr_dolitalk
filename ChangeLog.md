@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.22
+
+- NEW : « Mark all as read », in the menu of the bubble and of its icon in Inbox - 0.22.0
+  - every conversation of the list up to its last message, muted ones too; the others told as when one is read
+  - shown only while something is unread; the heads and the notifications of the system go away
+
 ## 0.21
 
 - NEW : the details show the 5 last files of the conversation, « All the files (N) » lists them all - 0.21.0

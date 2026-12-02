@@ -4,7 +4,7 @@ Nachrichtendienst zwischen den Benutzern von Dolibarr, so einfach wie auf einem 
 
 ## Die Blase
 
-Eine runde Blase unten links auf allen Seiten von Dolibarr öffnet den Nachrichtendienst. Ihr rotes Abzeichen zählt die ungelesenen Nachrichten. Das Fenster hat drei Reiter:
+Eine runde Blase unten links auf allen Seiten von Dolibarr öffnet den Nachrichtendienst. Ihr rotes Abzeichen zählt die ungelesenen Nachrichten; ein Rechtsklick auf die Blase bietet **Alles als gelesen markieren**. Das Fenster hat drei Reiter:
 
 - **Diese Karte** (nur auf einer Karte): der Verlauf der Karte (Geschäftspartner, Angebot, Auftrag, Rechnung, Produkt, Projekt...), um mit Kollegen über das Objekt zu sprechen.
 - **Unterhaltungen**: Ihre Unterhaltungen mit Kollegen, ungelesene zuerst, mit der letzten Nachricht.
@@ -89,7 +89,7 @@ Mit dem Modul **Inbox** hat DoliTalk seinen Platz in der linken Leiste von Inbox
 - Die Anzahl ungelesener Nachrichten erscheint am Symbol (Einstellung: stattdessen ein Punkt).
 - Wer Ihnen schreibt, erscheint in der Leiste über dem Symbol (höchstens 3 Porträts), mit dem Anfang der Nachricht daneben; ein Klick öffnet die Unterhaltung.
 - Breiter Bildschirm: eine dritte Spalte **Details** (Schaltfläche ⓘ der Kopfzeile zum Ausblenden) zeigt die Person (Funktion, Status, **Mail schreiben**, ihre Karte, wenn Sie Benutzer lesen dürfen), die genannten Belege (#Referenz) und die 5 letzten geteilten Dateien; « Alle Dateien (N) » listet sie alle, die Schaltfläche neben einer Datei führt zu ihrer Nachricht.
-- Rechtsklick (oder langes Drücken) auf das Symbol: Nicht stören, Meinen Status ändern, Töne ausschalten, Einstellungen, **DoliTalk aus Inbox entfernen**.
+- Rechtsklick (oder langes Drücken) auf das Symbol: **Alles als gelesen markieren** (solange etwas ungelesen ist), Nicht stören, Meinen Status ändern, Töne ausschalten, Einstellungen, **DoliTalk aus Inbox entfernen**.
 - Entfernt verschwindet DoliTalk nur für Sie aus Inbox; Ihre Unterhaltungen bleiben in der Blase der anderen Seiten. Zum Zurückholen: Einstellungen von DoliTalk, Abschnitt **Inbox**, « DoliTalk in Inbox anzeigen ».
 - Solange Sie in der Post sind, verhält sich DoliTalk wie die geschlossene Blase: Die Nachrichten bleiben ungelesen und die Töne spielen.
 
