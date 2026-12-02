@@ -88,7 +88,7 @@ With the module **Inbox**, DoliTalk has its place in the rail on the left of Inb
 
 - The number of unread messages shows on the icon (setting: a dot instead).
 - Who writes to you shows in the rail, above the icon (3 portraits at most), with the start of the message beside it; a click opens the conversation.
-- Wide screen: a third column **Details** (button ⓘ of the header to hide it) shows the person (job, status, **Write a mail**, his card if you may read the users), the cards named (#reference) and the files shared in the last messages.
+- Wide screen: a third column **Details** (button ⓘ of the header to hide it) shows the person (job, status, **Write a mail**, his card if you may read the users), the cards named (#reference) and the 5 last files shared; « All the files (N) » lists them all, and the button beside a file goes to its message.
 - Right click (or long press) on the icon: Do not disturb, Change my status, Mute the sounds, Settings, **Remove DoliTalk from Inbox**.
 - Removed, DoliTalk leaves Inbox for you only; your conversations stay in the bubble of the other pages. To bring it back: settings of DoliTalk, section **Inbox**, « Show DoliTalk in Inbox ».
 - While you are in the mail, DoliTalk behaves as the closed bubble: the messages stay unread and the sounds play.

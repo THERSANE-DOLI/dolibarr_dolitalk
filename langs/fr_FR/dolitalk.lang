@@ -447,3 +447,9 @@ DoliTalkFindNewer = Plus récent
 DoliTalkFindClose = Fermer la recherche
 DoliTalkFindNone = Aucun résultat
 DoliTalkFindResults = Résultats (%s)
+
+# All the files of a conversation (0.21.0)
+DoliTalkInfoAllFiles = Tous les fichiers (%s)
+DoliTalkFilesTitle = Fichiers (%s)
+DoliTalkFilesMore = Plus de fichiers
+DoliTalkFileShowMessage = Voir dans la discussion

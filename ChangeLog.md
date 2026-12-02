@@ -1,5 +1,11 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 0.21
+
+- NEW : the details show the 5 last files of the conversation, « All the files (N) » lists them all - 0.21.0
+  - the whole conversation from the server, by page of 30, with who sent each file and when
+  - a button on each file goes to its message in the conversation
+
 ## 0.20
 
 - NEW : search in the open conversation, the loupe of its header - 0.20.0

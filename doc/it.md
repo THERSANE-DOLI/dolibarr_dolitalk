@@ -88,7 +88,7 @@ Con il modulo **Inbox**, DoliTalk ha il suo posto nella barra a sinistra di Inbo
 
 - Il numero di messaggi non letti appare sull'icona (impostazione: un punto al suo posto).
 - Chi ti scrive appare nella barra, sopra l'icona (al massimo 3 ritratti), con l'inizio del messaggio accanto; un clic apre la conversazione.
-- Schermo largo: una terza colonna **Dettagli** (pulsante ⓘ dell'intestazione per nasconderla) mostra la persona (ruolo, stato, **Scrivi una mail**, la sua scheda se puoi leggere gli utenti), i documenti citati (#riferimento) e i file condivisi negli ultimi messaggi.
+- Schermo largo: una terza colonna **Dettagli** (pulsante ⓘ dell'intestazione per nasconderla) mostra la persona (ruolo, stato, **Scrivi una mail**, la sua scheda se puoi leggere gli utenti), i documenti citati (#riferimento) e gli ultimi 5 file condivisi; « Tutti i file (N) » li elenca tutti, e il pulsante accanto a un file porta al suo messaggio.
 - Clic destro (o pressione lunga) sull'icona: Non disturbare, Cambia il mio stato, Disattiva i suoni, Impostazioni, **Rimuovi DoliTalk da Inbox**.
 - Rimosso, DoliTalk lascia Inbox solo per te; le tue conversazioni restano nella bolla delle altre pagine. Per rimetterlo: impostazioni di DoliTalk, sezione **Inbox**, « Mostra DoliTalk in Inbox ».
 - Finché sei nella posta, DoliTalk si comporta come la bolla chiusa: i messaggi restano non letti e i suoni suonano.

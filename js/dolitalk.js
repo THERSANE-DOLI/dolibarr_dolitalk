@@ -125,6 +125,10 @@
 		timers: { view: 0, summary: 0, card: 0, read: 0, typing: 0, typingShown: 0, find: 0 },
 		// Search in the open conversation (0.20.0): {conv, q, hits, i, busy}, null when closed
 		find: null,
+		// Files of the open conversation from the server (details, 0.21.0): {cid, sig, total, list, more, loading}
+		files: null,
+		// The details show all the files of this conversation (its id), 0: the details
+		filesAll: 0,
 		typingSent: 0,
 		prefs: { bubble: ctxJson('prefs.bubble'), panel: ctxJson('prefs.panel'), sounds: Object.assign({ on: 1, notify: 0, direct: 70, group: 50, mention: 80, call: 80 }, ctxJson('prefs.sounds') || {}), preview: Object.assign({ mode: 'direct', off: [] }, ctxJson('prefs.preview') || {}), emoji: Object.assign({ smileys: 1, recent: [] }, ctxJson('prefs.emoji') || {}), inbox: Object.assign({ on: 1, count: 1 }, ctxJson('prefs.inbox') || {}) },
 		// Status of the colleagues (user => {s, m, until, seen}) and his own one
@@ -3692,17 +3696,20 @@
 		f.i = i;
 		paintFindCount();
 		scheduleInfo();
-		const h = f.hits[i];
+		await jumpTo(conv, f.hits[i].m, () => S.find === f && f.i === i);
+	}
+	/** A message of the open conversation: older messages loaded until it is there, shown in the middle */
+	async function jumpTo(conv, mid, still) {
 		let pages = 0;
-		while (S.find === f && S.conv === conv && !conv.messages.has(h.m) && conv.more && pages < 20) {
+		while (S.conv === conv && (!still || still()) && !conv.messages.has(mid) && conv.more && pages < 20) {
 			await loadOlder(conv).catch(() => {});
 			pages++;
 		}
-		if (S.find !== f || S.conv !== conv || f.i !== i) {
+		if (S.conv !== conv || (still && !still())) {
 			return;
 		}
 		renderMessages(false);
-		showMessage(h.m);
+		showMessage(mid);
 	}
 	function paintFindCount() {
 		const f = S.find;
@@ -3837,6 +3844,115 @@
 		a.appendChild(el('span', '', label));
 		return a;
 	}
+	/** Mark of the files of the messages loaded: one more or one less, the list of the server is asked again */
+	function filesSig(conv) {
+		let n = 0;
+		conv.messages.forEach(m => {
+			n += !m.deleted && m.files ? m.files.length : 0;
+		});
+		return conv.id + ':' + n;
+	}
+	/** Files of the conversation from the server (first page and total), asked when the details show it */
+	function loadFiles(conv, more) {
+		const cur = S.files && S.files.cid === conv.id ? S.files : null;
+		const sig = filesSig(conv);
+		if (cur && cur.loading) {
+			return;
+		}
+		if (!more && cur && cur.sig === sig) {
+			return;
+		}
+		const st = more && cur ? cur : { cid: conv.id, sig, total: 0, list: [], more: false, loading: false };
+		st.loading = true;
+		S.files = st;
+		const before = more && st.list.length ? st.list[st.list.length - 1].id : 0;
+		call('files', Object.assign(target(conv), before ? { before } : {})).then((r) => {
+			Object.assign(S.people, r.people || {});
+			st.total = r.total || 0;
+			st.list = (before ? st.list : []).concat(r.files || []);
+			st.more = !!r.more;
+		}).catch(() => {}).then(() => {
+			st.loading = false;
+			if (!before) {
+				st.sig = sig;
+			}
+			scheduleInfo();
+		});
+	}
+	/** The 5 most recent files and the total: from the server, the messages loaded until it answered */
+	function filesOf5(conv) {
+		loadFiles(conv, false);
+		const st = S.files && S.files.cid === conv.id && !S.files.loading ? S.files : null;
+		if (st && st.sig === filesSig(conv)) {
+			return { list: st.list.slice(0, 5), total: st.total };
+		}
+		const files = [];
+		Array.from(conv.messages.values()).sort((a, b) => b.id - a.id).forEach(m => {
+			if (!m.deleted && m.files) {
+				m.files.forEach(f => files.push(Object.assign({ m: m.id }, f)));
+			}
+		});
+		return { list: files.slice(0, 5), total: st ? st.total : files.length };
+	}
+	/** A file of the details: opened in the viewer; its message in the conversation by the small button */
+	function infoFile(conv, f, list, i) {
+		const row = el('div', 'dolitalk-infofilerow');
+		const a = el('a', 'dolitalk-infofile');
+		a.href = fileUrl(conv, f, false);
+		a.title = f.name;
+		a.appendChild(icon(fileIcon(f)));
+		a.appendChild(el('span', 'dolitalk-infofile-name', f.name));
+		a.appendChild(el('span', 'dolitalk-infofile-size', sizeText(f.size)));
+		a.addEventListener('click', (e) => {
+			if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+				e.preventDefault();
+				openFile(conv, list, i);
+			}
+		});
+		row.appendChild(a);
+		if (f.m) {
+			const go = iconButton('dolitalk-infofile-go', 'fa-comment-dots', t('DoliTalkFileShowMessage'));
+			go.addEventListener('click', () => jumpTo(conv, f.m));
+			row.appendChild(go);
+		}
+		return row;
+	}
+	/** All the files of the conversation, in the place of the details, by page */
+	function renderAllFiles(box, conv) {
+		loadFiles(conv, false);
+		const st = S.files && S.files.cid === conv.id ? S.files : null;
+		const back = el('button', 'dolitalk-infoback');
+		back.type = 'button';
+		back.appendChild(icon('fa-arrow-left'));
+		back.appendChild(el('span', '', t('DoliTalkDetails')));
+		back.addEventListener('click', () => {
+			S.filesAll = 0;
+			renderInfo();
+		});
+		box.appendChild(back);
+		const sec = el('section', 'dolitalk-infosec dolitalk-infoallfiles');
+		sec.appendChild(el('h4', 'dolitalk-infotitle', t('DoliTalkFilesTitle', st ? st.total : '')));
+		if (!st || (st.loading && !st.list.length)) {
+			sec.appendChild(el('p', 'dolitalk-infoempty opacitymedium', t('DoliTalkSearching')));
+		}
+		(st ? st.list : []).forEach((f, i) => {
+			const item = infoFile(conv, f, st.list, i);
+			const who = el('span', 'dolitalk-infofile-meta opacitymedium', (f.u === me ? t('DoliTalkYou') : person(f.u).name) + ' · ' + short(f.at));
+			item.querySelector('.dolitalk-infofile').appendChild(who);
+			sec.appendChild(item);
+		});
+		if (st && st.more) {
+			const more = el('button', 'dolitalk-infoall', t('DoliTalkFilesMore'));
+			more.type = 'button';
+			more.disabled = st.loading;
+			more.addEventListener('click', () => {
+				loadFiles(conv, true);
+				renderInfo();
+			});
+			sec.appendChild(more);
+		}
+		box.appendChild(sec);
+	}
 	/** Who (portrait, job, status, mail, card), the cards named in the messages loaded, the files sent there */
 	function renderInfo() {
 		const box = ui.info;
@@ -3845,6 +3961,11 @@
 		if (!conv || box.hidden) {
 			return;
 		}
+		if (S.filesAll && S.filesAll === conv.id) {
+			renderAllFiles(box, conv);
+			return;
+		}
+		S.filesAll = 0;
 		renderFindHits(box);
 		const card = el('div', 'dolitalk-infocard');
 		const acts = el('div', 'dolitalk-infoacts');
@@ -3901,32 +4022,22 @@
 			});
 			box.appendChild(sec);
 		}
-		// Files of the messages loaded, the most recent first
-		const files = [];
-		Array.from(conv.messages.values()).sort((a, b) => b.id - a.id).forEach(m => {
-			if (!m.deleted && m.files) {
-				m.files.forEach(f => files.push(f));
-			}
-		});
-		const shown = files.slice(0, 10);
+		// The files, the most recent first: 5 here, all of them behind the link
+		const files = filesOf5(conv);
+		const shown = files.list;
 		if (shown.length) {
 			const sec = el('section', 'dolitalk-infosec');
 			sec.appendChild(el('h4', 'dolitalk-infotitle', t('DoliTalkInfoFiles')));
-			shown.forEach((f, i) => {
-				const a = el('a', 'dolitalk-infofile');
-				a.href = fileUrl(conv, f, false);
-				a.title = f.name;
-				a.appendChild(icon(fileIcon(f)));
-				a.appendChild(el('span', 'dolitalk-infofile-name', f.name));
-				a.appendChild(el('span', 'dolitalk-infofile-size', sizeText(f.size)));
-				a.addEventListener('click', (e) => {
-					if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-						e.preventDefault();
-						openFile(conv, shown, i);
-					}
+			shown.forEach((f, i) => sec.appendChild(infoFile(conv, f, shown, i)));
+			if (files.total > shown.length) {
+				const all = el('button', 'dolitalk-infoall', t('DoliTalkInfoAllFiles', files.total));
+				all.type = 'button';
+				all.addEventListener('click', () => {
+					S.filesAll = conv.id;
+					renderInfo();
 				});
-				sec.appendChild(a);
-			});
+				sec.appendChild(all);
+			}
 			box.appendChild(sec);
 		}
 		if (!refs.length && !shown.length) {

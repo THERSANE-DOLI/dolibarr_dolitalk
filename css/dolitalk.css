@@ -634,6 +634,61 @@
 	font-size: 0.85em;
 	opacity: 0.7;
 }
+/* A file of the details and its button to its message; « All the files » (0.21.0) */
+.dolitalk-infofilerow {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.dolitalk-infofilerow .dolitalk-infofile {
+	flex: 1;
+	min-width: 0;
+}
+.dolitalk-infofile-go {
+	flex: 0 0 28px;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	opacity: 0.7;
+	cursor: pointer;
+}
+.dolitalk-infofile-go:hover, .dolitalk-infofile-go:focus-visible {
+	background: var(--dolitalk-soft);
+	opacity: 1;
+}
+.dolitalk-infoallfiles .dolitalk-infofile {
+	flex-wrap: wrap;
+	row-gap: 2px;
+}
+.dolitalk-infofile-meta {
+	flex-basis: 100%;
+	padding-left: 22px;
+	font-size: 0.8em;
+}
+.dolitalk-infoall, .dolitalk-infoback {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: var(--colortextlink, var(--dolitalk-accent));
+	font: inherit;
+	font-size: 0.9em;
+	cursor: pointer;
+}
+.dolitalk-infoall:hover, .dolitalk-infoback:hover {
+	text-decoration: underline;
+}
+.dolitalk-infoall:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
 .dolitalk-infoempty {
 	margin: 0;
 	font-size: 0.9em;

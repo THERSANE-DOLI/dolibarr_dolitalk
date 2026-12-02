@@ -38,6 +38,7 @@
  * POST action=react&<target>&msg=&r=&token=            his reaction to a message (r: like, love, laugh, wow, sad, thanks, '')
  * GET  action=file&<target>&file=[&thumb=1|inline=1]   a file of the conversation (images shown, other files downloaded,
  *                                                      a PDF shown with inline=1)
+ * GET  action=files&<target>[&before=]                  files of the conversation, most recent first, by page (0.21.0)
  * GET  action=viewers&<target>&file=                   viewers of other modules for a file (hook dolitalkFileViewers)
  * POST action=change|erase&<target>&msg=[&text=]&token= his own message
  * POST action=read&<target>&msg=&token=                read up to this message
@@ -781,6 +782,17 @@ switch ($action) {
 		header('Content-Length: '.((int) filesize($path)));
 		readfile($path);
 		exit;
+	case 'files':
+		// All the files of the conversation (details, 0.21.0): by page, the total for the link of the details
+		if ($isNew) {
+			dolitalkReply(array('total' => 0, 'files' => array(), 'more' => false, 'people' => new stdClass()));
+		}
+		$page = (new DoliTalkFile($db))->forConversation((int) $conversation->rowid, GETPOSTINT('before'));
+		$uids = array();
+		foreach ($page['files'] as $f) {
+			$uids[] = $f['u'];
+		}
+		dolitalkReply($page + array('people' => (object) DoliTalkMessage::people($db, array_unique($uids))));
 	case 'viewers':
 		// Viewers of other modules for a file (hook dolitalkFileViewers): array('dolitalkFileViewers' => array(array(
 		// 'code' => ..., 'label' => ..., 'url' => '/relative?...'))), the first one opened. Only relative addresses of

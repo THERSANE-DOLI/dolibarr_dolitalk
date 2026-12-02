@@ -335,6 +335,34 @@ class DoliTalkFile
 		return $out;
 	}
 
+	/** Files of a conversation by page (list « All the files », 0.21.0) */
+	const PAGE = 30;
+
+	/**
+	 * Files of a conversation, the most recent first, those of the removed messages left out (0.21.0)
+	 *
+	 * @param int $conversationId Conversation (its access checked by the caller)
+	 * @param int $before         Files before this one (0: from the most recent)
+	 * @return array{total:int,files:array<int,array{id:int,name:string,size:int,mime:string,image:bool,m:int,u:int,at:int}>,more:bool}
+	 */
+	public function forConversation($conversationId, $before = 0)
+	{
+		$p = $this->db->prefix();
+		$where = " FROM ".$p."talk_file as f INNER JOIN ".$p."talk_message as msg ON msg.rowid = f.fk_message AND msg.date_delete IS NULL"
+			." WHERE f.fk_conversation = ".((int) $conversationId);
+		$count = $this->db->getRow("SELECT COUNT(f.rowid) AS n".$where);
+		$rows = $this->db->getRows("SELECT f.rowid, f.fk_message, f.fk_user, f.filename, f.mimetype, f.filesize, f.is_image, f.datec".$where
+			.((int) $before > 0 ? " AND f.rowid < ".((int) $before) : '')." ORDER BY f.rowid DESC LIMIT ".(self::PAGE + 1));
+		$rows = is_array($rows) ? $rows : array();
+		$files = array();
+		foreach (array_slice($rows, 0, self::PAGE) as $r) {
+			$files[] = array('id' => (int) $r->rowid, 'name' => (string) $r->filename, 'size' => (int) $r->filesize, 'mime' => (string) $r->mimetype, 'image' => (int) $r->is_image > 0,
+				'm' => (int) $r->fk_message, 'u' => (int) $r->fk_user, 'at' => (int) $this->db->jdate($r->datec));
+		}
+
+		return array('total' => is_object($count) ? (int) $count->n : 0, 'files' => $files, 'more' => count($rows) > self::PAGE);
+	}
+
 	/**
 	 * A file of a conversation
 	 *

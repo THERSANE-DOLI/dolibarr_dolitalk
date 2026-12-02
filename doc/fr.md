@@ -88,7 +88,7 @@ Avec le module **Inbox**, DoliTalk a sa place dans le rail de gauche d'Inbox, ju
 
 - Le nombre de messages non lus s'affiche sur l'icône (réglage : un simple point à la place).
 - Qui vous écrit apparaît dans le rail, au-dessus de l'icône (3 portraits au plus), avec le début du message à côté ; un clic ouvre la discussion.
-- Écran large : une troisième colonne **Détails** (bouton ⓘ de l'en-tête pour la masquer) montre la personne (fonction, statut, **Écrire un mail**, sa fiche si vous pouvez lire les utilisateurs), les pièces citées (#référence) et les fichiers partagés dans les derniers messages.
+- Écran large : une troisième colonne **Détails** (bouton ⓘ de l'en-tête pour la masquer) montre la personne (fonction, statut, **Écrire un mail**, sa fiche si vous pouvez lire les utilisateurs), les pièces citées (#référence) et les 5 derniers fichiers partagés ; « Tous les fichiers (N) » les liste tous, et le bouton à côté d'un fichier mène à son message.
 - Clic droit (ou appui long) sur l'icône : Ne pas déranger, Changer mon statut, Couper les sons, Réglages, **Retirer DoliTalk d'Inbox**.
 - Retiré, DoliTalk disparaît d'Inbox pour vous seulement ; vos discussions restent dans la bulle des autres pages. Pour le remettre : réglages de DoliTalk, section **Inbox**, « Afficher DoliTalk dans Inbox ».
 - Tant que vous êtes dans le courrier, DoliTalk se comporte comme la bulle fermée : les messages restent non lus et les sons jouent.
