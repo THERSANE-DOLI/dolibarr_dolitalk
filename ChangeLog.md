@@ -2,6 +2,9 @@
 
 ## 0.17
 
+- FIX : frame still drawn in the field to write by a module forcing the textarea border with !important - 0.17.3
+  - border and background of the field forced too
+
 - FIX : frame and scrollbar inside the field to write - 0.17.2
   - textarea rules of the theme no longer draw a frame in the pill; scrollbar only past the largest height
   - stylesheet loaded again with the date of the file: no old one kept by the browser after an update

@@ -2753,14 +2753,15 @@ dialog.dolitalk-viewer::backdrop {
 	border-color: var(--dolitalk-focus);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--dolitalk-focus) 18%, transparent);
 }
-/* Stronger than the textarea rules of the themes (border, radius, margin): the pill is the only frame */
+/* Stronger than the textarea rules of the themes (border, radius, margin): the pill is the only frame. Border and
+   background with !important: some modules force them on every textarea with !important */
 .dolitalk-root .dolitalk-field textarea.dolitalk-input {
 	min-height: 34px;
 	margin: 0;
 	padding: 7px 4px;
-	border: 0;
+	border: 0 !important;
 	border-radius: 0;
-	background: transparent;
+	background: transparent !important;
 	box-shadow: none;
 	outline: none;
 	overflow-y: hidden;
@@ -2768,7 +2769,7 @@ dialog.dolitalk-viewer::backdrop {
 	appearance: none;
 }
 .dolitalk-root .dolitalk-field textarea.dolitalk-input:focus, .dolitalk-root .dolitalk-field textarea.dolitalk-input:focus-visible {
-	border: 0;
+	border: 0 !important;
 	outline: none;
 	box-shadow: none;
 }
