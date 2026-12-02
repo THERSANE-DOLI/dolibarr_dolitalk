@@ -461,3 +461,16 @@ DoliTalkFileShowMessage = Ver en la conversación
 
 # Mark all as read (0.22.0)
 DoliTalkReadAll = Marcar todo como leído
+
+# Version block of the setup page (same keys in every module of TechSane)
+TechSaneVersionChecking = Buscando la última versión...
+TechSaneVersionUpToDate = Al día
+TechSaneVersionAvailable = Versión %s disponible
+TechSaneVersionWhatsNew = Novedades
+TechSaneVersionDownload = Descargar el zip
+TechSaneVersionAhead = Versión de desarrollo, última publicada: %s
+TechSaneVersionUnknown = Última versión desconocida (sitio inalcanzable)
+TechSaneVersionNone = Todavía no hay versión publicada
+TechSaneVersionModulePage = Página del módulo
+TechSaneVersionReleases = Todas las versiones (GitHub)
+TechSaneVersionBy = Un módulo de %s, el servicio informático de THERSANE

@@ -21,6 +21,10 @@
  * \brief   Setup page of DoliTalk
  */
 
+// The version check asked by the browser (TechSane version block): the token of the page stays as it is
+if (isset($_GET['action']) && $_GET['action'] === 'versioncheck' && !defined('NOTOKENRENEWAL')) {
+	define('NOTOKENRENEWAL', 1);
+}
 // Load Dolibarr environment
 $res = 0;
 // Try main.inc.php into web root known defined into CONTEXT_DOCUMENT_ROOT (not always defined)
@@ -70,6 +74,7 @@ require_once __DIR__.'/../class/dolitalkpresence.class.php';
 require_once __DIR__.'/../class/dolitalkretention.class.php';
 require_once __DIR__.'/../class/dolitalkcall.class.php';
 require_once __DIR__.'/../core/modules/modDoliTalk.class.php';
+require_once __DIR__.'/../class/dolitalkversioninfo.class.php';
 
 $langs->loadLangs(array('admin', 'dolitalk@dolitalk'));
 
@@ -79,6 +84,11 @@ $action = GETPOST('action', 'aZ09');
 
 if (empty($user->admin)) {
 	accessforbidden();
+}
+
+if ($action == 'versioncheck') {
+	DoliTalkVersionInfo::ajax($db, $langs, (new modDoliTalk($db))->version);
+	exit;
 }
 
 $formSetup = new FormSetup($db);
@@ -238,6 +248,8 @@ print load_fiche_titre($title, $linkback, 'title_setup');
 
 $head = dolitalkAdminPrepareHead();
 print dol_get_fiche_head($head, 'settings', $title, -1, 'fa-comments_fas_#2a9d8f');
+
+print DoliTalkVersionInfo::blockHtml($db, $langs, 'DoliTalk', (new modDoliTalk($db))->version, $_SERVER['PHP_SELF'].'?action=versioncheck&token='.newToken());
 
 $blocker = modDoliTalk::activationBlocker();
 if ($blocker !== '') {
