@@ -51,7 +51,7 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.0.1';
+		$this->version = '1.0.2';
 		// Last version published (Setup > Modules > Check the last version): techsane.fr answers the version of the
 		// latest GitHub release as plain text, kept 10 minutes there
 		$this->url_last_version = 'https://techsane.fr/api/download.php?module=dolitalk&version';

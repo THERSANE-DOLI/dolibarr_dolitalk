@@ -2,6 +2,8 @@
 
 ## 1.0
 
+- FIX : a script of another module submitting all the forms of the page no longer cancels its post - 1.0.2
+  - e.g. « Select » in the search dialog of the sirene module filled nothing anymore
 - FIX : on a touch screen, the « ⋯ » of the messages of colleagues was cut off on the left - 1.0.1
   - it goes on the right of their bubble, its inner side
 - NEW : first published version, zip of each version on GitHub, version block in the setup - 1.0.0

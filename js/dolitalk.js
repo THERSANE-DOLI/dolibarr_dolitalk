@@ -2528,6 +2528,12 @@
 
 	function el(tag, cls, text) {
 		const e = document.createElement(tag);
+		if (tag === 'form') {
+			// Our forms are only driven by their submit event. A page script doing $('form').submit()
+			// (sirene module for example) would otherwise natively submit them too, and this last
+			// navigation (GET on the current page) would cancel the post of the real form of the page.
+			e.submit = function () {};
+		}
 		if (cls) {
 			e.className = cls;
 		}
