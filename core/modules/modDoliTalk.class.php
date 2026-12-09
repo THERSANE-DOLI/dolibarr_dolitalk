@@ -51,7 +51,7 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.0.2';
+		$this->version = '1.1.0';
 		// Last version published (Setup > Modules > Check the last version): techsane.fr answers the version of the
 		// latest GitHub release as plain text, kept 10 minutes there
 		$this->url_last_version = 'https://techsane.fr/api/download.php?module=dolitalk&version';
@@ -90,7 +90,7 @@ class modDoliTalk extends DolibarrModules
 		// while the module was off (the trigger does the rest at once)
 		$this->cronjobs = array(
 			0 => array(
-				'label' => 'DoliTalkCronSyncGroups',
+				'label' => 'DoliTalkCronSyncGroups:dolitalk@dolitalk',
 				'jobtype' => 'method',
 				'class' => '/dolitalk/class/dolitalkgroup.class.php',
 				'objectname' => 'DoliTalkGroup',
@@ -105,7 +105,7 @@ class modDoliTalk extends DolibarrModules
 			),
 			// How long messages are kept (lot T5): every night
 			1 => array(
-				'label' => 'DoliTalkCronRetention',
+				'label' => 'DoliTalkCronRetention:dolitalk@dolitalk',
 				'jobtype' => 'method',
 				'class' => '/dolitalk/class/dolitalkretention.class.php',
 				'objectname' => 'DoliTalkRetention',
@@ -196,6 +196,10 @@ class modDoliTalk extends DolibarrModules
 			return -1;
 		}
 
+		// Jobs created before their label carried its lang file: renamed, not added a second time
+		if ($this->renameOldCronLabels() < 0) {
+			return -1;
+		}
 		return $this->_init(array(), $options);
 	}
 
@@ -239,5 +243,37 @@ class modDoliTalk extends DolibarrModules
 	public function remove($options = '')
 	{
 		return $this->_remove(array(), $options);
+	}
+
+	/**
+	 * Scheduled jobs created before their label carried its lang file (« Key:module@module »): the list of the jobs
+	 * loads only that file, so they showed their bare key. Renamed here, else _init() would add each job again (it
+	 * finds a job by its exact label). Replayable: nothing left to rename on a second run.
+	 *
+	 * @return int<-1,1>	1 if OK, -1 if KO
+	 */
+	protected function renameOldCronLabels()
+	{
+		$table = $this->db->prefix().'cronjob';
+		foreach ($this->cronjobs as $job) {
+			if (!preg_match('/^([^:]+):/', (string) $job['label'], $reg)) {
+				continue;
+			}
+			$old = $reg[1];
+			$rows = $this->db->getRows("SELECT rowid, entity FROM ".$table." WHERE label = '".$this->db->escape($old)."'"
+				." AND classesname = '".$this->db->escape($job['class'])."' LIMIT 100");
+			foreach (is_array($rows) ? $rows : array() as $row) {
+				$taken = $this->db->getRow("SELECT rowid FROM ".$table." WHERE label = '".$this->db->escape($job['label'])."'"
+					." AND entity = ".((int) $row->entity));
+				// The job already exists under its new label (module enabled again by an older copy): the old one goes
+				$sql = $taken ? "DELETE FROM ".$table." WHERE rowid = ".((int) $row->rowid)
+					: "UPDATE ".$table." SET label = '".$this->db->escape($job['label'])."' WHERE rowid = ".((int) $row->rowid);
+				if (!$this->db->query($sql)) {
+					$this->error = $this->db->lasterror();
+					return -1;
+				}
+			}
+		}
+		return 1;
 	}
 }

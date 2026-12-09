@@ -1,5 +1,10 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.1
+
+- FIX : the scheduled jobs of DoliTalk show their name instead of their key - 1.1.0
+  - activate the module again: the jobs keep their settings, none is added twice
+
 ## 1.0
 
 - FIX : a script of another module submitting all the forms of the page no longer cancels its post - 1.0.2
