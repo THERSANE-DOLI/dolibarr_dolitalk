@@ -2,6 +2,9 @@
 
 ## 1.1
 
+- FIX : the bar of actions of a received message no longer covers its text, which can be selected - 1.1.1
+  - it goes beside the bubble, or above it when there is no room
+  - no bar shows while a text is being selected with the mouse
 - FIX : the scheduled jobs of DoliTalk show their name instead of their key - 1.1.0
   - activate the module again: the jobs keep their settings, none is added twice
 

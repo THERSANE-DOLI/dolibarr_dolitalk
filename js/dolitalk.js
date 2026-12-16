@@ -3031,6 +3031,7 @@
 		list.addEventListener('click', onListClick);
 		list.addEventListener('mouseover', placeTools);
 		list.addEventListener('focusin', placeTools);
+		list.addEventListener('pointerdown', startSelecting);
 		side.addEventListener('click', onSideClick);
 		window.addEventListener('resize', () => {
 			applyPlace();
@@ -4983,21 +4984,41 @@
 		}
 	}
 	/**
-	 * The bar of an own message goes beside its bubble, on the left; when the bubble leaves no room there (long text,
-	 * narrow panel) it goes above the bubble on its left corner instead, never cut by the edge of the panel
+	 * The bar of a message goes beside its bubble, on the inner side (left for an own one, right for a colleague); when
+	 * the bubble leaves no room there (long text, narrow panel) it goes above it instead, never cut by the edge
 	 */
 	function placeTools(e) {
 		// Touch screens: the « ⋯ » already puts the bar above the bubble
 		if (window.matchMedia('(hover: none)').matches) {
 			return;
 		}
-		const bubble = e.target.closest ? e.target.closest('.dolitalk-mine .dolitalk-hastools') : null;
+		const bubble = e.target.closest ? e.target.closest('.dolitalk-hastools') : null;
 		const tools = bubble ? bubble.querySelector(':scope > .dolitalk-tools') : null;
 		if (!tools) {
 			return;
 		}
-		const room = bubble.getBoundingClientRect().left - ui.list.getBoundingClientRect().left;
+		const box = bubble.getBoundingClientRect();
+		const edge = ui.list.getBoundingClientRect().left + ui.list.clientLeft;
+		// clientWidth: without the scrollbar
+		const room = bubble.closest('.dolitalk-mine') ? box.left - edge : edge + ui.list.clientWidth - box.right;
 		bubble.classList.toggle('dolitalk-tools-above', room < tools.offsetWidth + 8);
+	}
+	/** Text being selected with the mouse: the bars stay hidden until the button is released */
+	function startSelecting(e) {
+		if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button, a, input, textarea, [data-act]')) {
+			return;
+		}
+		const list = ui.list;
+		const stop = (ev) => {
+			// The blur of the field left by this very click is not the one of the window
+			if (ev.type === 'blur' && ev.target !== window) {
+				return;
+			}
+			list.classList.remove('dolitalk-selecting');
+			['pointerup', 'pointercancel', 'blur'].forEach(n => window.removeEventListener(n, stop, true));
+		};
+		list.classList.add('dolitalk-selecting');
+		['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, stop, true));
 	}
 	function onListClick(e) {
 		const btn = e.target.closest('[data-act]');
