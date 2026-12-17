@@ -48,7 +48,7 @@
  * GET  action=mentionable&<target>&search=             users who may be mentioned there
  * POST action=typing&<target>&token=                   « is writing » (mode « Instant » of the real time service)
  * POST action=prefs&name=bubble|sounds|panel&value=&token= preferences of the user (JSON)
- * POST action=alive&active=0|1&token=                  a tab is open (and the user did something): his presence
+ * POST action=alive&active=0|1&pc=0|1&token=               a tab is open (and the user did something): his presence
  * POST action=status&status=&for=&message=&mfor=&token= his status and message (for: minutes, eod, 0 = until changed)
  * GET  action=presence&ids=1,2,3                       status of colleagues (users who may use the messaging)
  * GET  action=profile&u=                              a colleague for the details of a conversation: his job, his mail
@@ -262,7 +262,8 @@ function dolitalkUntil($for)
 }
 
 if ($action === 'alive') {
-	$presence->touch($user, GETPOSTINT('active') > 0);
+	// pc: on a computer. Not sent by a tab opened before 1.2.0: a trusted device is a phone, the rest a computer
+	$presence->touch($user, GETPOSTINT('active') > 0, 0, GETPOSTISSET('pc') ? GETPOSTINT('pc') > 0 : !$dolitalkDevice);
 	dolitalkReply(array('me' => $presence->states(array((int) $user->id), true)[(int) $user->id]));
 }
 if ($action === 'status') {

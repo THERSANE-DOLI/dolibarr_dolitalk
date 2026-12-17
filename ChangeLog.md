@@ -1,5 +1,13 @@
 # CHANGELOG DOLITALK FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.2
+
+- FIX : the phone is notified again right after it was used, only the activity on a computer holds it back - 1.2.0
+  - activate the module again: one column added to the table of the presence
+- FIX : the phone is no longer notified while the user reads Dolibarr on his computer without clicking - 1.2.0
+  - moving the mouse and scrolling count as activity, not only clicks and keys
+  - back after a pause, he is seen active at once, no longer up to a minute later
+
 ## 1.1
 
 - FIX : the bar of actions of a received message no longer covers its text, which can be selected - 1.1.1

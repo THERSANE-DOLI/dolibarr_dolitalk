@@ -51,7 +51,7 @@ class modDoliTalk extends DolibarrModules
 		$this->descriptionlong = "DoliTalkDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.1.1';
+		$this->version = '1.2.0';
 		// Last version published (Setup > Modules > Check the last version): techsane.fr answers the version of the
 		// latest GitHub release as plain text, kept 10 minutes there
 		$this->url_last_version = 'https://techsane.fr/api/download.php?module=dolitalk&version';
@@ -213,6 +213,8 @@ class modDoliTalk extends DolibarrModules
 		$columns = array(
 			// 0.4.0: why a member left a group (self, removed, usergroup)
 			array('talk_member', 'left_reason', 'varchar(16) DEFAULT NULL'),
+			// 1.2.0: last activity on a computer, apart from the phone
+			array('talk_presence', 'last_active_pc', 'datetime DEFAULT NULL'),
 		);
 		foreach ($columns as $c) {
 			list($table, $column, $type) = $c;

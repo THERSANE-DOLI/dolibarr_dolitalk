@@ -86,6 +86,13 @@ class DoliTalkPushTest extends DoliTalkTestCase
 		$presence->touch($this->m['md'], true);
 		$this->assertNotContains((int) $this->m['md']->id, $push->recipients($g, $this->m['ma'], array()));
 		$this->assertContains((int) $this->m['md']->id, $push->recipients($g, $this->m['ma'], array(), dol_now() + 600));
+		// mb muted no more, active on his phone only: notified; then on his computer too: left out
+		$conv->setMuted($cid, (int) $this->m['mb']->id, false);
+		$presence->touch($this->m['mb'], true, 0, false);
+		$this->assertSame('online', $presence->states(array((int) $this->m['mb']->id))[(int) $this->m['mb']->id]['s']);
+		$this->assertContains((int) $this->m['mb']->id, $push->recipients($g, $this->m['ma'], array()));
+		$presence->touch($this->m['mb'], true);
+		$this->assertNotContains((int) $this->m['mb']->id, $push->recipients($g, $this->m['ma'], array()));
 	}
 
 	/**

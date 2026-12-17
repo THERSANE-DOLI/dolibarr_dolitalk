@@ -29,7 +29,8 @@ require_once __DIR__.'/../lib/dolitalk.lib.php';
  * - the members told of the conversation (DoliTalkConversation::receivers(): rights checked), the author left out;
  * - not when he muted the conversation, unless he is mentioned;
  * - not while he is busy or on leave (Q27);
- * - not while he is active in Dolibarr (a tab told it less than 2 minutes ago): he sees it there already.
+ * - not while he is active in Dolibarr on a computer (a tab told it less than 2 minutes ago): he sees it there already.
+ *   His activity on a phone does not count: once it is locked, the phone has to ring.
  *
  * What a device shows, its own choice (params « content » of its subscription, John 2026-11-30):
  * - full (by default): who, and the start of the text;
@@ -42,7 +43,7 @@ class DoliTalkPush
 	/** Content levels a device may choose */
 	const LEVELS = array('full', 'who', 'count');
 
-	/** Seconds of activity in Dolibarr that hold the notifications back */
+	/** Seconds since the last activity on a computer that hold the notifications back */
 	const ACTIVE_SECONDS = 120;
 
 	/** Length of the start of the text */
@@ -141,9 +142,13 @@ class DoliTalkPush
 			$muted[(int) $r->fk_user] = 1;
 		}
 		$active = array();
-		$rows = $this->db->getRows("SELECT fk_user FROM ".$p."talk_presence WHERE entity = ".((int) $conf->entity)." AND fk_user IN (".implode(',', $ids).") AND last_active > '".$this->db->idate($now - self::ACTIVE_SECONDS)."' LIMIT 10000");
+		$rows = $this->db->getRows("SELECT * FROM ".$p."talk_presence WHERE entity = ".((int) $conf->entity)." AND fk_user IN (".implode(',', $ids).") LIMIT 10000");
 		foreach (is_array($rows) ? $rows : array() as $r) {
-			$active[(int) $r->fk_user] = 1;
+			// Before the module is activated again (1.2.0), the column is missing: any activity, as before
+			$last = property_exists($r, 'last_active_pc') ? $r->last_active_pc : $r->last_active;
+			if ($last && (int) $this->db->jdate($last) > $now - self::ACTIVE_SECONDS) {
+				$active[(int) $r->fk_user] = 1;
+			}
 		}
 		require_once __DIR__.'/dolitalkpresence.class.php';
 		$states = (new DoliTalkPresence($this->db))->states($ids, true, $now);

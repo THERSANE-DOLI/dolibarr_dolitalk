@@ -81,7 +81,8 @@ class DoliTalkPresence
 	{
 		global $conf;
 
-		$row = $this->db->getRow("SELECT rowid, status, status_until, message, message_until, last_seen, last_active FROM ".$this->db->prefix()."talk_presence WHERE entity = ".((int) $conf->entity)." AND fk_user = ".((int) $userId));
+		// Every column: last_active_pc (1.2.0) is missing until the module is activated again
+		$row = $this->db->getRow("SELECT * FROM ".$this->db->prefix()."talk_presence WHERE entity = ".((int) $conf->entity)." AND fk_user = ".((int) $userId));
 
 		return is_object($row) ? $row : null;
 	}
@@ -116,20 +117,30 @@ class DoliTalkPresence
 	 * @param User $user   User
 	 * @param bool $active He moved the mouse or typed since the last time
 	 * @param int  $now    Time (tests)
+	 * @param bool $pc     On a computer, not on a phone or a tablet
 	 * @return bool
 	 */
-	public function touch(User $user, $active, $now = 0)
+	public function touch(User $user, $active, $now = 0, $pc = true)
 	{
 		$now = $now ?: dol_now();
 		$row = $this->row((int) $user->id);
+		if (!$row && $this->write((int) $user->id, array('status' => "''"))) {
+			$row = $this->row((int) $user->id);
+		}
 		$seen = $row && $row->last_seen ? (int) $this->db->jdate($row->last_seen) : 0;
 		$was = $row && $row->last_active ? (int) $this->db->jdate($row->last_active) : 0;
-		if ($row && $now - $seen < 50 && (!$active || $now - $was < 50)) {
+		// Column of 1.2.0, missing until the module is activated again
+		$pc = $pc && $active && $row && property_exists($row, 'last_active_pc');
+		$wasPc = $pc && $row->last_active_pc ? (int) $this->db->jdate($row->last_active_pc) : 0;
+		if ($row && $now - $seen < 50 && (!$active || $now - $was < 50) && (!$pc || $now - $wasPc < 50)) {
 			return true;
 		}
 		$set = array('last_seen' => "'".$this->db->idate($now)."'");
 		if ($active) {
 			$set['last_active'] = "'".$this->db->idate($now)."'";
+		}
+		if ($pc) {
+			$set['last_active_pc'] = "'".$this->db->idate($now)."'";
 		}
 
 		return $this->write((int) $user->id, $set);

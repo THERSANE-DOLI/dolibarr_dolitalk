@@ -71,6 +71,8 @@
 	// Held down this long (mouse, pen), the bubble is grabbed and follows the pointer
 	const HOLD_MS = 450;
 	const SMALL = 600;
+	/** A computer, not a phone nor a tablet (an iPad says it is a Mac, but with a touch screen) */
+	const ON_PC = !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 	// Size of the panel: default, smallest, two columns from, large size of the button « Enlarge »
 	const PANEL = { w: 380, h: 520, minW: 320, minH: 360, two: 560, bigW: 960, bigH: 680 };
 	// Third column, the details of the conversation (0.19.0): the panel filling its place (application, Inbox), this wide
@@ -864,6 +866,21 @@
 	const rung = new Set();
 	let channel = null;
 	let lastUsed = Date.now();
+	/** Tells the server at once the user is there (set by startAlive()) */
+	let beatNow = null;
+	/** The user did something here. Back after a minute of nothing in all his tabs: the server knows it at once, not
+	 * at the next beat, so that his phone is not notified meanwhile */
+	function markUsed() {
+		const now = Date.now();
+		let before = lastUsed;
+		peers.forEach(p => {
+			before = Math.max(before, p.used);
+		});
+		lastUsed = now;
+		if (beatNow && now - before >= 60000) {
+			beatNow();
+		}
+	}
 	function myState() {
 		const act = navigator.userActivation ? navigator.userActivation.hasBeenActive : true;
 		return { id: tabId, vis: !document.hidden && document.hasFocus(), act, used: lastUsed, at: Date.now() };
@@ -923,7 +940,7 @@
 		}
 		let used = 0;
 		const touch = () => {
-			lastUsed = Date.now();
+			markUsed();
 			// At most every 5 s
 			if (lastUsed - used > 5000) {
 				used = lastUsed;
@@ -931,8 +948,22 @@
 			}
 		};
 		['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, touch, { passive: true, capture: true }));
+		// Reading on a computer, without any click: the wheel and the mouse count too. Only a mouse that really moved:
+		// browsers also send moves when the page changes under a still pointer
+		document.addEventListener('wheel', touch, { passive: true, capture: true });
+		let mouseAt = '';
+		document.addEventListener('pointermove', (e) => {
+			if (e.pointerType !== 'mouse') {
+				return;
+			}
+			const at = e.screenX + ',' + e.screenY;
+			if (mouseAt !== '' && at !== mouseAt) {
+				touch();
+			}
+			mouseAt = at;
+		}, { passive: true, capture: true });
 		['focus', 'blur'].forEach(ev => window.addEventListener(ev, () => {
-			lastUsed = Date.now();
+			markUsed();
 			announce();
 		}));
 		document.addEventListener('visibilitychange', () => {
@@ -1151,12 +1182,13 @@
 				return;
 			}
 			try {
-				const r = await call('alive', { active: now - used < 60000 ? 1 : 0 }, true);
+				const r = await call('alive', { active: now - used < 60000 ? 1 : 0, pc: ON_PC ? 1 : 0 }, true);
 				setMe(r.me, false);
 			} catch (e) {
 				// next minute
 			}
 		};
+		beatNow = () => beat(true);
 		beat(true);
 		setInterval(() => beat(false), 60000);
 		setInterval(() => {

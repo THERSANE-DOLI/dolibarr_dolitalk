@@ -16,6 +16,7 @@
 -- Presence and status chosen by a user, per entity. Only the last activity is kept (no history).
 -- status: '' automatic, away, busy, invisible (chosen); status_until: the chosen status ends then (NULL: until changed).
 -- last_seen: a tab of Dolibarr or the app is open; last_active: the user moved the mouse or typed.
+-- last_active_pc: the same on a computer only (not on a phone): it holds the notifications of the system back.
 CREATE TABLE llx_talk_presence(
 	rowid integer AUTO_INCREMENT PRIMARY KEY NOT NULL,
 	entity integer DEFAULT 1 NOT NULL,
@@ -26,5 +27,6 @@ CREATE TABLE llx_talk_presence(
 	message_until datetime DEFAULT NULL,
 	last_seen datetime DEFAULT NULL,
 	last_active datetime DEFAULT NULL,
+	last_active_pc datetime DEFAULT NULL,
 	tms timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=innodb;
