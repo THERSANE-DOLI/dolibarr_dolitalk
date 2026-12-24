@@ -1264,6 +1264,14 @@
 	.dolitalk-heads, .dolitalk-cardhead {
 		display: none;
 	}
+	/* Over the sticky top bar of Dolibarr (1005, earlier in the page), which hid the head and its close button.
+	   Same level and not above: the dialogs of Dolibarr (1005, later in the page) still show over the panel */
+	.dolitalk-root.dolitalk-open:not(.dolitalk-embed) {
+		z-index: 1005;
+	}
+	.dolitalk-menu {
+		z-index: 1006;
+	}
 }
 
 /* ---------- Status and presence: a dot of colour and shape on the portraits and on the bubble ---------- */

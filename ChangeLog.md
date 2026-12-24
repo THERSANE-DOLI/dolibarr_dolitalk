@@ -2,6 +2,7 @@
 
 ## 1.2
 
+- FIX : on a phone, the window of DoliTalk no longer opens under the top bar, which hid its close button - 1.2.1
 - FIX : the phone is notified again right after it was used, only the activity on a computer holds it back - 1.2.0
   - activate the module again: one column added to the table of the presence
 - FIX : the phone is no longer notified while the user reads Dolibarr on his computer without clicking - 1.2.0
